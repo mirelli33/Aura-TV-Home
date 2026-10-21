@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="dock_apps">
+        <item>com.netflix.ninja</item>
+        <item>com.movistarplus.androidtv</item>
+        <item>com.google.android.youtube.tv</item>
+        <item>com.dazn</item>
+    </string-array>
+    <bool name="fill_dock">true</bool>
+
+    <string-array name="hidden_apps">
+        <item>com.mediatek.wwtv.tvcenter</item>
+        <item>com.mitv.gallery</item>
+        <item>com.spauldhaliwal.dispatch</item>
+    </string-array>
+
+    <string name="live_tv_package" translatable="false">com.mediatek.wwtv.tvcenter</string>
+    <string name="live_tv_action" translatable="false"></string>
+
+    <string-array name="launch_actions">
+    </string-array>
+
+    <string-array name="app_labels">
+    </string-array>
+    <string-array name="app_banners">
+    </string-array>
+
+    <string name="source_panel_service" translatable="false"></string>
+    <string name="source_panel_action" translatable="false"></string>
+    <string name="input_action" translatable="false"></string>
+
+    <integer-array name="settings_key_scancodes">
+    </integer-array>
+    <integer-array name="settings_key_keycodes">
+    </integer-array>
+    <bool name="settings_key_panel">false</bool>
+
+    <integer-array name="input_key_keycodes">
+    </integer-array>
+    <string-array name="app_keys" translatable="false">
+        <item>192:com.movistarplus.androidtv</item>
+    </string-array>
+
+    <bool name="shamsi_date">false</bool>
+    <string name="greeting_name" translatable="false"></string>
+    <string name="vpn_app" translatable="false"></string>
+    <bool name="dock_row">true</bool>
+    <bool name="reorder_button">true</bool>
+
+    <integer name="rows_below_dock">0</integer>
+    <bool name="dock_title">true</bool>
+    <integer name="columns">4</integer>
+
+    <bool name="animations">true</bool>
+    <bool name="advanced_effects">true</bool>
+
+    <bool name="show_home_settings_shortcut">false</bool>
+    <bool name="app_library">true</bool>
+    <bool name="module_cards">true</bool>
+    <bool name="reduced_motion">false</bool>
+    <bool name="show_stats">true</bool>
+
+    <integer name="sky_intensity">0</integer>
+    <bool name="cinematic_home">true</bool>
+</resources>

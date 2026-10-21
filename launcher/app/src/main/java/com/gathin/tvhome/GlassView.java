@@ -1,0 +1,87 @@
+package com.gathin.tvhome;
+
+import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.LinearGradient;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import android.graphics.Shader;
+import android.util.AttributeSet;
+import android.view.View;
+
+/**
+ * Material Design 3 Focus Ring & Tonal Halo indicator.
+ * Uses a single hardware texture layer and 3 clean GPU draw calls (outer tonal halo, M3 tonal sheen,
+ * and a crisp 2.8dp M3 Primary Accent ring).
+ */
+public class GlassView extends View {
+
+    private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint rim = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint halo = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final RectF rect = new RectF();
+    private final float density;
+    private float radius;
+    private int defaultAccentRgb = 0xD0BCFF;
+    private int glowRgb = 0xD0BCFF;
+
+    public GlassView(Context context, AttributeSet attrs) {
+        super(context, attrs);
+        density = getResources().getDisplayMetrics().density;
+        radius = 20f * density;
+        rim.setStyle(Paint.Style.STROKE);
+        rim.setStrokeWidth(2.8f * density);
+        rim.setColor(0xFFD0BCFF);
+        halo.setStyle(Paint.Style.STROKE);
+        halo.setStrokeWidth(5.5f * density);
+        halo.setColor(0x44D0BCFF);
+        setLayerType(LAYER_TYPE_HARDWARE, null);
+    }
+
+    public void setDefaultAccent(int argb) {
+        defaultAccentRgb = argb & 0xFFFFFF;
+        setAccent(0);
+    }
+
+    void setAccent(int argb) {
+        if (argb == 0) {
+            glowRgb = defaultAccentRgb;
+            rim.setColor(0xFF000000 | defaultAccentRgb);
+            halo.setColor(0x48000000 | defaultAccentRgb);
+        } else {
+            glowRgb = argb & 0xFFFFFF;
+            int r = (((glowRgb >> 16) & 0xFF) + 255) / 2;
+            int g = (((glowRgb >> 8) & 0xFF) + 255) / 2;
+            int b = ((glowRgb & 0xFF) + 255) / 2;
+            int lifted = (r << 16) | (g << 8) | b;
+            rim.setColor(0xFF000000 | lifted);
+            halo.setColor(0x58000000 | glowRgb);
+        }
+        invalidate();
+    }
+
+    void setRadius(float px) {
+        if (Math.abs(radius - px) < 0.5f) return;
+        radius = px;
+        invalidate();
+    }
+
+    @Override
+    protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+        super.onSizeChanged(w, h, oldw, oldh);
+        fill.setShader(new LinearGradient(0, 0, 0, h, 0x28FFFFFF, 0x06FFFFFF, Shader.TileMode.CLAMP));
+    }
+
+    @Override
+    protected void onDraw(Canvas canvas) {
+        float inset = 6f * density;
+        rect.set(inset, inset, getWidth() - inset, getHeight() - inset);
+
+        float haloOut = 2.2f * density;
+        canvas.drawRoundRect(rect.left - haloOut, rect.top - haloOut,
+                rect.right + haloOut, rect.bottom + haloOut,
+                radius + haloOut, radius + haloOut, halo);
+        canvas.drawRoundRect(rect, radius, radius, fill);
+        canvas.drawRoundRect(rect, radius, radius, rim);
+    }
+}

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- M3 OnPrimary dark purple-charcoal text when focused -->
+    <item android:state_focused="true" android:color="#FF1E1635" />
+    <!-- M3 OnSurface soft white text when resting -->
+    <item android:color="#FFF3EDF7" />
+</selector>

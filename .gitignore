@@ -1,0 +1,21 @@
+# Android / Gradle build outputs
+launcher/.gradle/
+launcher/build/
+launcher/app/build/
+launcher/local.properties
+*.iml
+.idea/
+.vscode/
+
+# Keystores and secrets
+*.jks
+*.keystore
+!launcher/app/debug.keystore
+
+# Local backups and raw device dumps
+backup/*.xml
+backup/*.txt
+backup/*.log
+*.tmp
+free-my-tv/
+

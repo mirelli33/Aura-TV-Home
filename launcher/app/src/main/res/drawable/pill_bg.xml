@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Material 3 Focused Chip: solid M3 Primary Lavender pill -->
+    <item android:state_focused="true">
+        <shape android:shape="rectangle">
+            <solid android:color="#FFD0BCFF" />
+            <corners android:radius="22dp" />
+        </shape>
+    </item>
+    <!-- Active Reorder Chip: M3 Secondary Container -->
+    <item android:state_activated="true">
+        <shape android:shape="rectangle">
+            <solid android:color="#FF4F378B" />
+            <stroke android:width="1.5dp" android:color="#FFD0BCFF" />
+            <corners android:radius="22dp" />
+        </shape>
+    </item>
+    <!-- Material 3 Tonal Assist Chip resting state -->
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="#E6262330" />
+            <stroke android:width="1.2dp" android:color="#48D0BCFF" />
+            <corners android:radius="22dp" />
+        </shape>
+    </item>
+</selector>
