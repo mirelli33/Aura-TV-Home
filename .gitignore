@@ -12,10 +12,7 @@ launcher/local.properties
 *.keystore
 !launcher/app/debug.keystore
 
-# Local backups and raw device dumps
-backup/*.xml
-backup/*.txt
+# Temporary files and external reference repo
 backup/*.log
 *.tmp
 free-my-tv/
-

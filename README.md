@@ -72,8 +72,13 @@ Cada vez que se sube un cambio a `main` o una etiqueta de versión (`v1.0.0`, `v
 
 ---
 
-## 📖 Documentación Técnica y Manuales
+## 📖 Documentación Técnica, Versiones y Manuales
 
-- [**Manual de Usuario y Controles del Mando (`docs/USER_GUIDE.md`)**](docs/USER_GUIDE.md)
-- [**Arquitectura Técnica y Motor Material Design 3 + Free My TV (`docs/ARCHITECTURE.md`)**](docs/ARCHITECTURE.md)
-- [**Guía de Optimización Xiaomi TV, AdGuard DNS y Seguridad (`docs/TV_OPTIMIZATION_GUIDE.md`)**](docs/TV_OPTIMIZATION_GUIDE.md)
+- [**📋 Historial de Versiones (`CHANGELOG.md` — v1.0.0, v2.0.0, v2.1.0)**](CHANGELOG.md)
+- [**📘 Documentación Completa de la Versión 1.0 (`docs/VERSION_1.0_DOCUMENTATION.md`)**](docs/VERSION_1.0_DOCUMENTATION.md)
+- [**📗 Documentación Completa de la Versión 2.0 y 2.1 (`docs/VERSION_2.0_DOCUMENTATION.md`)**](docs/VERSION_2.0_DOCUMENTATION.md)
+- [**🎮 Manual de Usuario y Controles del Mando (`docs/USER_GUIDE.md`)**](docs/USER_GUIDE.md)
+- [**🏗️ Arquitectura Técnica y Motor Material Design 3 + Free My TV (`docs/ARCHITECTURE.md`)**](docs/ARCHITECTURE.md)
+- [**⚡ Guía de Optimización Xiaomi TV, AdGuard DNS y Seguridad (`docs/TV_OPTIMIZATION_GUIDE.md`)**](docs/TV_OPTIMIZATION_GUIDE.md)
+- [**📺 Perfil Técnico Xiaomi TV #1 — `MiTV-MSSP2` / `volver` (`docs/devices/xiaomi-mitv-mssp2-volver.md`)**](docs/devices/xiaomi-mitv-mssp2-volver.md)
+- [**📺 Perfil Técnico Xiaomi TV #2 — `MiTV-MSSP3` / `machuca` (`docs/devices/xiaomi-mitv-mssp3-machuca.md`)**](docs/devices/xiaomi-mitv-mssp3-machuca.md)
