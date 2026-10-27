@@ -86,7 +86,7 @@ import java.util.Set;
 /**
  * tvOS style home: black, a pinned dock row, an app grid, and one glass highlight that springs between tiles.
  */
-public class MainActivity extends Activity implements AppAdapter.TileListener {
+public class MainActivity extends Activity implements AppAdapter.TileListener, FreeMyTvRepository.DataListener {
 
     private static final int LAUNCHER_SETTINGS_REQUEST = 42;
     /** Sent by QuickSettingsActivity: open Launcher settings from here so Home rebuilds when they close. */
@@ -210,6 +210,18 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private AppLibraryDialog appLibrary;
     private boolean libraryFocusPending;
     private RecyclerView.OnScrollListener pendingFocusScroll;
+
+    // Free My TV + Material Design 3 v2.0 Trending Billboard & Drawer Hub
+    private View trendingSection;
+    private TextView trendingHeaderTitle;
+    private TextView tabExplore, tabMovies, tabShows, btnDrawerHub;
+    private final View[] pickCards = new View[3];
+    private final ImageView[] pickImgs = new ImageView[3];
+    private final TextView[] pickTitles = new TextView[3];
+    private final TextView[] pickMetas = new TextView[3];
+    private int activeTrendingTab = FreeMyTvRepository.TAB_EXPLORE;
+    private List<FreeMyTvRepository.Pick> currentPicks = Collections.emptyList();
+    private Dialog fmtvDrawerDialog;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     /** Refreshes the network pill when the connection changes: at boot Wi-Fi often connects after Home is shown. */
@@ -431,25 +443,28 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         fillDockLeavesSlots = !cfg.fillDock;
         adapter.setSavedOrder(Order.ranks(Order.load(Order.file(this)), dockApps));
         grid.setAdapter(adapter);
+        setUpTrendingBillboard();
 
         // tvOS layout: push the dock row towards the bottom of the screen, leaving room for
         // rows_below_dock grid rows under it; the rest of the grid stays below until you press Down.
         int rowsBelowDock = cfg.rowsBelowDock;
         grid.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
             int h = b - t;
+            boolean trendingOn = trendingSection != null && trendingSection.getVisibility() == View.VISIBLE;
+            boolean useTitleRoom = !trendingOn && cfg.dockTitle;
             // Item height follows the tile size, which follows the columns and the rows that must fit (AppAdapter.tileWidthPx).
             int inner = (r - l) - grid.getPaddingLeft() - grid.getPaddingRight();
-            int tileW = AppAdapter.tileWidthPx(inner, h, COLUMNS, rowsBelowDock, cfg.dockTitle, cfg.dockRow, density);
+            int tileW = AppAdapter.tileWidthPx(inner, h, COLUMNS, rowsBelowDock, useTitleRoom, cfg.dockRow, density);
             int itemH = AppAdapter.itemHeightPx(AppAdapter.tileHeightPx(tileW), density);
             int dockRow = itemH + (int) (AppAdapter.DOCK_EXTRA_DP * density);   // item height plus DockDecoration offsets
             int gridRows = itemH * rowsBelowDock;
             // Keep the hero below the header when the library is enabled on a short screen,
             // even when the theme requests an extra visible row below the dock.
-            int shelfClearance = cfg.appLibrary ? hero.getMeasuredHeight() + (int) (40 * density) : 0;
+            int shelfClearance = (!trendingOn && cfg.appLibrary) ? hero.getMeasuredHeight() + (int) (40 * density) : (int) (8 * density);
             int want = Math.max(shelfClearance, h - dockRow - gridRows - (int) (AppAdapter.BOTTOM_ROOM_DP * density));
             // Where the rows cannot fit even at the smallest tile (3 rows with the title on), the title keeps its
             // room above the dock and the last rows run off the bottom instead of the title drawing over the clock.
-            if (MainActivity.this.dockRow && cfg.dockTitle && rowsBelowDock > 0) want = Math.max(want, (int) (AppAdapter.TITLE_ROOM_DP * density));
+            if (MainActivity.this.dockRow && useTitleRoom && rowsBelowDock > 0) want = Math.max(want, (int) (AppAdapter.TITLE_ROOM_DP * density));
             // No dock to push down: the grid starts at the top, with room for the first row's zoom and glass.
             if (!MainActivity.this.dockRow) want = (int) (AppAdapter.TOP_ROOM_DP * density);
             if (grid.getPaddingTop() != want) {
@@ -520,6 +535,14 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             if (event.getAction() != KeyEvent.ACTION_DOWN) return false;
             if (keyCode == KeyEvent.KEYCODE_DPAD_UP) return true;
             if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
+                if (trendingSection != null && trendingSection.getVisibility() == View.VISIBLE) {
+                    if (v.getId() == R.id.btnSettings && btnDrawerHub != null) {
+                        btnDrawerHub.requestFocus();
+                    } else {
+                        focusActiveTrendingTab();
+                    }
+                    return true;
+                }
                 // Back to the dock tile Up came from, not wherever the focus finder lands.
                 focusTile(lastFocused % COLUMNS);
                 return true;
@@ -569,7 +592,13 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     }
 
     private boolean openLauncherSettingsIfAsked(Intent intent) {
-        if (intent == null || !ACTION_LAUNCHER_SETTINGS.equals(intent.getAction())) return false;
+        if (intent == null) return false;
+        if ("com.gathin.tvhome.action.OPEN_DRAWER".equals(intent.getAction())) {
+            setIntent(new Intent(Intent.ACTION_MAIN));
+            handler.post(this::showFmtvDrawerDialog);
+            return true;
+        }
+        if (!ACTION_LAUNCHER_SETTINGS.equals(intent.getAction())) return false;
         setIntent(new Intent(Intent.ACTION_MAIN));
         startActivityForResult(new Intent(this, LauncherSettingsActivity.class), LAUNCHER_SETTINGS_REQUEST);
         return true;
@@ -616,6 +645,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             updateHeroMeta(lastFocused);
         }
         rebuildOnResume = false;
+        FreeMyTvRepository.get(this).addListener(this);
+        FreeMyTvRepository.get(this).refreshIfNeeded();
+        updateTrendingVisibility();
+        bindTrendingPicks();
         applyMaterialTheme();
         updateGreeting();
         updateRace();
@@ -732,8 +765,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         cancelPendingFocusScroll();
         // Nothing of ours stays on screen over another app; an undecided prompt simply returns next time.
         if (cardPrompt != null) cardPrompt.dismiss();
+        if (fmtvDrawerDialog != null && fmtvDrawerDialog.isShowing()) fmtvDrawerDialog.dismiss();
         if (appLibrary != null) appLibrary.close();
         if (openPopup != null) openPopup.dismiss();
+        FreeMyTvRepository.get(this).removeListener(this);
     }
 
     @Override
@@ -1190,6 +1225,14 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     // ---- top shelf -------------------------------------------------------------------------------
 
     private void showHero(int position, float dockTopInRoot) {
+        if (trendingSection != null && trendingSection.getVisibility() == View.VISIBLE) {
+            int color = adapter.ambientColorAt(position);
+            setAmbient(color);
+            ambient.setAlpha(1f);
+            hero.setAlpha(0f);
+            heroShown = false;
+            return;
+        }
         String label = adapter.labelAt(position);
         int color = adapter.ambientColorAt(position);
         float y = dockTopInRoot - 16 * density - 26 * density - hero.getHeight();
@@ -1612,7 +1655,17 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                     rtlAppGrid, keyCode == KeyEvent.KEYCODE_DPAD_LEFT);
         }
         if (keyCode == KeyEvent.KEYCODE_DPAD_UP) {
-            if (position < COLUMNS) return false;          // dock row: let focus move to the top bar
+            if (position < COLUMNS) {
+                if (trendingSection != null && trendingSection.getVisibility() == View.VISIBLE) {
+                    int cardIdx = position == 0 ? 0 : (position >= COLUMNS - 1 ? 2 : 1);
+                    if (pickCards[cardIdx] != null && pickCards[cardIdx].getVisibility() == View.VISIBLE) {
+                        pickCards[cardIdx].requestFocus();
+                        grid.playSoundEffect(SoundEffectConstants.NAVIGATION_UP);
+                        return true;
+                    }
+                }
+                return false;          // dock row: let focus move to the top bar
+            }
             target = position - COLUMNS;
         } else {
             int lastRowStart = ((count - 1) / COLUMNS) * COLUMNS;
@@ -2302,6 +2355,356 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         }
     }
 
+    // ---- Free My TV + Material Design 3 Trending Billboard & Weather/Control Hub -----------------
+
+    private void setUpTrendingBillboard() {
+        trendingSection = findViewById(R.id.trendingSection);
+        trendingHeaderTitle = findViewById(R.id.trendingHeaderTitle);
+        tabExplore = findViewById(R.id.tabExplore);
+        tabMovies = findViewById(R.id.tabMovies);
+        tabShows = findViewById(R.id.tabShows);
+        btnDrawerHub = findViewById(R.id.btnDrawerHub);
+
+        pickCards[0] = findViewById(R.id.pickCard0);
+        pickCards[1] = findViewById(R.id.pickCard1);
+        pickCards[2] = findViewById(R.id.pickCard2);
+        pickImgs[0] = findViewById(R.id.pickImg0);
+        pickImgs[1] = findViewById(R.id.pickImg1);
+        pickImgs[2] = findViewById(R.id.pickImg2);
+        pickTitles[0] = findViewById(R.id.pickTitle0);
+        pickTitles[1] = findViewById(R.id.pickTitle1);
+        pickTitles[2] = findViewById(R.id.pickTitle2);
+        pickMetas[0] = findViewById(R.id.pickMeta0);
+        pickMetas[1] = findViewById(R.id.pickMeta1);
+        pickMetas[2] = findViewById(R.id.pickMeta2);
+
+        if (trendingSection == null || tabExplore == null || pickCards[0] == null) return;
+
+        selectTrendingTab(FreeMyTvRepository.TAB_EXPLORE, false);
+
+        TextView[] tabs = {tabExplore, tabMovies, tabShows};
+        for (int i = 0; i < tabs.length; i++) {
+            final int tabIdx = i;
+            TextView tab = tabs[i];
+            if (tab == null) continue;
+            tab.setOnClickListener(v -> selectTrendingTab(tabIdx, true));
+            tab.setOnFocusChangeListener((v, hasFocus) -> {
+                if (hasFocus) {
+                    hideGlass();
+                    selectTrendingTab(tabIdx, true);
+                }
+                if (animations) {
+                    v.animate().scaleX(hasFocus ? 1.05f : 1f).scaleY(hasFocus ? 1.05f : 1f).setDuration(150).start();
+                }
+            });
+            tab.setOnKeyListener((v, keyCode, event) -> {
+                if (event.getAction() != KeyEvent.ACTION_DOWN) return false;
+                if (keyCode == KeyEvent.KEYCODE_DPAD_UP) {
+                    View topTarget = (btnInputs != null && btnInputs.getVisibility() == View.VISIBLE) ? btnInputs : btnWifi;
+                    if (topTarget != null) topTarget.requestFocus();
+                    return true;
+                }
+                if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
+                    if (pickCards[0] != null) pickCards[0].requestFocus();
+                    return true;
+                }
+                if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT && tabIdx == 0) return true;
+                if (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT && tabIdx == 2) {
+                    if (btnDrawerHub != null) btnDrawerHub.requestFocus();
+                    return true;
+                }
+                return false;
+            });
+        }
+
+        if (btnDrawerHub != null) {
+            btnDrawerHub.setOnClickListener(v -> showFmtvDrawerDialog());
+            btnDrawerHub.setOnFocusChangeListener((v, hasFocus) -> {
+                if (hasFocus) hideGlass();
+                if (animations) {
+                    v.animate().scaleX(hasFocus ? 1.05f : 1f).scaleY(hasFocus ? 1.05f : 1f).setDuration(150).start();
+                }
+            });
+            btnDrawerHub.setOnKeyListener((v, keyCode, event) -> {
+                if (event.getAction() != KeyEvent.ACTION_DOWN) return false;
+                if (keyCode == KeyEvent.KEYCODE_DPAD_UP) {
+                    View sBtn = findViewById(R.id.btnSettings);
+                    if (sBtn != null) sBtn.requestFocus();
+                    return true;
+                }
+                if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
+                    if (pickCards[2] != null) pickCards[2].requestFocus();
+                    return true;
+                }
+                if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
+                    if (tabShows != null) tabShows.requestFocus();
+                    return true;
+                }
+                return keyCode == KeyEvent.KEYCODE_DPAD_RIGHT;
+            });
+        }
+
+        for (int i = 0; i < 3; i++) {
+            final int cardIdx = i;
+            View card = pickCards[i];
+            if (card == null) continue;
+            card.setOnClickListener(v -> launchTrendingPick(cardIdx));
+            card.setOnLongClickListener(v -> {
+                int pos = Math.max(0, Math.min(lastFocused, adapter.appCount() - 1));
+                showTileMenu(pos, card);
+                return true;
+            });
+            card.setOnFocusChangeListener((v, hasFocus) -> {
+                if (hasFocus) {
+                    hideGlass();
+                    if (cardIdx < currentPicks.size()) {
+                        setAmbient(currentPicks.get(cardIdx).accentColor);
+                        ambient.setAlpha(1f);
+                    }
+                }
+                v.setElevation(hasFocus ? 10f * density : 0f);
+                if (animations) {
+                    v.animate().scaleX(hasFocus ? 1.035f : 1f).scaleY(hasFocus ? 1.035f : 1f).setDuration(160).start();
+                }
+            });
+            card.setOnKeyListener((v, keyCode, event) -> {
+                if (event.getAction() != KeyEvent.ACTION_DOWN) return false;
+                if (keyCode == KeyEvent.KEYCODE_DPAD_UP) {
+                    if (cardIdx == 2 && btnDrawerHub != null) {
+                        btnDrawerHub.requestFocus();
+                    } else {
+                        focusActiveTrendingTab();
+                    }
+                    return true;
+                }
+                if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
+                    int dockFilled = Math.max(1, adapter.dockFilled());
+                    int targetCol = cardIdx == 0 ? 0 : (cardIdx == 1 ? Math.min(1, dockFilled - 1) : dockFilled - 1);
+                    focusTile(targetCol);
+                    return true;
+                }
+                if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT && cardIdx == 0) return true;
+                if (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT && cardIdx == 2) return true;
+                return false;
+            });
+        }
+
+        updateTrendingVisibility();
+        bindTrendingPicks();
+    }
+
+    private void focusActiveTrendingTab() {
+        if (activeTrendingTab == FreeMyTvRepository.TAB_MOVIES && tabMovies != null) {
+            tabMovies.requestFocus();
+        } else if (activeTrendingTab == FreeMyTvRepository.TAB_SHOWS && tabShows != null) {
+            tabShows.requestFocus();
+        } else if (tabExplore != null) {
+            tabExplore.requestFocus();
+        }
+    }
+
+    private void selectTrendingTab(int tab, boolean refresh) {
+        activeTrendingTab = tab;
+        if (tabExplore != null) tabExplore.setSelected(tab == FreeMyTvRepository.TAB_EXPLORE);
+        if (tabMovies != null) tabMovies.setSelected(tab == FreeMyTvRepository.TAB_MOVIES);
+        if (tabShows != null) tabShows.setSelected(tab == FreeMyTvRepository.TAB_SHOWS);
+        if (trendingHeaderTitle != null) {
+            if (tab == FreeMyTvRepository.TAB_MOVIES) {
+                trendingHeaderTitle.setText("Películas en tendencia");
+            } else if (tab == FreeMyTvRepository.TAB_SHOWS) {
+                trendingHeaderTitle.setText("Series destacadas");
+            } else {
+                trendingHeaderTitle.setText(FreeMyTvRepository.periodTitleSpanish());
+            }
+        }
+        if (refresh) bindTrendingPicks();
+    }
+
+    private void updateTrendingVisibility() {
+        if (trendingSection == null) return;
+        boolean enabled = FreeMyTvRepository.isTrendingEnabled(this);
+        trendingSection.setVisibility(enabled ? View.VISIBLE : View.GONE);
+        if (hero != null) {
+            if (enabled) {
+                hero.setVisibility(View.GONE);
+                hero.setAlpha(0f);
+                heroShown = false;
+            } else if (Config.load(this).dockTitle) {
+                hero.setVisibility(View.VISIBLE);
+            }
+        }
+        if (grid != null) grid.requestLayout();
+    }
+
+    private void bindTrendingPicks() {
+        if (trendingSection == null || trendingSection.getVisibility() != View.VISIBLE) return;
+        if (trendingHeaderTitle != null && activeTrendingTab == FreeMyTvRepository.TAB_EXPLORE) {
+            trendingHeaderTitle.setText(FreeMyTvRepository.periodTitleSpanish());
+        }
+        FreeMyTvRepository repo = FreeMyTvRepository.get(this);
+        currentPicks = repo.getPicksForTab(activeTrendingTab);
+        for (int i = 0; i < 3; i++) {
+            if (pickCards[i] == null) continue;
+            if (i >= currentPicks.size()) {
+                pickCards[i].setVisibility(View.INVISIBLE);
+                continue;
+            }
+            pickCards[i].setVisibility(View.VISIBLE);
+            FreeMyTvRepository.Pick pick = currentPicks.get(i);
+            if (pickTitles[i] != null) pickTitles[i].setText(pick.title);
+            if (pickMetas[i] != null) pickMetas[i].setText(pick.subtitle);
+            if (pickImgs[i] != null) {
+                int targetW = (int) ((i == 0 ? 396 : 188) * density);
+                int targetH = (int) (136 * density);
+                Bitmap bmp = repo.getCardBitmap(pick, targetW, targetH);
+                if (bmp != null) pickImgs[i].setImageBitmap(bmp);
+            }
+        }
+    }
+
+    private void launchTrendingPick(int index) {
+        if (index < 0 || index >= currentPicks.size()) return;
+        FreeMyTvRepository.Pick pick = currentPicks.get(index);
+        if (pick.targetPkg != null && !pick.targetPkg.isEmpty()) {
+            Intent launch = getPackageManager().getLeanbackLaunchIntentForPackage(pick.targetPkg);
+            if (launch == null) launch = getPackageManager().getLaunchIntentForPackage(pick.targetPkg);
+            if (launch != null) {
+                LastOpened.record(this, pick.targetPkg);
+                open(launch);
+                return;
+            }
+        }
+        Toast.makeText(this, "Abriendo " + pick.serviceName + " — " + pick.title, Toast.LENGTH_SHORT).show();
+        RemoteKeys.launch(this, MaterialThemeHelper.getMiButtonPackage(this));
+    }
+
+    @Override
+    public void onWeatherUpdated(FreeMyTvRepository.WeatherInfo weather) {
+        updateM3StatusLine();
+        if (MaterialThemeHelper.PRESET_SOLAR.equals(MaterialThemeHelper.getCurrentPreset(this))) {
+            applyMaterialTheme();
+        }
+    }
+
+    @Override
+    public void onPicksUpdated() {
+        bindTrendingPicks();
+    }
+
+    private void showFmtvDrawerDialog() {
+        if (fmtvDrawerDialog != null && fmtvDrawerDialog.isShowing()) {
+            fmtvDrawerDialog.dismiss();
+        }
+        Dialog dialog = new Dialog(this);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        View view = getLayoutInflater().inflate(R.layout.dialog_fmtv_drawer, null);
+        dialog.setContentView(view);
+        Window w = dialog.getWindow();
+        if (w != null) {
+            w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            w.setLayout((int) (getResources().getDisplayMetrics().widthPixels * 0.88f),
+                    ViewGroup.LayoutParams.WRAP_CONTENT);
+            w.setGravity(Gravity.CENTER);
+        }
+
+        TextView spoken = view.findViewById(R.id.drawerSpokenClock);
+        if (spoken != null) spoken.setText(MaterialThemeHelper.getSpanishSpokenTime());
+
+        FreeMyTvRepository.WeatherInfo wx = FreeMyTvRepository.get(this).getWeather();
+        if (wx != null) {
+            TextView cityTv = view.findViewById(R.id.drawerWeatherCity);
+            TextView tempTv = view.findViewById(R.id.drawerWeatherTemp);
+            TextView condTv = view.findViewById(R.id.drawerWeatherCond);
+            TextView hiLoTv = view.findViewById(R.id.drawerWeatherHiLo);
+            TextView sunTv = view.findViewById(R.id.drawerWeatherSun);
+            TextView hourlyTv = view.findViewById(R.id.drawerWeatherHourly);
+
+            if (cityTv != null) cityTv.setText("CLIMA EN DIRECTO · " + wx.city.toUpperCase(Locale.ROOT));
+            if (tempTv != null) tempTv.setText(wx.emoji() + " " + wx.tempC + "°C");
+            if (condTv != null) condTv.setText(wx.conditionSpanish());
+            if (hiLoTv != null) hiLoTv.setText("Máx. " + wx.maxC + "°C   ·   Mín. " + wx.minC + "°C");
+            if (sunTv != null) sunTv.setText("🌅 Amanecer " + wx.sunrise + "   ·   🌇 Atardecer " + wx.sunset);
+            if (hourlyTv != null) {
+                if (wx.nextHours.isEmpty()) {
+                    hourlyTv.setText("Previsión estable para las próximas horas en " + wx.city);
+                } else {
+                    StringBuilder sb = new StringBuilder("Próximas horas:  ");
+                    for (int i = 0; i < wx.nextHours.size(); i++) {
+                        FreeMyTvRepository.HourForecast hf = wx.nextHours.get(i);
+                        if (i > 0) sb.append("    ·    ");
+                        sb.append(hf.hourLabel).append(" ").append(FreeMyTvRepository.codeToEmoji(hf.weatherCode, hf.isDay))
+                                .append(" ").append(hf.tempC).append("°");
+                    }
+                    hourlyTv.setText(sb.toString());
+                }
+            }
+        }
+
+        populateDrawerSystemStats(view);
+
+        View btnOpt = view.findViewById(R.id.drawerBtnOptimize);
+        View btnInp = view.findViewById(R.id.drawerBtnInputs);
+        View btnApps = view.findViewById(R.id.drawerBtnAllApps);
+        View btnClose = view.findViewById(R.id.drawerBtnClose);
+
+        if (btnOpt != null) {
+            btnOpt.setOnClickListener(v -> {
+                runOptimizeRam();
+                populateDrawerSystemStats(view);
+            });
+            btnOpt.requestFocus();
+        }
+        if (btnInp != null) {
+            btnInp.setOnClickListener(v -> {
+                dialog.dismiss();
+                showInputs();
+            });
+        }
+        if (btnApps != null) {
+            btnApps.setOnClickListener(v -> {
+                dialog.dismiss();
+                onLibraryRequested();
+            });
+        }
+        if (btnClose != null) {
+            btnClose.setOnClickListener(v -> dialog.dismiss());
+        }
+
+        fmtvDrawerDialog = dialog;
+        dialog.show();
+    }
+
+    private void populateDrawerSystemStats(View view) {
+        TextView sysRam = view.findViewById(R.id.drawerSysRam);
+        TextView sysStorage = view.findViewById(R.id.drawerSysStorage);
+        TextView sysDns = view.findViewById(R.id.drawerSysDns);
+        TextView sysMi = view.findViewById(R.id.drawerSysMiBtn);
+
+        android.app.ActivityManager am = (android.app.ActivityManager) getSystemService(Context.ACTIVITY_SERVICE);
+        if (am != null && sysRam != null) {
+            android.app.ActivityManager.MemoryInfo mi = new android.app.ActivityManager.MemoryInfo();
+            am.getMemoryInfo(mi);
+            long freeMb = mi.availMem / (1024L * 1024L);
+            long totalMb = Math.max(1L, mi.totalMem / (1024L * 1024L));
+            int pct = (int) Math.round((freeMb * 100.0) / totalMb);
+            sysRam.setText("⚡ RAM libre: " + freeMb + " MB / " + totalMb + " MB (" + pct + "%)");
+        }
+        if (sysStorage != null) {
+            String freeGb = formatGb(Environment.getDataDirectory().getFreeSpace());
+            String totalGb = formatGb(Environment.getDataDirectory().getTotalSpace());
+            sysStorage.setText("💾 Almacenamiento interno: " + freeGb + " libres de " + totalGb);
+        }
+        if (sysDns != null) {
+            String dnsHost = Settings.Global.getString(getContentResolver(), "private_dns_specifier");
+            boolean adguard = dnsHost != null && dnsHost.contains("adguard");
+            sysDns.setText(adguard ? "🛡️ Escudo AdGuard DNS activo (" + dnsHost + ")" : "🌐 DNS estándar de red");
+        }
+        if (sysMi != null) {
+            String miPkg = MaterialThemeHelper.getMiButtonPackage(this);
+            sysMi.setText("🎯 Botón Mi del mando: " + miPkg + "  ·  " + Build.MODEL);
+        }
+    }
+
     // ---- launcher settings and module cards -------------------------------------------------------
 
     /** Keep a normal Settings click for the TV; the launcher's choices live behind hold OK. */
@@ -2310,6 +2713,14 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         View panel = getLayoutInflater().inflate(R.layout.popup_inputs, root, false);
         LinearLayout rows = panel.findViewById(R.id.rows);
         PopupWindow popup = glassPopup(panel, (int) (310 * density));
+        addMenuTextRow(rows, popup, getString(R.string.m3_open_drawer_hub), this::showFmtvDrawerDialog);
+        boolean trendingOn = FreeMyTvRepository.isTrendingEnabled(this);
+        addMenuTextRow(rows, popup, getString(trendingOn ? R.string.m3_toggle_trending_on : R.string.m3_toggle_trending_off), () -> {
+            FreeMyTvRepository.setTrendingEnabled(this, !trendingOn);
+            updateTrendingVisibility();
+            bindTrendingPicks();
+        });
+        addSeparator(rows);
         addMenuTextRow(rows, popup, getString(R.string.m3_wallpaper_menu), () -> showWallpaperSubmenu(anchor));
         addMenuTextRow(rows, popup, getString(R.string.m3_dim_menu, MaterialThemeHelper.getDimPercent(this)), () -> showDimSubmenu(anchor));
         addMenuTextRow(rows, popup, getString(R.string.m3_optimize_ram), this::runOptimizeRam);
@@ -2384,6 +2795,14 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             addMenuTextRow(rows, popup, getString(R.string.dock_edit), () -> startDockEditAt(position));
         }
         addSeparator(rows);
+        addMenuTextRow(rows, popup, getString(R.string.m3_open_drawer_hub), this::showFmtvDrawerDialog);
+        boolean trendingOn = FreeMyTvRepository.isTrendingEnabled(this);
+        addMenuTextRow(rows, popup, getString(trendingOn ? R.string.m3_toggle_trending_on : R.string.m3_toggle_trending_off), () -> {
+            FreeMyTvRepository.setTrendingEnabled(this, !trendingOn);
+            updateTrendingVisibility();
+            bindTrendingPicks();
+        });
+        addSeparator(rows);
         addMenuTextRow(rows, popup, getString(R.string.m3_wallpaper_menu), () -> showWallpaperSubmenu(card));
         addMenuTextRow(rows, popup, getString(R.string.m3_dim_menu, MaterialThemeHelper.getDimPercent(this)), () -> showDimSubmenu(card));
         addMenuTextRow(rows, popup, getString(R.string.tile_columns_menu, COLUMNS), () -> showColumnsSubmenu(card));
@@ -2430,6 +2849,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         PopupWindow popup = glassPopup(panel, (int) (340 * density));
         String current = MaterialThemeHelper.getCurrentPreset(this);
         String[][] presets = {
+                {MaterialThemeHelper.PRESET_SOLAR, getString(R.string.m3_preset_solar)},
                 {MaterialThemeHelper.PRESET_INDIGO, getString(R.string.m3_preset_indigo)},
                 {MaterialThemeHelper.PRESET_AURORA, getString(R.string.m3_preset_aurora)},
                 {MaterialThemeHelper.PRESET_OCEAN, getString(R.string.m3_preset_ocean)},

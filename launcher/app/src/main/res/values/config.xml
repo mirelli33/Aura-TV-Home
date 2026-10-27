@@ -3,14 +3,19 @@
     <string-array name="dock_apps">
         <item>com.netflix.ninja</item>
         <item>com.movistarplus.androidtv</item>
+        <item>com.hbo_android_tv</item>
         <item>com.google.android.youtube.tv</item>
         <item>com.dazn</item>
+        <item>com.amazon.amazonvideo.livingroom</item>
+        <item>com.skyshowtime.skyshowtime.google</item>
     </string-array>
     <bool name="fill_dock">true</bool>
 
     <string-array name="hidden_apps">
         <item>com.mediatek.wwtv.tvcenter</item>
+        <item>com.mitv.tvhome.atv</item>
         <item>com.mitv.gallery</item>
+        <item>com.xiaomi.tv.gallery</item>
         <item>com.spauldhaliwal.dispatch</item>
     </string-array>
 
@@ -49,7 +54,7 @@
 
     <integer name="rows_below_dock">0</integer>
     <bool name="dock_title">true</bool>
-    <integer name="columns">4</integer>
+    <integer name="columns">5</integer>
 
     <bool name="animations">true</bool>
     <bool name="advanced_effects">true</bool>

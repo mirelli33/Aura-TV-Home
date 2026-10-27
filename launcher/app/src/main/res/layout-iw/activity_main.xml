@@ -343,6 +343,36 @@
             </LinearLayout>
         </RelativeLayout>
 
+        <LinearLayout
+            android:id="@+id/trendingSection"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:visibility="gone"
+            android:orientation="vertical">
+            <TextView android:id="@+id/trendingHeaderTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+            <TextView android:id="@+id/tabExplore" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+            <TextView android:id="@+id/tabMovies" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+            <TextView android:id="@+id/tabShows" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+            <TextView android:id="@+id/btnDrawerHub" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+            <LinearLayout android:id="@+id/trendingCardsRow" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+                <LinearLayout android:id="@+id/pickCard0" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="vertical">
+                    <ImageView android:id="@+id/pickImg0" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+                    <TextView android:id="@+id/pickTitle0" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+                    <TextView android:id="@+id/pickMeta0" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+                </LinearLayout>
+                <LinearLayout android:id="@+id/pickCard1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="vertical">
+                    <ImageView android:id="@+id/pickImg1" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+                    <TextView android:id="@+id/pickTitle1" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+                    <TextView android:id="@+id/pickMeta1" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+                </LinearLayout>
+                <LinearLayout android:id="@+id/pickCard2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="vertical">
+                    <ImageView android:id="@+id/pickImg2" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+                    <TextView android:id="@+id/pickTitle2" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+                    <TextView android:id="@+id/pickMeta2" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+
         <!-- The wrapper clips at the grid's edge; the grid itself must not clip so scaled tiles can overflow their cells. -->
         <FrameLayout
             android:layout_width="match_parent"

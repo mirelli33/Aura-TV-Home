@@ -1,6 +1,6 @@
-# 🎮 Manual de Usuario y Controles del Mando (`Gathin TV Home`)
+# 🎮 Manual de Usuario y Controles del Mando (`Gathin TV Home v2.0`)
 
-Todo el control del launcher y las herramientas de optimización del televisor están diseñados para manejarse **exclusivamente con el mando a distancia del televisor**.
+Todo el control del launcher, la cartelera de tendencias `Free My TV`, el panel meteorológico de **Adra (Almería)** y las herramientas de optimización del televisor están diseñados para manejarse **exclusivamente con el mando a distancia del televisor**.
 
 ---
 
@@ -8,44 +8,59 @@ Todo el control del launcher y las herramientas de optimización del televisor e
 
 | Botón del Mando | Acción |
 | :--- | :--- |
-| **Cruceta (Arriba / Abajo / Izquierda / Derecha)** | Desplaza el anillo de enfoque Material 3 entre las aplicaciones del Dock superior, las filas inferiores y la barra de estado superior. |
-| **Pulsación corta en `OK` (Centro)** | Abre la aplicación seleccionada al instante. |
-| **Mantener pulsado `OK` (2 segundos) sobre una App** | Abre el **Menú Contextual Material 3** con todas las opciones de ordenación, personalización y optimización. |
-| **Botón `Home` (Casita)** | Vuelve inmediatamente al launcher (respuesta instantánea `<16ms`). |
+| **Cruceta (Arriba / Abajo / Izquierda / Derecha)** | Se desplaza suavemente entre el **Estante de Aplicaciones (Dock)**, las **3 Tarjetas de Tendencias**, las **Pestañas (`Explorar`, `Películas`, `Series`)**, el botón **`🌤️ Clima y Centro TV`** y las píldoras superiores. |
+| **Pulsación corta en `OK` (Centro)** | Sobre una **App del Dock**: abre la aplicación.<br>Sobre una **Tarjeta de Tendencias**: abre directamente su plataforma de streaming (**Movistar Plus+, Max, Netflix, SkyShowtime, DAZN, RTVE Play**).<br>Sobre **`🌤️ Clima y Centro TV`**: abre el Centro de Control y Clima de Adra. |
+| **Mantener pulsado `OK` (2 segundos)** | Abre el **Menú Contextual Material 3** (funciona tanto sobre cualquier aplicación como sobre las tarjetas de tendencias o el botón de Ajustes). |
+| **Botón `Home` (Casita)** | Vuelve inmediatamente al launcher (respuesta instantánea `<22ms`). |
 | **Botón `Mi` (PatchWall)** | Abre directamente **Movistar Plus+** (o la aplicación que hayas asignado desde el menú del launcher). |
-| **Botón `Atrás` (`Back`)** | Cancela el modo de reordenación o cierra cualquier menú emergente abierto. |
+| **Botón `Atrás` (`Back`)** | Cancela el modo de reordenación o cierra cualquier menú/panel abierto. |
 
 ---
 
-## 2. Opciones del Menú Contextual (Mantener pulsado `OK` sobre cualquier aplicación)
+## 2. Cartelera de Tendencias y Panel Clima (`Free My TV`)
 
-Al mantener pulsado el botón central **OK** sobre cualquier tarjeta de aplicación, se despliega el panel tonal Material Design 3 con las siguientes funciones divididas por secciones:
+### 🎬 Pestañas de Tendencias (`Explorar` · `Películas` · `Series`)
+- Al subir con la cruceta desde el estante de aplicaciones, accedes a las **3 tarjetas destacadas** (1 tarjeta principal panorámica a la izquierda y 2 tarjetas secundarias a la derecha).
+- Si subes un nivel más hacia las pestañas **`Explorar`**, **`Películas`** o **`Series`**, la cartelera filtra automáticamente las recomendaciones al instante.
+- Las recomendaciones rotan cada hora e incluyen la insignia de la plataforma donde están disponibles.
+- **¿Prefieres la vista minimalista clásica (`v1.0.0`) sin cartelera?** Mantén pulsado `OK` y selecciona **`Cartelera de Tendencias: Activa (Pulsar para ocultar)`**.
 
-### 🔄 Organización de Aplicaciones
-- **Mover aplicación:** Activa el modo interactivo de movimiento; usa las flechas del mando para subir, bajar o desplazar la aplicación y pulsa `OK` para soltarla en su nueva posición.
-- **Reordenar favoritos (en el Dock):** Permite reorganizar rápidamente las aplicaciones de la bandeja principal.
+### 🌤️ Centro de Control y Clima (`Adra, Almería`)
+Pulsando en el botón **`🌤️ Clima y Centro TV`** (o desde el menú manteniendo pulsado `OK` → **`Panel Clima (Adra) y Estado del TV`**) se abre el cajón interactivo con:
+- **Reloj hablado en español** (*"Las nueve y media de la noche"*).
+- **Clima en tiempo real en Adra, Almería:** Temperatura actual, estado del cielo, temperaturas máxima y mínima, hora de **amanecer y atardecer** y previsión de las **próximas 6 horas**.
+- **Diagnóstico del Televisor Xiaomi en Vivo:** RAM libre, espacio de almacenamiento disponible, estado del escudo **AdGuard DNS** y configuración del botón **Mi**.
+- **Botones de Acción Rápida:** `🚀 Liberar RAM`, `📺 Entradas HDMI` y `📦 Todas las apps`.
 
-### 🎨 Personalización Material Design 3 y Diseño
-- **Fondo de pantalla y tema Material 3:**
-  - *Material You: Lavanda e Índigo (Predeterminado)*
-  - *Material You: Aurora Esmeralda*
-  - *Material You: Océano Abisal*
-  - *Material You: Atardecer Cálido*
-  - *Material You: Bosque Nocturno*
-  - *Material You: Negro Puro (OLED / Máximo Rendimiento)*
-  - *Fotos personalizadas (`📷 archivo.jpg/png/webp`):* Cualquier imagen copiada a las carpetas `Pictures`, `Download`, `DCIM` o `Wallpapers` de la memoria interna del televisor aparecerá automáticamente en esta lista.
-- **Oscurecer fondo (`0%`, `20%`, `40%`, `65%`):** Ajusta el nivel de atenuación del fondo de pantalla para maximizar el contraste de las tarjetas.
-- **Apps arriba (`4`, `5`, `6` o `7` por fila):** Cambia al instante el número de columnas visibles en la bandeja superior (*Dock*).
-- **Filas debajo del dock (`0`, `1`, `2` o `3` filas):** Elige si quieres ver solo la bandeja superior minimalista (`0 filas`) o mostrar hasta 3 filas adicionales de aplicaciones debajo.
+---
 
-### 🚀 Optimización del Sistema y Utilidades
-- **Optimizar TV y liberar memoria RAM:** Detiene los procesos en segundo plano de todas las aplicaciones inactivas, limpia la memoria y muestra un aviso en pantalla con los **MB de RAM liberados** y la **RAM total libre**.
-- **Temporizador de apagado (`Desactivado`, `15 min`, `30 min`, `60 min`, `90 min`, `120 min`):** Programa el apagado automático de la pantalla del televisor. Mientras está activo, la cuenta atrás aparece en la cabecera superior.
-- **Iniciar salvapantallas ahora:** Lanza inmediatamente el nuevo **Reloj Ambiental Material Design 3**.
+## 3. Opciones del Menú Contextual (Mantener pulsado `OK`)
 
-### 🛠️ Acciones sobre la Aplicación Seleccionada
-- **Reiniciar / Cerrar `[Nombre de App]`:** Fuerza el cierre completo de esa aplicación si se ha quedado congelada o sin sonido, liberando su memoria al instante.
-- **Asignar botón Mi del mando a `[Nombre de App]`:** Configura el botón físico **Mi (PatchWall)** de tu mando Xiaomi para que abra esa aplicación directamente desde cualquier lugar del sistema.
-- **Ocultar de la pantalla de inicio:** Oculta la aplicación de la rejilla principal (puedes volver a mostrarla cuando quieras desde *Biblioteca de aplicaciones*).
-- **Biblioteca de aplicaciones:** Abre el cajón completo con todas las apps instaladas en el televisor.
-- **Información de la aplicación:** Abre la ficha técnica del sistema Android para esa aplicación (borrar caché, permisos, versión).
+Al mantener pulsado el botón central **OK** sobre cualquier tarjeta se despliega el panel tonal Material Design 3 con:
+
+### 🔄 Organización y Vista
+- **Mover aplicación (Subir / Bajar / Ordenar):** Mueve la aplicación con las flechas del mando y pulsa `OK` para fijarla.
+- **Elegir apps del estante:** Permite elegir qué aplicaciones ocupan la bandeja principal.
+- **Panel Clima (Adra) y Estado del TV:** Abre el centro meteorológico y de diagnóstico.
+- **Cartelera de Tendencias (Mostrar / Ocultar):** Alterna al instante entre el diseño `v2.0` (con cartelera estilo `free-my-tv`) y el diseño `v1.0` (solo estante de aplicaciones con título gigante).
+
+### 🎨 Personalización Material Design 3 y Ciclo Solar
+- **Fondo de pantalla y Tema M3:**
+  - *Ciclo Solar Automático (Día / Atardecer / Noche en Adra)*
+  - *Material You Lavanda e Índigo*
+  - *Aurora Esmeralda (M3 Turquesa)*
+  - *Océano Abisal (M3 Azul Noche)*
+  - *Atardecer Cálido (M3 Terracota)*
+  - *Bosque Nocturno (M3 Verde Salvia)*
+  - *Negro Puro OLED (M3 Contraste)*
+  - *Fotos personalizadas (`📷 archivo.jpg/png/webp`)*
+- **Oscurecer fondo (`0%`, `20%`, `40%`, `65%`):** Ajusta el contraste del fondo.
+- **Cuántas apps ver arriba (`4`, `5`, `6` o `7`):** Cambia el número de columnas del estante.
+- **Filas debajo del estante (`0`, `1`, `2` o `3`):** Configura cuántas filas adicionales se muestran debajo del Dock.
+
+### 🚀 Optimización del Sistema y Acciones de Aplicación
+- **Optimizar TV y liberar memoria RAM:** Cierra procesos en segundo plano y muestra los MB liberados.
+- **Temporizador de apagado (`Desactivado`, `15` a `120 min`):** Apagado automático programable.
+- **Iniciar protector de pantalla Reloj M3:** Lanza el salvapantallas ambiental.
+- **Reiniciar / Cerrar `[App]`:** Fuerza el cierre de una app bloqueada.
+- **Asignar botón Mi del mando a `[App]`:** Personaliza la tecla física PatchWall/Mi del mando Xiaomi.

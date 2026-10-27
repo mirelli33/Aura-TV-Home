@@ -116,6 +116,10 @@
     <string name="m3_preset_sunset">Warm Sunset (Terracotta M3)</string>
     <string name="m3_preset_forest">Night Forest (Sage M3)</string>
     <string name="m3_preset_amoled">Pure Black OLED (M3)</string>
+    <string name="m3_preset_solar">Solar Cycle (Day / Sunset / Night)</string>
+    <string name="m3_toggle_trending_on">Trending Billboard: Shown (Click to hide)</string>
+    <string name="m3_toggle_trending_off">Trending Billboard: Hidden (Click to show)</string>
+    <string name="m3_open_drawer_hub">Weather &amp; TV Control Hub (Adra)</string>
     <string name="m3_optimize_ram">Optimize TV &amp; Free RAM now</string>
     <string name="ram_optimized_toast">RAM optimized: +%1$d MB freed (%2$d / %3$d MB free · %4$d background apps closed)</string>
     <string name="m3_kill_app">Restart / Force-close %1$s</string>

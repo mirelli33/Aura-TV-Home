@@ -34,6 +34,10 @@ adb -s $TvIp shell "cmd package set-home-activity --user 0 com.gathin.tvhome/.Ma
 adb -s $TvIp shell "settings put global patchwall_enable true"
 adb -s $TvIp shell "settings put secure enabled_accessibility_services com.gathin.tvhome/com.gathin.tvhome.HomeKeyService"
 adb -s $TvIp shell "settings put secure accessibility_enabled 1"
+adb -s $TvIp shell "settings put secure screensaver_components com.gathin.tvhome/.ClockDream"
+adb -s $TvIp shell "settings put secure screensaver_enabled 1"
+adb -s $TvIp shell "settings put global private_dns_mode hostname"
+adb -s $TvIp shell "settings put global private_dns_specifier dns.adguard-dns.com"
 
 if ($InputKeyService) {
     adb -s $TvIp shell "settings put secure enabled_accessibility_services com.gathin.tvhome/.InputKeyService:com.gathin.tvhome/com.gathin.tvhome.HomeKeyService; settings put secure accessibility_enabled 1"

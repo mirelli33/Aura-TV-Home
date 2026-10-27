@@ -41,6 +41,7 @@ public final class MaterialThemeHelper {
     public static final String PRESET_SUNSET = "preset:sunset";
     public static final String PRESET_FOREST = "preset:forest";
     public static final String PRESET_AMOLED = "preset:amoled";
+    public static final String PRESET_SOLAR = "preset:solar";
 
     private static long sleepDeadlineElapsed = 0L;
     private static int sleepDurationMinutes = 0;
@@ -108,6 +109,16 @@ public final class MaterialThemeHelper {
     }
 
     public static Palette getPaletteForPreset(String preset) {
+        if (PRESET_SOLAR.equals(preset)) {
+            int hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
+            if (hour >= 7 && hour < 17) {
+                preset = PRESET_OCEAN;
+            } else if (hour >= 17 && hour < 21) {
+                preset = PRESET_SUNSET;
+            } else {
+                preset = PRESET_INDIGO;
+            }
+        }
         if (PRESET_AURORA.equals(preset)) {
             return new Palette(PRESET_AURORA,
                     0xFF0C1513, 0xE6172421, 0xF01F312D,
@@ -369,6 +380,16 @@ public final class MaterialThemeHelper {
 
     public static String buildM3StatusSummary(Context ctx) {
         StringBuilder sb = new StringBuilder();
+        try {
+            FreeMyTvRepository.WeatherInfo wx = FreeMyTvRepository.get(ctx).getWeather();
+            if (wx != null) {
+                sb.append(wx.emoji()).append(" ").append(wx.city)
+                        .append(" ").append(wx.tempC).append("°C · ")
+                        .append(wx.conditionSpanish())
+                        .append(" (Máx ").append(wx.maxC).append("° / Mín ").append(wx.minC).append("°)");
+            }
+        } catch (Throwable ignored) {
+        }
         ActivityManager am = (ActivityManager) ctx.getSystemService(Context.ACTIVITY_SERVICE);
         if (am != null) {
             ActivityManager.MemoryInfo mi = new ActivityManager.MemoryInfo();
@@ -376,6 +397,7 @@ public final class MaterialThemeHelper {
             long freeMb = mi.availMem / (1024L * 1024L);
             long totalMb = Math.max(1L, mi.totalMem / (1024L * 1024L));
             int freePct = (int) Math.round((freeMb * 100.0) / totalMb);
+            if (sb.length() > 0) sb.append("  ·  ");
             sb.append("RAM ").append(freeMb).append(" MB libres (").append(freePct).append("%)");
         }
         try {
@@ -393,6 +415,32 @@ public final class MaterialThemeHelper {
             sb.append("Apagado en ").append(sleepRem).append(" min");
         }
         return sb.toString();
+    }
+
+    public static String getSpanishSpokenTime() {
+        java.util.Calendar cal = java.util.Calendar.getInstance();
+        int h = cal.get(java.util.Calendar.HOUR_OF_DAY);
+        int m = cal.get(java.util.Calendar.MINUTE);
+        int nextH = (h + 1) % 24;
+        int displayH = (m >= 40) ? nextH : h;
+        int h12 = displayH % 12;
+        if (h12 == 0) h12 = 12;
+        String[] hours = {"", "la una", "las dos", "las tres", "las cuatro", "las cinco",
+                "las seis", "las siete", "las ocho", "las nueve", "las diez", "las once", "las doce"};
+        String base = hours[h12];
+        String suffix;
+        if (m < 5) suffix = " en punto";
+        else if (m < 12) suffix = " y cinco";
+        else if (m < 20) suffix = " y cuarto";
+        else if (m < 27) suffix = " y veinte";
+        else if (m < 35) suffix = " y media";
+        else if (m < 40) suffix = " y treinta y cinco";
+        else if (m < 48) suffix = " menos veinte";
+        else if (m < 55) suffix = " menos cuarto";
+        else suffix = " menos cinco";
+        String period = (h >= 6 && h < 13) ? " de la mañana" : (h >= 13 && h < 21) ? " de la tarde" : " de la noche";
+        String phrase = base + suffix + period;
+        return Character.toUpperCase(phrase.charAt(0)) + phrase.substring(1);
     }
 
     private static int withAlpha(int rgb, int alpha) {

@@ -1,0 +1,221 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/drawerRoot"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:background="@drawable/glass_panel"
+    android:padding="28dp">
+
+    <!-- Top Header Row: Title + Quick Action Buttons (Free My TV Drawer Shortcuts) -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/drawerHeaderTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Centro de Control y Clima · Free My TV"
+                android:textColor="#FFD0BCFF"
+                android:textSize="13sp"
+                android:fontFamily="@font/outfit_medium"
+                android:letterSpacing="0.14"
+                android:textAllCaps="true" />
+
+            <TextView
+                android:id="@+id/drawerSpokenClock"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:textColor="#FFFFFFFF"
+                android:textSize="24sp"
+                android:fontFamily="@font/outfit_light" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/drawerBtnOptimize"
+            style="@style/TopButton"
+            android:text="🚀 Liberar RAM" />
+
+        <TextView
+            android:id="@+id/drawerBtnInputs"
+            style="@style/TopButton"
+            android:text="📺 Entradas HDMI" />
+
+        <TextView
+            android:id="@+id/drawerBtnAllApps"
+            style="@style/TopButton"
+            android:text="📦 Todas las apps" />
+
+        <TextView
+            android:id="@+id/drawerBtnClose"
+            style="@style/TopButton"
+            android:text="Cerrar" />
+    </LinearLayout>
+
+    <!-- Two-Column Free My TV Cards Row: Weather Card (Left) + Xiaomi TV System Status Card (Right) -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="20dp"
+        android:orientation="horizontal">
+
+        <!-- Weather Card (Adra, Almería + 6-Hour Forecast + Sunrise/Sunset) -->
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1.35"
+            android:orientation="vertical"
+            android:background="@drawable/fmtv_card_frame"
+            android:padding="20dp">
+
+            <TextView
+                android:id="@+id/drawerWeatherCity"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="CLIMA · ADRA, ALMERÍA"
+                android:textColor="#B3F3EDF7"
+                android:textSize="12sp"
+                android:fontFamily="@font/outfit_medium"
+                android:letterSpacing="0.12"
+                android:textAllCaps="true" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+
+                <TextView
+                    android:id="@+id/drawerWeatherTemp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="☀️ 21°C"
+                    android:textColor="#FFFFFFFF"
+                    android:textSize="40sp"
+                    android:fontFamily="@font/outfit_light" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginStart="18dp"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/drawerWeatherCond"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Despejado"
+                        android:textColor="#FFFFFFFF"
+                        android:textSize="17sp"
+                        android:fontFamily="@font/outfit_medium" />
+
+                    <TextView
+                        android:id="@+id/drawerWeatherHiLo"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="Máx. 24°C  ·  Mín. 16°C"
+                        android:textColor="#B3F3EDF7"
+                        android:textSize="13sp"
+                        android:fontFamily="@font/outfit_regular" />
+
+                    <TextView
+                        android:id="@+id/drawerWeatherSun"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="🌅 Amanecer 07:32   ·   🌇 Atardecer 19:28"
+                        android:textColor="#FFD0BCFF"
+                        android:textSize="12sp"
+                        android:fontFamily="@font/outfit_medium" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="14dp"
+                android:layout_marginBottom="12dp"
+                android:background="#26FFFFFF" />
+
+            <TextView
+                android:id="@+id/drawerWeatherHourly"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="#E6FFFFFF"
+                android:textSize="13sp"
+                android:fontFamily="@font/outfit_medium"
+                android:singleLine="true"
+                android:ellipsize="end" />
+        </LinearLayout>
+
+        <!-- Xiaomi TV Material 3 Diagnostics & Smart Control Card -->
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1.0"
+            android:layout_marginStart="16dp"
+            android:orientation="vertical"
+            android:background="@drawable/fmtv_card_frame"
+            android:padding="20dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="ESTADO DEL TELEVISOR XIAOMI"
+                android:textColor="#B3F3EDF7"
+                android:textSize="12sp"
+                android:fontFamily="@font/outfit_medium"
+                android:letterSpacing="0.12"
+                android:textAllCaps="true" />
+
+            <TextView
+                android:id="@+id/drawerSysRam"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:textColor="#FFFFFFFF"
+                android:textSize="18sp"
+                android:fontFamily="@font/outfit_medium" />
+
+            <TextView
+                android:id="@+id/drawerSysStorage"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:textColor="#D9F3EDF7"
+                android:textSize="14sp"
+                android:fontFamily="@font/outfit_regular" />
+
+            <TextView
+                android:id="@+id/drawerSysDns"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:textColor="#FF80D5C8"
+                android:textSize="14sp"
+                android:fontFamily="@font/outfit_medium" />
+
+            <TextView
+                android:id="@+id/drawerSysMiBtn"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:textColor="#FFD0BCFF"
+                android:textSize="13sp"
+                android:fontFamily="@font/outfit_regular" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

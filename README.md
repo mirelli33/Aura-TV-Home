@@ -1,92 +1,98 @@
-# 📺 Gathin TV Home — Material Design 3 Android TV Launcher (Xiaomi TV Edition)
+# 📺 Gathin TV Home v2.0 — Material Design 3 + Free My TV Edition (Xiaomi TV)
 
-Un launcher minimalista, ultrarrápido y libre de publicidad diseñado con **Material Design 3 (Material You)** para televisores **Android TV / Xiaomi TV (`MiTV-MSSP2` / `volver`)**.
+Un launcher minimalista, ultrarrápido y 100% libre de publicidad que fusiona la estética y funciones de **`free-my-tv`** con el lenguaje visual **Material Design 3 (Material You)** para televisores **Android TV / Xiaomi TV (`MiTV-MSSP2` y `MiTV-MSSP3`)**.
 
-Inspirado en la estética limpia de `free-my-tv` y evolucionado hacia el lenguaje visual **Material Design 3 for TV**, este proyecto sustituye por completo el launcher pesado de fábrica y PatchWall, eliminando el lag, reduciendo el consumo de memoria RAM y añadiendo herramientas avanzadas de optimización y personalización directamente desde el mando a distancia.
+Sustituye por completo el launcher pesado de fábrica y PatchWall, eliminando el lag, liberando cientos de MB de memoria RAM, añadiendo **Cartelera de Tendencias en directo**, **Clima y Ciclo Solar en tiempo real (Adra, Almería)** y herramientas avanzadas de optimización directamente desde el mando a distancia.
 
 ---
 
 ## 🖼️ Vista Previa en Xiaomi TV (1080p)
 
-| Pantalla de Inicio Material Design 3 | Menú Contextual (Manteniendo pulsado `OK`) |
+### Versión 2.0 (`v2.0.0` — Free My TV + Material Design 3)
+| Pantalla de Inicio v2.0 (Cartelera + Clima Adra + Dock M3) | Centro de Control y Clima (`Free My TV Hub`) |
+| :---: | :---: |
+| ![Pantalla de Inicio v2.0](backup/screen_v2_fmtv_home.png) | ![Centro de Control y Clima v2.0](backup/screen_v2_fmtv_drawer.png) |
+
+### Versión 1.0 (`v1.0.0` — Material Design 3 Clásico)
+| Pantalla de Inicio Material Design 3 (`v1.0.0`) | Menú Contextual M3 (Manteniendo pulsado `OK`) |
 | :---: | :---: |
 | ![Pantalla de Inicio M3](backup/screen_m3_home.png) | ![Menú Contextual M3](backup/screen_m3_menu.png) |
 
 ---
 
-## ✨ Características Principales
+## ✨ Novedades de la Versión 2.0 (`Free My TV` + `Material Design 3`)
 
-### 1. 🎨 Diseño Material Design 3 (Material You)
-- **Superficies Tonales (`Surface Container`):** Bandeja principal (*Dock*) con radio de `30dp`, tarjetas de aplicaciones *squircle* de `20dp` y chips/píldoras de estado con bordes de `999dp` y acento dinámico.
-- **Anillo de Enfoque Material 3 (`Focus Ring`):** Indicador de foco nítido de `2.5dp` con halo tonal suave al desplazarse con la cruceta del mando (D-pad).
-- **Motor de Fondos de Pantalla y Temas Dinámicos:**
-  - **6 temas Material You integrados** generados proceduralmente en formato `RGB_565` (mitad de consumo de VRAM, cero pixelación en 1080p):
-    1. *Material You: Lavanda e Índigo (Predeterminado)*
-    2. *Material You: Aurora Esmeralda*
-    3. *Material You: Océano Abisal*
-    4. *Material You: Atardecer Cálido*
-    5. *Material You: Bosque Nocturno*
-    6. *Material You: Negro Puro (OLED / Máximo Rendimiento)*
-  - **Soporte para fotos personalizadas:** Carga automática de imágenes `.jpg`, `.png` o `.webp` desde `/sdcard/Pictures`, `/sdcard/Download`, `/sdcard/DCIM` o la carpeta del tema.
-  - **Atenuación de fondo configurable (*Dimmer*):** Ajustable desde el mando entre `0%`, `20%`, `40%` y `65%`, pre-calculado directamente en el bitmap del fondo para evitar capas extra de *overdraw* en GPU.
+### 1. 🎬 Cartelera de Tendencias ("Para esta mañana / tarde / noche")
+- **3 Pestañas Interactivas (`Explorar`, `Películas`, `Series`):** Inspiradas en `free-my-tv`, con rotación horaria automática y combinación del **Top Películas en España** + **Catálogo Destacado de Streaming** vinculado directamente a tus apps instaladas (**Movistar Plus+, Max, Netflix, SkyShowtime, DAZN, RTVE Play, Prime Video**).
+- **1 Tarjeta Principal Panorámica + 2 Tarjetas Secundarias:** Renderizadas en `RGB_565` con caché en disco y memoria, insignia tonal de plataforma y apertura directa al pulsar `OK` (o modo *Estante Clásico v1.0* desactivable con un clic desde el menú contextual).
 
-### 2. ⚡ Optimización Extrema Anti-Lag (60 FPS Reales)
-- **Cero Overdraw innecesario:** Eliminadas las capas translúcidas superpuestas a pantalla completa y el desenfoque por CPU en tiempo real durante el movimiento por las tarjetas.
-- **Caché estático en RAM (`ConcurrentHashMap`):** Los iconos, banners, nombres de aplicaciones y colores dominantes se mantienen cacheados en memoria, evitando lecturas repetidas al `PackageManager` al pulsar el botón **Home** (reduciendo el tiempo de respuesta de `1850ms` a `<16ms`).
-- **Compilación AOT (`speed`):** El paquete se compila de forma nativa en el televisor mediante `cmd package compile -m speed -f com.gathin.tvhome`.
+### 2. 🌤️ Clima en Tiempo Real y Ciclo Solar para Adra, Almería (`Open-Meteo`)
+- **Sin claves API externas:** Consulta automática para **Adra, Almería (`36.7496, -3.0206`)** con temperatura actual, estado del cielo en español, máxima/mínima diaria, hora exacta de **amanecer y atardecer** y previsión de las próximas 6 horas.
+- **Tema Automático de Ciclo Solar (`preset:solar`):** El fondo Material You cambia automáticamente entre una atmósfera luminosa diurna, tonos cálidos dorados durante el atardecer en Adra y azul noche profundo tras la puesta de sol.
 
-### 3. 🛠️ Funciones Inteligentes Integradas (100% desde el mando)
-Manteniendo pulsado el botón **OK** durante unos segundos sobre cualquier aplicación o en la pantalla principal se abre el **Menú Material 3** con:
-- **🚀 Optimizar TV y liberar memoria RAM:** Cierra procesos residuales en segundo plano, ejecuta recolección de basura y muestra al instante cuántos MB de RAM se han liberado.
-- **🛑 Reiniciar / Cerrar `[Aplicación]`:** Fuerza la detención (`forceStopPackage` + limpieza de procesos de fondo) de cualquier aplicación de streaming que se haya quedado colgada sin tener que entrar en los lentos ajustes del sistema.
-- **🔄 Reordenar aplicaciones (Subir / Bajar / Mover al principio / Ocultar):** Cambia el orden de tus aplicaciones favoritas o mueve cualquiera a la primera posición del Dock con un clic.
-- **📐 Diseño de rejilla en vivo:** Elige al vuelo cuántas aplicaciones ver en la bandeja superior (**4, 5, 6 o 7 columnas**) y cuántas filas mostrar debajo (**0 a 3 filas**).
-- **🎯 Asignar botón Mi (PatchWall) del mando (`keyCode 192`):** Asigna el botón físico **Mi** del mando de Xiaomi a tu aplicación preferida (configurado por defecto para abrir **Movistar Plus+** `com.movistarplus.androidtv` de forma directa igual que los botones de Netflix o Prime Video).
-- **⏱️ Temporizador de apagado (*Sleep Timer*):** Programa el apagado/reposo automático del televisor en **15, 30, 60, 90 o 120 minutos**, con cuenta atrás visible en la cabecera.
-- **🌙 Salvapantallas Reloj Material 3 (`ClockDream`):** Reloj ambiental en formato píldora tonal M3 con movimiento anti-quemado de píxeles, activable al instante o como salvapantallas predeterminado del sistema.
-- **📊 Barra de Estado Material 3 en Cabecera:** Muestra en tiempo real la **RAM libre (`MB` y `%`)**, el estado del bloqueador **AdGuard DNS activo** y el **Temporizador de apagado** sin consumir CPU en segundo plano.
+### 3. 🎛️ Centro de Control y Clima (`🌤️ Clima y Centro TV`)
+- **Reloj en palabras en español** (*"Las diez y cuarto de la noche"*) al estilo `free-my-tv`.
+- **Tarjeta Meteorológica Detallada (Adra, Almería):** Temperatura actual, amanecer/atardecer y previsión por horas.
+- **Diagnóstico Xiaomi TV en Vivo:** Memoria RAM libre (`MB` y `%`), almacenamiento interno disponible, verificación del escudo **AdGuard DNS** y asignación actual del botón físico **Mi** del mando.
+- **Accesos Directos Rápidos:** Botones para **🚀 Liberar RAM**, **📺 Entradas HDMI** y **📦 Todas las apps**.
 
 ---
 
-## 📁 Estructura del Proyecto
+## 🎨 Características Base Material Design 3 (`v1.0` + `v2.0`)
 
-```text
-C:\Antigravity
-├── launcher/                       # Proyecto Android Gradle (com.gathin.tvhome)
-│   ├── app/src/main/
-│   │   ├── AndroidManifest.xml     # Manifiesto (Launcher, HomeKeyService, InputKeyService, ClockDream)
-│   │   ├── java/com/gathin/tvhome/ # Código fuente Java del Launcher y servicios
-│   │   └── res/                    # Recursos, layouts y drawables Material Design 3
-│   └── build.gradle                # Configuración de compilación Android SDK 35 (minSdk 26)
-├── docs/                           # Documentación técnica y manual de usuario
-│   ├── ARCHITECTURE.md             # Arquitectura interna, clases y optimizaciones de GPU/RAM
-│   ├── USER_GUIDE.md               # Guía de uso desde el mando a distancia
-│   └── TV_OPTIMIZATION_GUIDE.md    # Debloat de Xiaomi TV, AdGuard DNS y mapeo de botones
-├── backup/                         # Capturas de pantalla verificadas en el televisor real
-├── build-and-install.ps1           # Script automatizado de compilación Gradle + despliegue ADB
-├── optimize-tv.ps1                 # Script de optimización del sistema y desactivación de bloatware
-├── restore-tv.ps1                  # Script de restauración del estado de fábrica si se desea revertir
-└── publish-to-github.ps1           # Asistente para publicar el repositorio en GitHub como privado
-```
+- **7 Temas Material You integrados (`RGB_565` de 1 sola capa a 60 FPS):**
+  1. *Ciclo Solar Automático (Día / Atardecer / Noche en Adra)*
+  2. *Material You: Lavanda e Índigo (Predeterminado)*
+  3. *Material You: Aurora Esmeralda*
+  4. *Material You: Océano Abisal*
+  5. *Material You: Atardecer Cálido*
+  6. *Material You: Bosque Nocturno*
+  7. *Material You: Negro Puro (OLED / Máximo Rendimiento)*
+- **Soporte para fotos personalizadas:** Carga automática desde `/sdcard/Pictures`, `/sdcard/Download`, `/sdcard/DCIM` o `Wallpapers`.
+- **Atenuación de fondo configurable (*Dimmer*):** Ajustable entre `0%`, `20%`, `40%` y `65%`.
+- **🚀 Optimizar TV y liberar memoria RAM** y **🛑 Reiniciar / Cerrar `[Aplicación]`** con un clic desde el mando.
+- **🎯 Mapeo del botón físico `Mi` (`keyCode 192`):** Abre directamente **Movistar Plus+** (o cualquier app que elijas desde el menú contextual).
+- **⏱️ Temporizador de apagado (*Sleep Timer*):** De 15 a 120 minutos con cuenta atrás en cabecera.
+- **🌙 Salvapantallas Reloj Material 3 (`ClockDream`):** Protector de pantalla oficial con protección anti-quemado.
 
 ---
 
-## 🚀 Instalación Rápida
+## 📺 Televisores Xiaomi Configurados y Soportados
 
-1. Activa la **Depuración USB / ADB por red** en tu televisor Xiaomi (*Ajustes → Preferencias del dispositivo → Información → Compilación [pulsar 7 veces] → Opciones de desarrollador → Depuración USB*).
-2. Ejecuta el script de compilación e instalación indicando la IP de tu televisor:
+| Televisor | Modelo / Codename | Dirección IP | Android TV / RAM | Copia de Seguridad Inicial |
+| :--- | :--- | :--- | :--- | :--- |
+| **Xiaomi TV #1** | `MiTV-MSSP2` (`volver`) | `192.168.68.75:5555` | Android TV 9 · 1.5 GB RAM | `backup/` |
+| **Xiaomi TV #2** | `MiTV-MSSP3` (`machuca`) | `192.168.68.57:5555` | Android TV 9 · 2.0 GB RAM | `backup/machuca_192.168.68.57/` |
+
+---
+
+## 🚀 Instalación y Actualización Rápida
+
+1. Activa la **Depuración USB** en tu televisor Xiaomi (*Ajustes → Preferencias del dispositivo → Información → Compilación [pulsar 7 veces] → Opciones de desarrollador → Depuración USB*).
+2. Ejecuta el script de compilación e instalación indicando la IP del televisor que quieras actualizar:
    ```powershell
+   # Para el Xiaomi TV #2 (MiTV-MSSP3):
+   .\build-and-install.ps1 -TvIp "192.168.68.57:5555"
+
+   # Para el Xiaomi TV #1 (MiTV-MSSP2):
    .\build-and-install.ps1 -TvIp "192.168.68.75:5555"
    ```
-3. (Opcional) Ejecuta el script de optimización y limpieza del televisor:
+3. Si en algún momento deseas restaurar el estado original de fábrica de cualquiera de los dos televisores:
    ```powershell
-   .\optimize-tv.ps1
+   .\restore.ps1 -TvIp "192.168.68.57:5555"
    ```
 
 ---
 
-## 📖 Documentación Adicional
+## 🏷️ Versiones en GitHub
+
+- **`v2.0.0` (Actual):** Fusión de `free-my-tv` + Material Design 3 (Cartelera de Tendencias, Clima en directo en Adra, Ciclo Solar, Centro de Control y soporte dual `MiTV-MSSP2` / `MiTV-MSSP3`).
+- **`v1.0.0`:** Primera edición Material Design 3 minimalista verificada en `MiTV-MSSP2`.
+
+---
+
+## 📖 Documentación Técnica y Manuales
 
 - [**Manual de Usuario y Controles del Mando (`docs/USER_GUIDE.md`)**](docs/USER_GUIDE.md)
-- [**Arquitectura Técnica y Motor Material Design 3 (`docs/ARCHITECTURE.md`)**](docs/ARCHITECTURE.md)
+- [**Arquitectura Técnica y Motor Material Design 3 + Free My TV (`docs/ARCHITECTURE.md`)**](docs/ARCHITECTURE.md)
 - [**Guía de Optimización Xiaomi TV, AdGuard DNS y Seguridad (`docs/TV_OPTIMIZATION_GUIDE.md`)**](docs/TV_OPTIMIZATION_GUIDE.md)

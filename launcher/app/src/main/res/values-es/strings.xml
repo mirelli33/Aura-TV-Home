@@ -87,6 +87,10 @@
     <string name="m3_preset_sunset">Atardecer Cálido (M3 Terracota)</string>
     <string name="m3_preset_forest">Bosque Nocturno (M3 Verde Salvia)</string>
     <string name="m3_preset_amoled">Negro Puro OLED (M3 Contraste)</string>
+    <string name="m3_preset_solar">Ciclo Solar Automático (Día / Atardecer / Noche)</string>
+    <string name="m3_toggle_trending_on">Cartelera de Tendencias: Activa (Pulsar para ocultar)</string>
+    <string name="m3_toggle_trending_off">Cartelera de Tendencias: Oculta (Pulsar para mostrar)</string>
+    <string name="m3_open_drawer_hub">Panel Clima (Adra) y Estado del TV</string>
     <string name="m3_optimize_ram">Optimizar TV y liberar memoria RAM</string>
     <string name="ram_optimized_toast">Memoria optimizada: +%1$d MB liberados (%2$d / %3$d MB libres · %4$d apps cerradas)</string>
     <string name="m3_kill_app">Reiniciar / Cerrar %1$s</string>
