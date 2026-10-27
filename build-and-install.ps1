@@ -1,5 +1,5 @@
 param(
-    [string]$TvIp = "192.168.68.75:5555",
+    [string]$TvIp = "",
     [switch]$InputKeyService,
     [switch]$HomeKeyService
 )
@@ -8,8 +8,9 @@ $ErrorActionPreference = "Stop"
 $javaBin = (Get-Command java).Source
 $env:JAVA_HOME = Split-Path (Split-Path $javaBin -Parent) -Parent
 $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
+$adb = if (Test-Path "$env:ANDROID_HOME\platform-tools\adb.exe") { "$env:ANDROID_HOME\platform-tools\adb.exe" } else { "adb" }
 
-Write-Host "Compilando launcher APK..."
+Write-Host "Compilando launcher APK..." -ForegroundColor Cyan
 Push-Location "$PSScriptRoot\launcher"
 try {
     .\gradlew.bat assembleRelease --no-daemon --console=plain
@@ -18,29 +19,59 @@ try {
     Pop-Location
 }
 
-Write-Host "Conectando a $TvIp..."
-adb connect $TvIp
-
-$apk = "$PSScriptRoot\launcher\app\build\outputs\apk\release\app-release.apk"
-adb -s $TvIp push $apk /data/local/tmp/tvhome.apk
-adb -s $TvIp shell "pm install -r /data/local/tmp/tvhome.apk; rm -f /data/local/tmp/tvhome.apk"
-adb -s $TvIp shell "pm grant com.gathin.tvhome android.permission.ACCESS_FINE_LOCATION"
-adb -s $TvIp shell "pm grant com.gathin.tvhome android.permission.READ_EXTERNAL_STORAGE"
-adb -s $TvIp shell "cmd package set-home-activity --user 0 com.gathin.tvhome/.MainActivity"
-adb -s $TvIp shell "am start -W -n com.gathin.tvhome/.MainActivity"
-adb -s $TvIp shell "cmd package compile -m speed -f com.gathin.tvhome"
-adb -s $TvIp shell "pm disable-user --user 0 com.google.android.tvlauncher"
-adb -s $TvIp shell "cmd package set-home-activity --user 0 com.gathin.tvhome/.MainActivity"
-adb -s $TvIp shell "settings put global patchwall_enable true"
-adb -s $TvIp shell "settings put secure enabled_accessibility_services com.gathin.tvhome/com.gathin.tvhome.HomeKeyService"
-adb -s $TvIp shell "settings put secure accessibility_enabled 1"
-adb -s $TvIp shell "settings put secure screensaver_components com.gathin.tvhome/.ClockDream"
-adb -s $TvIp shell "settings put secure screensaver_enabled 1"
-adb -s $TvIp shell "settings put global private_dns_mode hostname"
-adb -s $TvIp shell "settings put global private_dns_specifier dns.adguard-dns.com"
-
-if ($InputKeyService) {
-    adb -s $TvIp shell "settings put secure enabled_accessibility_services com.gathin.tvhome/.InputKeyService:com.gathin.tvhome/com.gathin.tvhome.HomeKeyService; settings put secure accessibility_enabled 1"
+# Si no se especificó IP, buscar automáticamente los televisores Xiaomi conocidos o escanear el puerto 5555
+$targetIps = @()
+if ($TvIp -ne "") {
+    if ($TvIp -notmatch ":\d+$") { $TvIp = "$($TvIp):5555" }
+    $targetIps += $TvIp
+} else {
+    Write-Host "Buscando televisores Xiaomi en la red local (puerto ADB 5555)..." -ForegroundColor Yellow
+    foreach ($candidate in @("192.168.68.79", "192.168.68.57", "192.168.68.75")) {
+        $t = New-Object System.Net.Sockets.TcpClient
+        try {
+            $ar = $t.BeginConnect($candidate, 5555, $null, $null)
+            if ($ar.AsyncWaitHandle.WaitOne(350, $false) -and $t.Connected) {
+                $targetIps += "$($candidate):5555"
+            }
+        } catch {} finally { $t.Close() }
+    }
 }
 
-Write-Host "¡Launcher actualizado y activo como pantalla de inicio!"
+if ($targetIps.Count -eq 0) {
+    Write-Warning "No se detectó ningún televisor con el puerto 5555 abierto ahora mismo. Asegúrate de que el televisor esté encendido con Depuración USB activa."
+    exit 1
+}
+
+$apk = "$PSScriptRoot\launcher\app\build\outputs\apk\release\app-release.apk"
+
+foreach ($ip in $targetIps) {
+    Write-Host "=====================================================" -ForegroundColor Cyan
+    Write-Host " Desplegando Gathin TV Home en $ip..." -ForegroundColor Cyan
+    Write-Host "=====================================================" -ForegroundColor Cyan
+    & $adb connect $ip
+    $model = (& $adb -s $ip shell "getprop ro.product.model").Trim()
+    $device = (& $adb -s $ip shell "getprop ro.product.device").Trim()
+    Write-Host "Modelo detectado: $model ($device)" -ForegroundColor Green
+
+    & $adb -s $ip shell "pm uninstall com.spauldhaliwal.dispatch" 2>$null
+    & $adb -s $ip push $apk /data/local/tmp/tvhome.apk
+    & $adb -s $ip shell "pm install -r /data/local/tmp/tvhome.apk; rm -f /data/local/tmp/tvhome.apk"
+    & $adb -s $ip shell "pm grant com.gathin.tvhome android.permission.ACCESS_FINE_LOCATION"
+    & $adb -s $ip shell "pm grant com.gathin.tvhome android.permission.READ_EXTERNAL_STORAGE"
+    & $adb -s $ip shell "pm disable-user --user 0 com.google.android.tvlauncher"
+    & $adb -s $ip shell "cmd package set-home-activity --user 0 com.gathin.tvhome/.MainActivity"
+    & $adb -s $ip shell "settings put global patchwall_enable true"
+    & $adb -s $ip shell "settings put secure enabled_accessibility_services com.gathin.tvhome/com.gathin.tvhome.HomeKeyService"
+    & $adb -s $ip shell "settings put secure accessibility_enabled 1"
+    & $adb -s $ip shell "settings put secure screensaver_components com.gathin.tvhome/.ClockDream"
+    & $adb -s $ip shell "settings put secure screensaver_enabled 1"
+    & $adb -s $ip shell "settings put global private_dns_mode hostname"
+    & $adb -s $ip shell "settings put global private_dns_specifier dns.adguard-dns.com"
+    & $adb -s $ip shell "cmd package compile -m speed -f com.gathin.tvhome"
+    & $adb -s $ip shell "am start -W -a android.intent.action.MAIN -c android.intent.category.HOME -n com.gathin.tvhome/.MainActivity"
+
+    if ($InputKeyService) {
+        & $adb -s $ip shell "settings put secure enabled_accessibility_services com.gathin.tvhome/.InputKeyService:com.gathin.tvhome/com.gathin.tvhome.HomeKeyService; settings put secure accessibility_enabled 1"
+    }
+    Write-Host "¡Launcher actualizado y activo como pantalla de inicio en $model ($ip)!" -ForegroundColor Green
+}

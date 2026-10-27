@@ -54,13 +54,33 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="4dp"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="6dp"
             android:format12Hour="@string/date_format"
             android:format24Hour="@string/date_format"
             android:textColor="#E6E0E9"
-            android:textSize="17sp"
+            android:textSize="16sp"
             android:fontFamily="@font/outfit_medium"
             android:letterSpacing="0.14"
             android:textAllCaps="true" />
+
+        <TextView
+            android:id="@+id/dreamSpoken"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:layout_marginTop="6dp"
+            android:textColor="#FFFFFFFF"
+            android:textSize="20sp"
+            android:fontFamily="@font/outfit_light" />
+
+        <TextView
+            android:id="@+id/dreamWeather"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:layout_marginTop="4dp"
+            android:textColor="#B3F3EDF7"
+            android:textSize="14sp"
+            android:fontFamily="@font/outfit_medium" />
     </LinearLayout>
 </FrameLayout>

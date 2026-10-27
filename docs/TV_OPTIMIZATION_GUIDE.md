@@ -2,8 +2,8 @@
 
 Este documento recoge todas las optimizaciones a nivel de sistema aplicadas sobre los dos televisores **Xiaomi TV** configurados en el proyecto para maximizar la velocidad, bloquear anuncios y telemetría, y proteger la red local:
 
-- **Xiaomi TV #1:** `MiTV-MSSP2` (`volver`, Android TV 9, 1.5 GB RAM) — IP `192.168.68.75:5555`
-- **Xiaomi TV #2:** `MiTV-MSSP3` (`machuca`, Android TV 9, 2.0 GB RAM) — IP `192.168.68.57:5555`
+- **Xiaomi TV #1:** `MiTV-MSSP2` (`volver`, SoC `m5621`, 720p, Android TV 9, 1.5 GB RAM) — IP `192.168.68.79:5555` *(antes `.75`)*
+- **Xiaomi TV #2:** `MiTV-MSSP3` (`machuca`, SoC `m7322`, 1080p, Android TV 9, 2.0 GB RAM) — IP `192.168.68.57:5555`
 
 ---
 

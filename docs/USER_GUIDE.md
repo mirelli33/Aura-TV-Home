@@ -19,10 +19,11 @@ Todo el control del launcher, la cartelera de tendencias `Free My TV`, el panel 
 
 ## 2. Cartelera de Tendencias y Panel Clima (`Free My TV`)
 
-### 🎬 Pestañas de Tendencias (`Explorar` · `Películas` · `Series`)
+### 🎬 Pestañas de Tendencias (`Explorar` · `Películas` · `Series` · `En directo`)
 - Al subir con la cruceta desde el estante de aplicaciones, accedes a las **3 tarjetas destacadas** (1 tarjeta principal panorámica a la izquierda y 2 tarjetas secundarias a la derecha).
-- Si subes un nivel más hacia las pestañas **`Explorar`**, **`Películas`** o **`Series`**, la cartelera filtra automáticamente las recomendaciones al instante.
-- Las recomendaciones rotan cada hora e incluyen la insignia de la plataforma donde están disponibles.
+- Si subes un nivel más hacia las pestañas **`Explorar`**, **`Películas`**, **`Series`** o **`En directo`**, la cartelera filtra automáticamente las recomendaciones al instante.
+- La pestaña **`En directo`** agrupa accesos directos a deportes en vivo (**DAZN / Movistar+**), emisiones de **RTVE Play** y **Canales TDT en abierto (`TDTChannels` / `Pluto TV` / `Atresplayer`)**.
+- **Detección inteligente según el televisor:** Las tarjetas adaptan automáticamente su insignia y plataforma de destino a las aplicaciones que estén instaladas en ese modelo concreto de TV (`MiTV-MSSP2` o `MiTV-MSSP3`).
 - **¿Prefieres la vista minimalista clásica (`v1.0.0`) sin cartelera?** Mantén pulsado `OK` y selecciona **`Cartelera de Tendencias: Activa (Pulsar para ocultar)`**.
 
 ### 🌤️ Centro de Control y Clima (`Adra, Almería`)

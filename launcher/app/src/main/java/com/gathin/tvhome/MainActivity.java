@@ -214,7 +214,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
     // Free My TV + Material Design 3 v2.0 Trending Billboard & Drawer Hub
     private View trendingSection;
     private TextView trendingHeaderTitle;
-    private TextView tabExplore, tabMovies, tabShows, btnDrawerHub;
+    private TextView tabExplore, tabMovies, tabShows, tabLive, btnDrawerHub;
     private final View[] pickCards = new View[3];
     private final ImageView[] pickImgs = new ImageView[3];
     private final TextView[] pickTitles = new TextView[3];
@@ -2314,6 +2314,12 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
     }
 
     private void updateM3StatusLine() {
+        if (btnDrawerHub != null) {
+            FreeMyTvRepository.WeatherInfo wx = FreeMyTvRepository.get(this).getWeather();
+            if (wx != null) {
+                btnDrawerHub.setText(wx.emoji() + " Adra " + wx.tempC + "°C · Centro TV");
+            }
+        }
         if (stats == null) return;
         if (!showStats && MaterialThemeHelper.getSleepRemainingMinutes() <= 0) {
             stats.setVisibility(View.GONE);
@@ -2363,6 +2369,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
         tabExplore = findViewById(R.id.tabExplore);
         tabMovies = findViewById(R.id.tabMovies);
         tabShows = findViewById(R.id.tabShows);
+        tabLive = findViewById(R.id.tabLive);
         btnDrawerHub = findViewById(R.id.btnDrawerHub);
 
         pickCards[0] = findViewById(R.id.pickCard0);
@@ -2382,7 +2389,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
 
         selectTrendingTab(FreeMyTvRepository.TAB_EXPLORE, false);
 
-        TextView[] tabs = {tabExplore, tabMovies, tabShows};
+        TextView[] tabs = {tabExplore, tabMovies, tabShows, tabLive};
         for (int i = 0; i < tabs.length; i++) {
             final int tabIdx = i;
             TextView tab = tabs[i];
@@ -2409,7 +2416,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
                     return true;
                 }
                 if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT && tabIdx == 0) return true;
-                if (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT && tabIdx == 2) {
+                if (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT && tabIdx == tabs.length - 1) {
                     if (btnDrawerHub != null) btnDrawerHub.requestFocus();
                     return true;
                 }
@@ -2437,7 +2444,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
                     return true;
                 }
                 if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
-                    if (tabShows != null) tabShows.requestFocus();
+                    if (tabLive != null) tabLive.requestFocus();
+                    else if (tabShows != null) tabShows.requestFocus();
                     return true;
                 }
                 return keyCode == KeyEvent.KEYCODE_DPAD_RIGHT;
@@ -2498,6 +2506,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
             tabMovies.requestFocus();
         } else if (activeTrendingTab == FreeMyTvRepository.TAB_SHOWS && tabShows != null) {
             tabShows.requestFocus();
+        } else if (activeTrendingTab == FreeMyTvRepository.TAB_LIVE && tabLive != null) {
+            tabLive.requestFocus();
         } else if (tabExplore != null) {
             tabExplore.requestFocus();
         }
@@ -2508,11 +2518,14 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
         if (tabExplore != null) tabExplore.setSelected(tab == FreeMyTvRepository.TAB_EXPLORE);
         if (tabMovies != null) tabMovies.setSelected(tab == FreeMyTvRepository.TAB_MOVIES);
         if (tabShows != null) tabShows.setSelected(tab == FreeMyTvRepository.TAB_SHOWS);
+        if (tabLive != null) tabLive.setSelected(tab == FreeMyTvRepository.TAB_LIVE);
         if (trendingHeaderTitle != null) {
             if (tab == FreeMyTvRepository.TAB_MOVIES) {
                 trendingHeaderTitle.setText("Películas en tendencia");
             } else if (tab == FreeMyTvRepository.TAB_SHOWS) {
                 trendingHeaderTitle.setText("Series destacadas");
+            } else if (tab == FreeMyTvRepository.TAB_LIVE) {
+                trendingHeaderTitle.setText("Deportes y TV en directo");
             } else {
                 trendingHeaderTitle.setText(FreeMyTvRepository.periodTitleSpanish());
             }

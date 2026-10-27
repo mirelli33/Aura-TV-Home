@@ -7,13 +7,13 @@ import android.os.Handler;
 import android.os.Looper;
 import android.service.dreams.DreamService;
 import android.view.View;
+import android.widget.TextView;
 
 import java.util.Random;
 
 /**
- * Screensaver: the launcher's thin clock and date on black, over a slow ambient glow.
- * Every minute the clock drifts to a new spot and the glow shifts colour, so nothing burns in.
- * No network, no images: cheap enough for a 1 GB TV.
+ * Screensaver: Material Design 3 + Free My TV clock, Spanish spoken time, and Adra weather on black,
+ * over a slow ambient glow. Every minute the clock drifts to a new spot and the glow shifts colour.
  */
 public class ClockDream extends DreamService {
 
@@ -24,6 +24,8 @@ public class ClockDream extends DreamService {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Random random = new Random();
     private View content;
+    private TextView dreamSpoken;
+    private TextView dreamWeather;
     private GradientDrawable glow;
     private int colorIndex;
     private int glowColor;
@@ -46,6 +48,8 @@ public class ClockDream extends DreamService {
         setContentView(R.layout.dream_clock);
 
         content = findViewById(R.id.dreamContent);
+        dreamSpoken = findViewById(R.id.dreamSpoken);
+        dreamWeather = findViewById(R.id.dreamWeather);
         View ambient = findViewById(R.id.dreamAmbient);
         glow = new GradientDrawable();
         glow.setGradientType(GradientDrawable.RADIAL_GRADIENT);
@@ -88,6 +92,16 @@ public class ClockDream extends DreamService {
 
     /** A random spot that keeps the whole clock on screen, with the glow centred behind it. */
     private void placeClock() {
+        if (dreamSpoken != null) {
+            dreamSpoken.setText(MaterialThemeHelper.getSpanishSpokenTime());
+        }
+        if (dreamWeather != null) {
+            FreeMyTvRepository.WeatherInfo wx = FreeMyTvRepository.get(this).getWeather();
+            if (wx != null) {
+                dreamWeather.setText(wx.emoji() + " " + wx.city + " · " + wx.tempC + "°C · "
+                        + wx.conditionSpanish() + " · 🌅 " + wx.sunrise + " / 🌇 " + wx.sunset);
+            }
+        }
         View parent = (View) content.getParent();
         int maxX = Math.max(0, parent.getWidth() - content.getWidth());
         int maxY = Math.max(0, parent.getHeight() - content.getHeight());

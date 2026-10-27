@@ -66,6 +66,7 @@ public final class FreeMyTvRepository {
     public static final int TAB_EXPLORE = 0;
     public static final int TAB_MOVIES = 1;
     public static final int TAB_SHOWS = 2;
+    public static final int TAB_LIVE = 3;
 
     public static final class HourForecast {
         public final String hourLabel;
@@ -210,6 +211,8 @@ public final class FreeMyTvRepository {
         for (Pick p : source) {
             if (tab == TAB_MOVIES && !"movie".equals(p.kind)) continue;
             if (tab == TAB_SHOWS && !"tv".equals(p.kind)) continue;
+            if (tab == TAB_LIVE && !"live".equals(p.kind)) continue;
+            if (tab == TAB_EXPLORE && "live".equals(p.kind)) continue;
             filtered.add(p);
         }
         if (filtered.isEmpty()) filtered = source;
@@ -557,64 +560,98 @@ public final class FreeMyTvRepository {
         }
     }
 
+    private String[] resolveService(String preferredName, String preferredPkg, String kind) {
+        PackageManager pm = context.getPackageManager();
+        if (isInstalled(pm, preferredPkg)) {
+            return new String[]{preferredName, preferredPkg};
+        }
+        return preferredInstalledService(kind);
+    }
+
     private List<Pick> buildCuratedList() {
         List<Pick> list = new ArrayList<>();
+        String[] sMax = resolveService("Max", "com.hbo_android_tv", "tv");
+        String[] sMov = resolveService("Movistar Plus+", "com.movistarplus.androidtv", "tv");
+        String[] sSky = resolveService("SkyShowtime", "com.skyshowtime.skyshowtime.google", "tv");
+        String[] sNfx = resolveService("Netflix", "com.netflix.ninja", "tv");
+        String[] sDazn = resolveService("DAZN", "com.dazn", "movie");
+        String[] sRtve = resolveService("RTVE Play", "com.rtve.androidtv", "movie");
+
+        PackageManager pm = context.getPackageManager();
+        String[] sTdt;
+        if (isInstalled(pm, "laquay.com.canalestdt")) {
+            sTdt = new String[]{"TDTChannels", "laquay.com.canalestdt"};
+        } else if (isInstalled(pm, "com.antena3.atresplayer.tv")) {
+            sTdt = new String[]{"Atresplayer", "com.antena3.atresplayer.tv"};
+        } else if (isInstalled(pm, "tv.pluto.android")) {
+            sTdt = new String[]{"Pluto TV", "tv.pluto.android"};
+        } else {
+            sTdt = sRtve;
+        }
+
         list.add(new Pick(
                 "pick_tlou", "tv",
                 "The Last of Us",
-                "Serie · Drama y Ciencia ficción · 2 temporadas · Max",
-                "Max", "com.hbo_android_tv",
+                "Serie · Drama y Ciencia ficción · 2 temporadas · " + sMax[0],
+                sMax[0], sMax[1],
                 "https://static.tvmaze.com/uploads/images/original_untouched/444/1110802.jpg",
                 0xFF2B1C54, 0xFF110B22, 0xFFB69DF8));
         list.add(new Pick(
                 "pick_quien", "tv",
                 "Querer",
-                "Serie Original · Drama · 1 temporada · Movistar Plus+",
-                "Movistar Plus+", "com.movistarplus.androidtv",
+                "Serie Original · Drama · 1 temporada · " + sMov[0],
+                sMov[0], sMov[1],
                 "https://static.tvmaze.com/uploads/images/original_untouched/540/1351908.jpg",
                 0xFF0E294B, 0xFF071324, 0xFF5AB4FF));
         list.add(new Pick(
                 "pick_dune2", "movie",
                 "Dune: Parte Dos",
-                "Película · Ciencia ficción y Aventura · 2 h 46 min · Max / Movistar+",
-                "Movistar Plus+", "com.movistarplus.androidtv",
+                "Película · Ciencia ficción y Aventura · 2 h 46 min · " + sMov[0],
+                sMov[0], sMov[1],
                 "https://static.tvmaze.com/uploads/images/original_untouched/542/1355422.jpg",
                 0xFF4A2816, 0xFF1A0E08, 0xFFFFB4A8));
         list.add(new Pick(
                 "pick_severance", "tv",
                 "Yellowstone",
-                "Serie · Drama y Western · 5 temporadas · SkyShowtime",
-                "SkyShowtime", "com.skyshowtime.skyshowtime.google",
+                "Serie · Drama y Western · 5 temporadas · " + sSky[0],
+                sSky[0], sSky[1],
                 "https://static.tvmaze.com/uploads/images/original_untouched/432/1080886.jpg",
                 0xFF14352F, 0xFF081714, 0xFF80D5C8));
         list.add(new Pick(
                 "pick_stranger", "tv",
                 "Stranger Things",
-                "Serie · Ciencia ficción y Fantasía · 5 temporadas · Netflix",
-                "Netflix", "com.netflix.ninja",
+                "Serie · Ciencia ficción y Fantasía · 5 temporadas · " + sNfx[0],
+                sNfx[0], sNfx[1],
                 "https://static.tvmaze.com/uploads/images/original_untouched/413/1034988.jpg",
                 0xFF421216, 0xFF170608, 0xFFFF897D));
         list.add(new Pick(
-                "pick_dazn", "movie",
-                "LALIGA EA Sports & Fórmula 1",
-                "Deportes en directo · Alta Definición · DAZN / Movistar Plus+",
-                "DAZN", "com.dazn",
-                "https://static.tvmaze.com/uploads/images/original_untouched/48/122213.jpg",
-                0xFF1D2838, 0xFF0C1118, 0xFF9ECAFF));
-        list.add(new Pick(
                 "pick_hod", "tv",
                 "La Casa del Dragón",
-                "Serie · Fantasía y Acción · 2 temporadas · Max",
-                "Max", "com.hbo_android_tv",
+                "Serie · Fantasía y Acción · 2 temporadas · " + sMax[0],
+                sMax[0], sMax[1],
                 "https://static.tvmaze.com/uploads/images/original_untouched/521/1304459.jpg",
                 0xFF3A1E1A, 0xFF160B09, 0xFFFFB4A8));
         list.add(new Pick(
-                "pick_rtve", "movie",
-                "Cine Español y Directos RTVE",
-                "Películas y Emisión en directo · Sin anuncios · RTVE Play",
-                "RTVE Play", "com.rtve.androidtv",
+                "pick_dazn", "live",
+                "LALIGA EA Sports, Champions y Fórmula 1",
+                "Deportes en directo · Alta Definición · " + sDazn[0],
+                sDazn[0], sDazn[1],
+                "https://static.tvmaze.com/uploads/images/original_untouched/48/122213.jpg",
+                0xFF1D2838, 0xFF0C1118, 0xFF9ECAFF));
+        list.add(new Pick(
+                "pick_rtve", "live",
+                "La 1, Teledeporte y Cine en Directo",
+                "Emisión en directo y a la carta · Sin anuncios · " + sRtve[0],
+                sRtve[0], sRtve[1],
                 "https://static.tvmaze.com/uploads/images/original_untouched/501/1253511.jpg",
                 0xFF2A2144, 0xFF110D1D, 0xFFD0BCFF));
+        list.add(new Pick(
+                "pick_tdt_live", "live",
+                "Canales TDT y Televisión en Abierto",
+                "Todos los canales en directo · " + sTdt[0],
+                sTdt[0], sTdt[1],
+                "https://static.tvmaze.com/uploads/images/original_untouched/413/1034988.jpg",
+                0xFF14352F, 0xFF081714, 0xFF80D5C8));
         return list;
     }
 

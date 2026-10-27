@@ -414,6 +414,22 @@
                     android:focusable="true"
                     android:clickable="true" />
 
+                <TextView
+                    android:id="@+id/tabLive"
+                    android:layout_width="wrap_content"
+                    android:layout_height="34dp"
+                    android:layout_marginStart="6dp"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    android:gravity="center"
+                    android:text="En directo"
+                    android:textSize="14sp"
+                    android:fontFamily="@font/outfit_medium"
+                    android:textColor="@drawable/fmtv_tab_text"
+                    android:background="@drawable/fmtv_tab_bg"
+                    android:focusable="true"
+                    android:clickable="true" />
+
                 <View
                     android:layout_width="0dp"
                     android:layout_height="1dp"

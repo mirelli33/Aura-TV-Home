@@ -4,10 +4,13 @@
         <item>com.netflix.ninja</item>
         <item>com.movistarplus.androidtv</item>
         <item>com.hbo_android_tv</item>
+        <item>com.skyshowtime.skyshowtime.google</item>
         <item>com.google.android.youtube.tv</item>
         <item>com.dazn</item>
         <item>com.amazon.amazonvideo.livingroom</item>
-        <item>com.skyshowtime.skyshowtime.google</item>
+        <item>com.rtve.androidtv</item>
+        <item>com.stremio.one</item>
+        <item>tv.pluto.android</item>
     </string-array>
     <bool name="fill_dock">true</bool>
 
