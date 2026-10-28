@@ -16,3 +16,6 @@ launcher/local.properties
 backup/*.log
 *.tmp
 free-my-tv/
+kindleflow/
+.agents/
+skills-lock.json

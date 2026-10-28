@@ -20,7 +20,8 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
-import android.view.animation.DecelerateInterpolator;
+import android.view.animation.Interpolator;
+import android.view.animation.PathInterpolator;
 import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -47,6 +48,9 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     private static final Map<String, Drawable> CACHED_ICONS = new ConcurrentHashMap<>();
     private static final Map<String, Integer> CACHED_AMBIENT = new ConcurrentHashMap<>();
     private static final Map<String, String> CACHED_LABELS = new ConcurrentHashMap<>();
+
+    /** Curva fuerte --ease-out de Emil Kowalski: cubic-bezier(0.23, 1, 0.32, 1) */
+    private static final Interpolator EASE_OUT_EMIL = new PathInterpolator(0.23f, 1f, 0.32f, 1f);
 
     public static void invalidateCache() {
         CACHED_BANNERS.clear();
@@ -605,16 +609,28 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             card.setClipToOutline(true);
 
             final boolean[] longHandled = {false};
+            final float focusScaleVal = !animations ? 1f : advancedEffects ? 1.12f : 1.10f;
             card.setOnKeyListener((view, keyCode, event) -> {
                 if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER
                         || keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER) {
                     if (event.getAction() == KeyEvent.ACTION_DOWN) {
                         if (event.getRepeatCount() == 0 && (event.getFlags() & KeyEvent.FLAG_LONG_PRESS) == 0) {
                             longHandled[0] = false;
+                            if (animations && !reducedMotion) {
+                                float pressedScale = focusScaleVal * 0.97f;
+                                view.animate().cancel();
+                                view.animate().scaleX(pressedScale).scaleY(pressedScale)
+                                        .setDuration(110).setInterpolator(EASE_OUT_EMIL).start();
+                            }
                             return false;
                         }
                         if (!longHandled[0]) {
                             longHandled[0] = true;
+                            if (animations) {
+                                view.animate().cancel();
+                                view.animate().scaleX(focusScaleVal).scaleY(focusScaleVal)
+                                        .setDuration(140).setInterpolator(EASE_OUT_EMIL).start();
+                            }
                             int pos = getBindingAdapterPosition();
                             if (listener != null && pos != RecyclerView.NO_POSITION) {
                                 listener.onTileLongPressed(pos, view);
@@ -622,9 +638,16 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                         }
                         return true;
                     }
-                    if (event.getAction() == KeyEvent.ACTION_UP && longHandled[0]) {
-                        longHandled[0] = false;
-                        return true;
+                    if (event.getAction() == KeyEvent.ACTION_UP) {
+                        if (animations && !reducedMotion) {
+                            view.animate().cancel();
+                            view.animate().scaleX(focusScaleVal).scaleY(focusScaleVal)
+                                    .setDuration(140).setInterpolator(EASE_OUT_EMIL).start();
+                        }
+                        if (longHandled[0]) {
+                            longHandled[0] = false;
+                            return true;
+                        }
                     }
                     return false;
                 }
@@ -638,8 +661,7 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             card.setOnFocusChangeListener((view, focused) -> {
                 view.animate().cancel();
                 name.animate().cancel();
-                float scale = !animations ? 1f : advancedEffects ? 1.12f : 1.10f;
-                float s = focused ? scale : 1f;
+                float s = focused ? focusScaleVal : 1f;
                 if (!animations) {
                     view.setScaleX(1f);
                     view.setScaleY(1f);
@@ -651,12 +673,19 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                     view.animate().scaleX(s).scaleY(s)
                             .translationY(focused && advancedEffects ? -4f * density : 0f)
                             .translationZ(focused && advancedEffects ? 8f * density : 0f)
-                            .setDuration(focused ? 160 : 130)
-                            .setInterpolator(new DecelerateInterpolator(1.5f))
-                            .withLayer().start();
-                    name.animate().alpha(focused ? 1f : 0f)
-                            .translationY(focused ? density * 4f : -density * 4f)
-                            .setDuration(150).start();
+                            .setDuration(focused ? (reducedMotion ? 110 : 160) : (reducedMotion ? 90 : 130))
+                            .setInterpolator(EASE_OUT_EMIL)
+                            .start();
+                    if (reducedMotion) {
+                        name.setAlpha(focused ? 1f : 0f);
+                        name.setTranslationY(focused ? density * 4f : 0f);
+                    } else {
+                        name.animate().alpha(focused ? 1f : 0f)
+                                .translationY(focused ? density * 4f : -density * 4f)
+                                .setDuration(150)
+                                .setInterpolator(EASE_OUT_EMIL)
+                                .start();
+                    }
                 }
                 int pos = getBindingAdapterPosition();
                 if (focused && listener != null && pos != RecyclerView.NO_POSITION) {

@@ -2513,6 +2513,11 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
         }
     }
 
+    private static final android.view.animation.Interpolator EASE_OUT_EMIL =
+            new android.view.animation.PathInterpolator(0.23f, 1f, 0.32f, 1f);
+    private static final android.view.animation.Interpolator EASE_DRAWER_EMIL =
+            new android.view.animation.PathInterpolator(0.32f, 0.72f, 0f, 1f);
+
     private void selectTrendingTab(int tab, boolean refresh) {
         activeTrendingTab = tab;
         if (tabExplore != null) tabExplore.setSelected(tab == FreeMyTvRepository.TAB_EXPLORE);
@@ -2530,7 +2535,24 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
                 trendingHeaderTitle.setText(FreeMyTvRepository.periodTitleSpanish());
             }
         }
-        if (refresh) bindTrendingPicks();
+        if (refresh) {
+            bindTrendingPicks();
+            if (animations && !reducedMotion) {
+                for (View card : pickCards) {
+                    if (card != null && card.getVisibility() == View.VISIBLE) {
+                        card.animate().cancel();
+                        card.setAlpha(0.86f);
+                        card.setTranslationY(3f * density);
+                        card.animate()
+                                .alpha(1f)
+                                .translationY(0f)
+                                .setDuration(140)
+                                .setInterpolator(EASE_OUT_EMIL)
+                                .start();
+                    }
+                }
+            }
+        }
     }
 
     private void updateTrendingVisibility() {
@@ -2684,7 +2706,21 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
         }
 
         fmtvDrawerDialog = dialog;
-        dialog.show();
+        if (animations && !reducedMotion) {
+            view.setAlpha(0f);
+            view.setScaleX(0.96f);
+            view.setScaleY(0.96f);
+            dialog.show();
+            view.animate()
+                    .alpha(1f)
+                    .scaleX(1f)
+                    .scaleY(1f)
+                    .setDuration(210)
+                    .setInterpolator(EASE_DRAWER_EMIL)
+                    .start();
+        } else {
+            dialog.show();
+        }
     }
 
     private void populateDrawerSystemStats(View view) {
@@ -2999,15 +3035,25 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
         int margin = (int) (32 * density);
         int x = Math.max(margin, Math.min(r.centerX() - w / 2, root.getWidth() - w - margin));
         int gap = (int) (12 * density);
-        int y = (r.bottom + gap + h <= root.getHeight() - margin)
-                ? (r.bottom + gap)
-                : Math.max(margin, r.top - h - gap);
+        boolean opensBelow = (r.bottom + gap + h <= root.getHeight() - margin);
+        int y = opensBelow ? (r.bottom + gap) : Math.max(margin, r.top - h - gap);
+
+        // Origin-aware popover scaling (Emil Design Engineering): scale from the trigger's relative coordinates
+        float pivotX = Math.max(0f, Math.min(w, r.centerX() - x));
+        float pivotY = opensBelow ? 0f : h;
+        panel.setPivotX(pivotX);
+        panel.setPivotY(pivotY);
         panel.setAlpha(0f);
-        panel.setScaleX(0.94f);
-        panel.setScaleY(0.94f);
+        panel.setScaleX(0.95f);
+        panel.setScaleY(0.95f);
         popup.showAtLocation(root, Gravity.NO_GRAVITY, x, y);
-        panel.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(200)
-                .setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f)).start();
+        panel.animate()
+                .alpha(1f)
+                .scaleX(1f)
+                .scaleY(1f)
+                .setDuration(180)
+                .setInterpolator(EASE_OUT_EMIL)
+                .start();
     }
 
     private void addMenuTextRow(LinearLayout rows, PopupWindow popup, String title, Runnable action) {

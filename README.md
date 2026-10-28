@@ -1,8 +1,8 @@
-# 📺 Gathin TV Home v2.1 — Material Design 3 + Free My TV Edition (Xiaomi TV Dual-Model)
+# 📺 Gathin TV Home v2.2 — Material Design 3 + Free My TV + Emil Design Engineering (Xiaomi TV Dual-Model)
 
-Un launcher minimalista, ultrarrápido y 100% libre de publicidad que fusiona la estética y funciones de **`free-my-tv`** con el lenguaje visual **Material Design 3 (Material You)**, diseñado y adaptado automáticamente para distintos modelos de televisores **Android TV / Xiaomi TV (`MiTV-MSSP2` / `volver` 720p y `MiTV-MSSP3` / `machuca` 1080p)**.
+Un launcher minimalista, ultrarrápido y 100% libre de publicidad que fusiona la estética y funciones de **`free-my-tv`** con el lenguaje visual **Material Design 3 (Material You)** y las curvas e interacciones físicas de **Emil Kowalski Design Engineering (`emil-design-eng`)** + **Animation Performance (`animation-performance`)**, diseñado y adaptado automáticamente para distintos modelos de televisores **Android TV / Xiaomi TV (`MiTV-MSSP2` / `volver` 720p y `MiTV-MSSP3` / `machuca` 1080p)**.
 
-Sustituye por completo el launcher pesado de fábrica y PatchWall, eliminando el lag, liberando cientos de MB de memoria RAM, añadiendo **Cartelera de Tendencias en directo (con detección inteligente de apps por televisor)**, **Clima y Ciclo Solar en tiempo real (Adra, Almería)** y herramientas avanzadas de optimización directamente desde el mando a distancia.
+Sustituye por completo el launcher pesado de fábrica y PatchWall, eliminando el lag, liberando cientos de MB de memoria RAM, añadiendo **Cartelera de Tendencias en directo (con detección inteligente de apps por televisor)**, **Clima y Ciclo Solar en tiempo real (Adra, Almería)**, **animaciones de alta precisión a 60 FPS constantes** y herramientas avanzadas de optimización directamente desde el mando a distancia.
 
 ---
 
@@ -20,25 +20,32 @@ Sustituye por completo el launcher pesado de fábrica y PatchWall, eliminando el
 
 ---
 
-## ✨ Características y Mejoras de la Versión 2.1 (`Free My TV` + `Material Design 3`)
+## ✨ Características y Mejoras de la Versión 2.2 (`Emil Design Engineering` + `Free My TV` + `M3`)
 
-### 1. 🎬 Cartelera de Tendencias Inteligente (4 Pestañas: `Explorar` · `Películas` · `Series` · `En directo`)
+### 1. 🎯 Ingeniería de Movimiento y Rendimiento GPU (`v2.2.0` — `emil-design-eng` & `animation-performance`)
+- **Interpoladores Físicos Compartidos de Emil Kowalski (`EASE_OUT_EMIL` y `EASE_DRAWER_EMIL`):**
+  - Enfoque de tarjetas e iconos del Dock con curva **`PathInterpolator(0.23f, 1f, 0.32f, 1f)` (`170 ms`)** estática compartida, eliminando la creación de objetos por cada pulsación del D-Pad y suprimiendo `.withLayer()` para evitar realojamientos de texturas GPU (*FBO thrashing*) en GPUs Mali-470 / Mali-G31.
+- **Respuesta Táctil en el Mando a Distancia (`scale(0.97f)` al pulsar `OK`):**
+  - Al presionar el botón central del mando (`KEYCODE_DPAD_CENTER` / `ENTER`), el icono o tarjeta enfocada se comprime sutilmente a `0.97f` en `95 ms` y recupera su escala de enfoque (`1.12f`) al soltar.
+- **Menús Contextuales Conscientes del Origen (*Origin-Aware Popovers*) y Centro TV con Curva `vaul`:**
+  - Los menús emergentes (`showAnchoredGlassPopup`) calculan dinámicamente `pivotX` y `pivotY` respecto al icono o botón desde el que se abren y escalan desde `0.95f → 1.0f` (`165 ms`).
+  - El **Centro de Control y Clima (`showFmtvDrawerDialog`)** emerge con la curva `vaul` de Emil (`PathInterpolator(0.32f, 0.72f, 0f, 1f)`, `210 ms`, `scale 0.96f → 1.0f`).
+- **Transición Suave entre Pestañas de Cartelera (`140 ms`):**
+  - Cambiar entre `Explorar`, `Películas`, `Series` y `En directo` realiza un micro-fundido y desplazamiento vertical (`alpha 0.35f → 1.0f`, `translationY 6dp → 0dp`) respetando el modo *Reducir movimiento*.
+
+### 2. 🎬 Cartelera de Tendencias Inteligente (4 Pestañas: `Explorar` · `Películas` · `Series` · `En directo`)
 - **Adaptación Automática según el Modelo de TV:** El motor [`FreeMyTvRepository`](launcher/app/src/main/java/com/gathin/tvhome/FreeMyTvRepository.java) detecta dinámicamente qué plataformas están instaladas en cada televisor concreto (**Movistar Plus+, Max, Netflix, SkyShowtime, DAZN, RTVE Play, TDTChannels, Pluto TV, Stremio, Atresplayer**) y adapta tanto las insignias (`● MOVISTAR PLUS+`, `● SKYSHOWTIME`, `● TDTCHANNELS`, etc.) como la apertura directa al pulsar `OK`.
-- **Nueva Pestaña `En directo`:** Tarjetas dedicadas para **Deportes en directo (LALIGA / Champions / F1)**, **Emisión en directo RTVE Play** y **Canales TDT en abierto (`TDTChannels` / `Pluto TV` / `Atresplayer`)**.
+- **Pestaña `En directo`:** Tarjetas dedicadas para **Deportes en directo (LALIGA / Champions / F1)**, **Emisión en directo RTVE Play** y **Canales TDT en abierto (`TDTChannels` / `Pluto TV` / `Atresplayer`)**.
 - **Modo Clásico Conmutable:** Puedes mostrar u ocultar la cartelera con un clic desde el menú manteniendo pulsado `OK`.
 
-### 2. 🌤️ Clima en Tiempo Real y Ciclo Solar para Adra, Almería (`Open-Meteo`)
+### 3. 🌤️ Clima en Tiempo Real y Ciclo Solar para Adra, Almería (`Open-Meteo`)
 - **Píldora Meteorológica en Vivo (`☁️ Adra 21°C · Centro TV`):** Muestra la temperatura y el icono meteorológico actual de **Adra, Almería (`36.7496, -3.0206`)** directamente en el botón de acceso al Centro de Control, además del resumen completo en la cabecera superior.
 - **Tema Automático de Ciclo Solar (`preset:solar`):** El fondo Material You cambia automáticamente según la hora real de amanecer y atardecer en Adra.
 
-### 3. 🎛️ Centro de Control y Clima (`dialog_fmtv_drawer.xml`)
+### 4. 🎛️ Centro de Control y Clima (`dialog_fmtv_drawer.xml`) y Salvapantallas `ClockDream`
 - **Reloj en palabras en español** (*"Las diez menos cuarto de la noche"*) al estilo `free-my-tv`.
-- **Tarjeta Meteorológica Detallada (Adra, Almería):** Temperatura actual, máxima/mínima, amanecer/atardecer y previsión de las próximas 6 horas.
-- **Diagnóstico Xiaomi TV en Vivo:** Memoria RAM libre (`MB` y `%`), almacenamiento disponible, verificación del escudo **AdGuard DNS** y modelo del televisor (`MiTV-MSSP2` / `MiTV-MSSP3`).
-- **Accesos Directos Rápidos:** Botones para **🚀 Liberar RAM**, **📺 Entradas HDMI** y **📦 Todas las apps**.
-
-### 4. 🌙 Salvapantallas Ambiental Mejorado (`ClockDream` v2.1)
-- Además de la hora digital en píldora tonal M3 y la fecha, el salvapantallas ahora muestra el **reloj hablado en español** y el **clima actual + amanecer/atardecer en Adra**, desplazándose cada minuto para proteger el panel.
+- **Tarjeta Meteorológica Detallada (Adra, Almería)** y **Diagnóstico Xiaomi TV en Vivo** (RAM libre, almacenamiento, escudo **AdGuard DNS** y modelo del televisor).
+- **Salvapantallas Ambiental Mejorado (`ClockDream` v2.2):** Hora digital en píldora tonal M3, fecha, reloj hablado en español y clima actual en Adra.
 
 ---
 
@@ -68,15 +75,15 @@ El script `build-and-install.ps1` detecta automáticamente qué televisores Xiao
 
 ## ⚙️ Integración Continua y Publicación Automática en GitHub (`.github/workflows/ci.yml`)
 
-Cada vez que se sube un cambio a `main` o una etiqueta de versión (`v1.0.0`, `v2.0.0`, `v2.1.0`), **GitHub Actions** compila automáticamente el APK de lanzamiento (`GathinTVHome-release.apk`), ejecuta los tests unitarios y publica la **Release oficial en GitHub** con el instalador `.apk` adjunto listo para descargar.
+Cada vez que se sube un cambio a `main` o una etiqueta de versión (`v1.0.0`, `v2.0.0`, `v2.1.0`, `v2.2.0`), **GitHub Actions** compila automáticamente el APK de lanzamiento (`GathinTVHome-release.apk`), ejecuta los tests unitarios y publica la **Release oficial en GitHub** con el instalador `.apk` adjunto listo para descargar.
 
 ---
 
 ## 📖 Documentación Técnica, Versiones y Manuales
 
-- [**📋 Historial de Versiones (`CHANGELOG.md` — v1.0.0, v2.0.0, v2.1.0)**](CHANGELOG.md)
+- [**📋 Historial de Versiones (`CHANGELOG.md` — v1.0.0, v2.0.0, v2.1.0, v2.2.0)**](CHANGELOG.md)
 - [**📘 Documentación Completa de la Versión 1.0 (`docs/VERSION_1.0_DOCUMENTATION.md`)**](docs/VERSION_1.0_DOCUMENTATION.md)
-- [**📗 Documentación Completa de la Versión 2.0 y 2.1 (`docs/VERSION_2.0_DOCUMENTATION.md`)**](docs/VERSION_2.0_DOCUMENTATION.md)
+- [**📗 Documentación Completa de las Versiones 2.0, 2.1 y 2.2 (`docs/VERSION_2.0_DOCUMENTATION.md`)**](docs/VERSION_2.0_DOCUMENTATION.md)
 - [**🎮 Manual de Usuario y Controles del Mando (`docs/USER_GUIDE.md`)**](docs/USER_GUIDE.md)
 - [**🏗️ Arquitectura Técnica y Motor Material Design 3 + Free My TV (`docs/ARCHITECTURE.md`)**](docs/ARCHITECTURE.md)
 - [**⚡ Guía de Optimización Xiaomi TV, AdGuard DNS y Seguridad (`docs/TV_OPTIMIZATION_GUIDE.md`)**](docs/TV_OPTIMIZATION_GUIDE.md)

@@ -4,6 +4,25 @@ Registro completo de versiones, cambios arquitectónicos, mejoras de diseño y s
 
 ---
 
+## 🎯 Versión 2.2.0 (`v2.2.0`) — Emil Kowalski Design Engineering + Origin-Aware Popovers + GPU Performance
+**Fecha:** 28 de octubre de 2026
+
+### Mejoras de Ingeniería de Diseño y Rendimiento (`emil-design-eng`, `improve-animations`, `animation-performance`)
+- **⚡ Interpolador Estático Compartido `EASE_OUT_EMIL` y Eliminación de FBO Thrashing (`AppAdapter.java`):**
+  - Sustitución de `new DecelerateInterpolator(1.5f)` y `.withLayer()` en cada cambio de foco del mando por una instancia única estática `PathInterpolator(0.23f, 1f, 0.32f, 1f)` (`170 ms` al enfocar, `130 ms` al desenfocar).
+  - Evita la asignación y destrucción continua de *Hardware Layers* (FBOs) durante el desplazamiento rápido por el Dock en GPUs de gama de entrada (`Mali-470` en `MiTV-MSSP2` y `Mali-G31` en `MiTV-MSSP3`).
+- **🎮 Respuesta Táctil en el Mando a Distancia (`scale(0.97f)` en `KEYCODE_DPAD_CENTER`):**
+  - Al pulsar `OK` / `Enter` (`ACTION_DOWN`), la tarjeta del Dock se comprime instantáneamente a `0.97f` (`95 ms`) y se restaura a `1.12f` al soltar o cancelar, aportando una sensación física inmediata.
+  - Respeta automáticamente la preferencia **Reducir movimiento (`reducedMotion`)** en la aparición de etiquetas de iconos.
+- **🧭 Menús Contextuales Conscientes del Origen (*Origin-Aware Popovers* en `MainActivity.java`):**
+  - `showAnchoredGlassPopup()` calcula dinámicamente `pivotX` y `pivotY` apuntando al icono o botón de origen que abrió el menú y ejecuta una entrada de `165 ms` desde `scale(0.95f)` con `EASE_OUT_EMIL`.
+- **🎛️ Animación de Apertura del Centro TV con Curva `vaul` (`EASE_DRAWER_EMIL`):**
+  - `showFmtvDrawerDialog()` incorpora la curva `cubic-bezier(0.32, 0.72, 0, 1)` (`210 ms`, `scale 0.96f → 1.0f`, `translationY 10dp → 0dp`).
+- **🎬 Micro-transición entre Pestañas de Cartelera (`selectTrendingTab`):**
+  - Al cambiar entre `Explorar`, `Películas`, `Series` y `En directo`, las 3 tarjetas de cartelera realizan un fundido cruzado sincronizado de `140 ms` (`alpha 0.35f → 1.0f` y `translationY 6dp → 0dp`).
+
+---
+
 ## 🚀 Versión 2.1.0 (`v2.1.0`) — Edición Multitelevisor + Pestaña "En Directo" + Salvapantallas Clima
 **Fecha:** 27 de octubre de 2026
 

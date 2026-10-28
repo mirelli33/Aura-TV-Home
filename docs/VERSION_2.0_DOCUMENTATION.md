@@ -1,6 +1,6 @@
-# 📗 Documentación Completa — Versión 2.0 y 2.1 (`Free My TV` + `Material Design 3`)
+# 📗 Documentación Completa — Versiones 2.0, 2.1 y 2.2 (`Free My TV` + `Material Design 3` + `Emil Design Engineering`)
 
-Este documento detalla todas las novedades visuales, funcionales y técnicas introducidas en las versiones **`v2.0.0`** y **`v2.1.0`** de **Gathin TV Home**, que fusionan el diseño del proyecto **`free-my-tv`** con el motor **Material Design 3 (Material You)** y añaden soporte dual para tus dos televisores Xiaomi (**`MiTV-MSSP2`** y **`MiTV-MSSP3`**).
+Este documento detalla todas las novedades visuales, funcionales y técnicas introducidas en las versiones **`v2.0.0`**, **`v2.1.0`** y **`v2.2.0`** de **Gathin TV Home**, que fusionan el diseño del proyecto **`free-my-tv`** con el motor **Material Design 3 (Material You)**, aplican las skills de **Emil Kowalski Design Engineering (`emil-design-eng`)** y **Animation Performance (`animation-performance`)**, y ofrecen soporte dual para tus dos televisores Xiaomi (**`MiTV-MSSP2`** y **`MiTV-MSSP3`**).
 
 ---
 
@@ -12,9 +12,21 @@ Este documento detalla todas las novedades visuales, funcionales y técnicas int
 
 ---
 
-## ✨ Novedades Principales de la Versión 2.0 / 2.1
+## ✨ Novedades Principales de las Versiones 2.0 / 2.1 / 2.2
 
-### 1. 🎬 Cartelera de Tendencias `Free My TV` (`Explorar` · `Películas` · `Series` · `En directo`)
+### 1. 🎯 Ingeniería de Movimiento y Rendimiento GPU (`v2.2.0` — Skills `emil-design-eng`, `improve-animations`, `animation-performance`)
+- **Curva de Enfoque `EASE_OUT_EMIL` (`cubic-bezier(0.23, 1, 0.32, 1)`) sin FBO Thrashing (`AppAdapter.java`):**
+  - El cambio de foco del mando a distancia utiliza una instancia estática compartida `PathInterpolator(0.23f, 1f, 0.32f, 1f)` (`170 ms` de entrada y `130 ms` de salida) sin invocar `.withLayer()` en cada transición, evitando la creación/destrucción de buffers de textura GPU en procesadores de TV con memoria compartida.
+- **Microinteracción de Pulsación en el Mando (`scale(0.97f)`):**
+  - Al mantener pulsado el botón central `OK` (`KEYCODE_DPAD_CENTER` / `ENTER`), la tarjeta enfocada responde con una compresión física a `0.97f` en `95 ms` y vuelve a su escala activa (`1.12f`) al soltar.
+- **Popovers Conscientes del Origen (`showAnchoredGlassPopup` en `MainActivity.java`):**
+  - Los menús emergentes calculan su punto de pivote (`setPivotX` / `setPivotY`) exactamente sobre el icono o botón que los invocó y emergen desde `scale(0.95f)` en `165 ms`.
+- **Apertura del Centro TV con Curva `vaul` (`EASE_DRAWER_EMIL`):**
+  - El panel `dialog_fmtv_drawer.xml` abre con `PathInterpolator(0.32f, 0.72f, 0f, 1f)` (`210 ms`, `scale 0.96f → 1.0f`).
+- **Transición Cruzada entre Pestañas de Cartelera (`140 ms`):**
+  - Cambiar entre `Explorar`, `Películas`, `Series` y `En directo` anima suavemente las 3 tarjetas (`alpha 0.35f → 1.0f`, `translationY 6dp → 0dp`) respetando el modo *Reducir movimiento*.
+
+### 2. 🎬 Cartelera de Tendencias `Free My TV` (`Explorar` · `Películas` · `Series` · `En directo`)
 - **Ubicación:** Integrada entre la cabecera superior y el estante inferior (*Dock*), aprovechando el espacio central de la pantalla con 3 tarjetas cinematográficas:
   - **Tarjeta 0 (Izquierda, proporción `2.1x`):** Destacado principal panorámico.
   - **Tarjetas 1 y 2 (Derecha, proporción `1.0x` cada una):** Recomendaciones secundarias.
@@ -24,7 +36,7 @@ Este documento detalla todas las novedades visuales, funcionales y técnicas int
 - **Adaptación Inteligente Multitelevisor (`v2.1.0`):**
   - Si un televisor tiene instaladas unas plataformas distintas al otro (por ejemplo, `MiTV-MSSP3` tiene **Max** y **Atresplayer**, mientras que `MiTV-MSSP2` tiene **TDTChannels** y **Mitele**), el launcher reasigna automáticamente la insignia superior izquierda de cada tarjeta y la aplicación que se abre al pulsar `OK`.
 
-### 2. 🌤️ Motor Meteorológico y Ciclo Solar en Adra, Almería
+### 3. 🌤️ Motor Meteorológico y Ciclo Solar en Adra, Almería
 - **Coordenadas preconfiguradas:** **Adra, Almería, España (`lat=36.7496`, `lon=-3.0206`)** mediante la API abierta de `Open-Meteo` (sin necesidad de registro ni claves API).
 - **Indicadores en Tiempo Real:**
   - **Línea de estado en cabecera:** `☁️ Adra, Almería 21°C · Nublado (Máx 23° / Mín 16°) · RAM 927 MB libres (51%) · AdGuard DNS activo`.
@@ -35,14 +47,14 @@ Este documento detalla todas las novedades visuales, funcionales y técnicas int
     - **Atardecer (±45 min de la puesta de sol):** Tonos cálidos terracota y ámbar.
     - **Noche:** Índigo abisal oscuro para máximo confort visual nocturno.
 
-### 3. 🎛️ Centro de Control y Clima (`dialog_fmtv_drawer.xml`)
+### 4. 🎛️ Centro de Control y Clima (`dialog_fmtv_drawer.xml`)
 Al pulsar sobre el botón **`☁️ Adra °C · Centro TV`** (o desde el menú manteniendo pulsado `OK` → **`Panel Clima (Adra) y Estado del TV`**) se abre el panel central con:
 1. **Reloj en palabras en español (`MaterialThemeHelper.getSpanishSpokenTime()`):** Muestra la hora expresada de forma natural (*"Las nueve y media de la noche"*, *"Las diez menos cuarto de la noche"*).
 2. **Tarjeta de Clima en Directo (Izquierda):** Temperatura gigante, condición meteorológica, máxima y mínima, hora de amanecer y atardecer en Adra y previsión hora a hora para las próximas 6 horas.
 3. **Tarjeta de Diagnóstico Xiaomi TV (Derecha):** Memoria RAM libre en MB y porcentaje, almacenamiento disponible en GB, verificación en vivo del escudo **AdGuard DNS** y modelo del televisor.
 4. **Barra de Botones de Acción Rápida:** `🚀 Liberar RAM` (limpia la memoria y actualiza el contador en vivo sin cerrar el panel), `📺 Entradas HDMI`, `📦 Todas las apps` y `Cerrar`.
 
-### 4. 🌙 Salvapantallas `ClockDream` v2.1 con Clima y Reloj Hablado
+### 5. 🌙 Salvapantallas `ClockDream` v2.1+ con Clima y Reloj Hablado
 - El protector de pantalla oficial incluye ahora el reloj digital gigante en píldora M3, la fecha, el **reloj hablado en español** y la línea meteorológica de **Adra, Almería**.
 
 ---
