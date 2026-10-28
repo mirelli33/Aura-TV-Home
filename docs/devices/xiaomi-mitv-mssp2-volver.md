@@ -15,7 +15,7 @@ Ficha técnica, configuración de hardware y optimizaciones aplicadas en el prim
 | **Resolución Física (`wm size`)** | `1280x720` (`720p` HD) |
 | **Densidad de Pantalla (`wm density`)** | `213 dpi` (`tvdpi` · factor `1.33125x`) |
 | **Memoria RAM Total** | `1449 MB` (~1.5 GB RAM) |
-| **Dirección IP en Red Local** | `192.168.68.79:5555` *(anteriormente `192.168.68.75:5555`)* |
+| **Dirección IP en Red Local** | `192.168.68.65:5555` *(anteriormente `192.168.68.79` / `.75`)* |
 | **Carpeta de Copia de Seguridad** | [`backup/`](../../backup/) |
 
 ---

@@ -26,14 +26,18 @@ if ($TvIp -ne "") {
     $targetIps += $TvIp
 } else {
     Write-Host "Buscando televisores Xiaomi en la red local (puerto ADB 5555)..." -ForegroundColor Yellow
-    foreach ($candidate in @("192.168.68.79", "192.168.68.57", "192.168.68.75")) {
+    $jobs = 50..100 | ForEach-Object {
+        $cand = "192.168.68.$_"
         $t = New-Object System.Net.Sockets.TcpClient
+        [PSCustomObject]@{ Ip = $cand; Tcp = $t; Async = $t.BeginConnect($cand, 5555, $null, $null) }
+    }
+    Start-Sleep -Milliseconds 1200
+    foreach ($j in $jobs) {
         try {
-            $ar = $t.BeginConnect($candidate, 5555, $null, $null)
-            if ($ar.AsyncWaitHandle.WaitOne(350, $false) -and $t.Connected) {
-                $targetIps += "$($candidate):5555"
+            if ($j.Async.IsCompleted -and $j.Tcp.Connected) {
+                $targetIps += "$($j.Ip):5555"
             }
-        } catch {} finally { $t.Close() }
+        } catch {} finally { $j.Tcp.Close() }
     }
 }
 
