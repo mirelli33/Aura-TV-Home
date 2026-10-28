@@ -16,7 +16,7 @@ Ficha técnica, configuración de hardware y optimizaciones aplicadas en el segu
 | **Densidad de Pantalla (`wm density`)** | `320 dpi` (`xhdpi` · factor `2.0x`) |
 | **Memoria RAM Total** | `1831 MB` (~2.0 GB RAM) |
 | **Memoria RAM Libre tras Optimización** | `927 MB libres (51%)` *(frente a `83 MB` iniciales)* |
-| **Dirección IP en Red Local** | `192.168.68.57:5555` |
+| **Dirección IP en Red Local** | `192.168.68.73:5555` *(anteriormente `192.168.68.57:5555`)* |
 | **Carpeta de Copia de Seguridad** | [`backup/machuca_192.168.68.57/`](../../backup/machuca_192.168.68.57/) |
 
 ---

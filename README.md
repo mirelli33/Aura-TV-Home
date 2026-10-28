@@ -53,8 +53,8 @@ Sustituye por completo el launcher pesado de fábrica y PatchWall, eliminando el
 
 | Televisor | Modelo / Codename / SoC | Resolución / RAM | Dirección IP en Red | Copia de Seguridad Inicial |
 | :--- | :--- | :--- | :--- | :--- |
-| **Xiaomi TV #1** | `MiTV-MSSP2` (`volver` · `m5621`) | 1280×720 (`720p`) · 1.5 GB RAM | `192.168.68.79:5555` *(antes `.75`)* | `backup/` |
-| **Xiaomi TV #2** | `MiTV-MSSP3` (`machuca` · `m7322`) | 1920×1080 (`1080p`) · 2.0 GB RAM | `192.168.68.57:5555` | `backup/machuca_192.168.68.57/` |
+| **Xiaomi TV #1** | `MiTV-MSSP2` (`volver` · `m5621`) | 1280×720 (`720p`) · 1.5 GB RAM | `192.168.68.65:5555` *(antes `.79` / `.75`)* | `backup/` |
+| **Xiaomi TV #2** | `MiTV-MSSP3` (`machuca` · `m7322`) | 1920×1080 (`1080p`) · 2.0 GB RAM | `192.168.68.73:5555` *(antes `.57`)* | `backup/machuca_192.168.68.57/` |
 
 ---
 
