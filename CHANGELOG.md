@@ -4,6 +4,33 @@ Registro completo de versiones, cambios arquitectónicos, mejoras de diseño y s
 
 ---
 
+## 🎬 Versión 2.3.0 (`v2.3.0`) — Motor de Carátulas Verificadas + Renderizador Doble Capa Apple TV+ + Ficha Interactiva & `ui-ux-pro-max`
+**Fecha:** 3 de noviembre de 2026
+
+### Corrección Integral de Miniaturas y Caché (`FreeMyTvRepository.java` + `FreeMyTvRepositoryTest.java`)
+- **🖼️ Correspondencia Exacta 1:1 entre Recomendación y Carátula Oficial:**
+  - Sustitución de todas las URLs numéricas estáticas de TVMaze que causaban que películas y series (*Dune: Parte Dos*, *Querer*, *La Casa del Dragón*, *DAZN*, etc.) mostraran miniaturas de otras series no relacionadas.
+  - Todas las películas cargan ahora sus pósters oficiales verificados en alta resolución (`600x900bb` vertical 2:3) desde el catálogo de **Apple iTunes España** y todas las series utilizan sus pósters oficiales verificados de **TVMaze API**, con refresco dinámico en segundo plano.
+- **🔒 Caché en Disco Direccionada por Contenido (`cacheFileName(Pick)` en `fmtv_cards_v3`):**
+  - El nombre de archivo en disco incluye el `id` único más un hash determinista de `title | imageUrl`, eliminando para siempre la colisión de `itunes_m_0.jpg` cuando cambiaba el Top de películas y limpiando automáticamente la carpeta antigua `fmtv_cards`.
+- **🍎 Renderizador Cinemático de Doble Capa estilo Apple TV+ (`decodeScaledCard`):**
+  - **Capa 1 (Fondo Atmosférico):** Textura suavizada y saturada (`48×27` con *box-blur* de 2 pasadas) extraída del propio póster + *scrim* direccional tonal para contraste ≥ 4.5:1.
+  - **Capa 2 (Póster Oficial 2:3 Sin Recortar):** Dibuja el póster vertical completo a la derecha con esquinas redondeadas, sombra suave y borde especular de `1px`, evitando cortar caras o logotipos originales.
+  - **Tarjetas Broadcast en Vivo (`renderLiveBroadcastCard`):** Las recomendaciones de `En directo` (*DAZN*, *RTVE Play*, *TDTChannels*, *Movistar Plus+*) renderizan una tarjeta de estudio televisivo con anillos vectoriales, insignia `● EN DIRECTO` y el icono oficial instalado en el televisor.
+
+### Nuevas Funciones y Diseño (`apple-design`, `emil-design-eng`, `impeccable`, `ui-ux-pro-max`)
+- **📋 Modal Interactivo de Ficha de Recomendación (`dialog_pick_details.xml` & `showPickDetailsDialog`):**
+  - Al pulsar `OK` sobre cualquier tarjeta de recomendación se abre su ficha completa con el póster 2:3 sin recortar, plataforma, valoración (`★ 8.8` / `Top #1 ES`), año, género, **sinopsis completa en español** y 3 acciones directas:
+    - **`▶ Ver en [Plataforma]`**: Abre directamente la app de streaming instalada (también accesible manteniendo pulsado `OK` desde la pantalla de inicio).
+    - **`🎬 Ver Tráiler`**: Busca y reproduce el tráiler en español en YouTube TV / SmartTube.
+    - **`↻ Otra sugerencia`**: Rota las recomendaciones en tiempo real sin salir de la ficha.
+- **🔄 Botón Rápido `↻ Cambiar` en la Cabecera de Cartelera (`btnRotatePicks`):**
+  - Permite rotar inmediatamente las 3 recomendaciones de la pestaña activa con un solo clic del mando y entrada escalonada (*stagger* de `42 ms` con `EASE_OUT_EMIL`).
+- **🎯 Físicas `SpringAnimation` Interrumpibles y Anillo de Foco `ui-ux-pro-max` (`fmtv_card_frame.xml`):**
+  - Movimiento con muelles críticamente amortiguados (`SpringForce.STIFFNESS_MEDIUM`, `DAMPING_RATIO_NO_BOUNCY`), respuesta táctil `scale(0.97f)` al pulsar `OK` y doble halo de enfoque de alto contraste para visión a 3 metros en paneles OLED/LED.
+
+---
+
 ## 🎯 Versión 2.2.0 (`v2.2.0`) — Emil Kowalski Design Engineering + Origin-Aware Popovers + GPU Performance
 **Fecha:** 28 de octubre de 2026
 

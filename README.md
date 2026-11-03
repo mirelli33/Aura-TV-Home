@@ -1,8 +1,8 @@
-# 📺 Gathin TV Home v2.2 — Material Design 3 + Free My TV + Emil Design Engineering (Xiaomi TV Dual-Model)
+# 📺 Gathin TV Home v2.3 — Material Design 3 + Free My TV + Apple TV+ Dual-Layer Artwork + `ui-ux-pro-max` (Xiaomi TV Dual-Model)
 
-Un launcher minimalista, ultrarrápido y 100% libre de publicidad que fusiona la estética y funciones de **`free-my-tv`** con el lenguaje visual **Material Design 3 (Material You)** y las curvas e interacciones físicas de **Emil Kowalski Design Engineering (`emil-design-eng`)** + **Animation Performance (`animation-performance`)**, diseñado y adaptado automáticamente para distintos modelos de televisores **Android TV / Xiaomi TV (`MiTV-MSSP2` / `volver` 720p y `MiTV-MSSP3` / `machuca` 1080p)**.
+Un launcher minimalista, ultrarrápido y 100% libre de publicidad que fusiona la estética y funciones de **`free-my-tv`** con el lenguaje visual **Material Design 3 (Material You)**, las físicas de **Apple Design (`apple-design`)** + **Emil Kowalski Design Engineering (`emil-design-eng`)** y los estándares de accesibilidad y contraste para TV de **`ui-ux-pro-max`** + **`impeccable`**, diseñado y adaptado automáticamente para distintos modelos de televisores **Android TV / Xiaomi TV (`MiTV-MSSP2` / `volver` 720p y `MiTV-MSSP3` / `machuca` 1080p)**.
 
-Sustituye por completo el launcher pesado de fábrica y PatchWall, eliminando el lag, liberando cientos de MB de memoria RAM, añadiendo **Cartelera de Tendencias en directo (con detección inteligente de apps por televisor)**, **Clima y Ciclo Solar en tiempo real (Adra, Almería)**, **animaciones de alta precisión a 60 FPS constantes** y herramientas avanzadas de optimización directamente desde el mando a distancia.
+Sustituye por completo el launcher pesado de fábrica y PatchWall, eliminando el lag, liberando cientos de MB de memoria RAM, añadiendo **Cartelera de Tendencias con Pósters Oficiales Verificados 1:1 (Doble Capa estilo Apple TV+)**, **Modal de Ficha Interactiva (Sinopsis + Tráiler + Apertura Directa)**, **Clima y Ciclo Solar en tiempo real (Adra, Almería)**, **animaciones por muelles a 60 FPS constantes** y herramientas avanzadas de optimización directamente desde el mando a distancia.
 
 ---
 
@@ -20,9 +20,20 @@ Sustituye por completo el launcher pesado de fábrica y PatchWall, eliminando el
 
 ---
 
-## ✨ Características y Mejoras de la Versión 2.2 (`Emil Design Engineering` + `Free My TV` + `M3`)
+## ✨ Características y Mejoras de la Versión 2.3 (`Apple TV+ Artwork` + `ui-ux-pro-max` + `Emil Design` + `Free My TV`)
 
-### 1. 🎯 Ingeniería de Movimiento y Rendimiento GPU (`v2.2.0` — `emil-design-eng` & `animation-performance`)
+### 1. 🖼️ Motor de Carátulas Oficiales Verificadas 1:1 y Renderizado Doble Capa (`v2.3.0`)
+- **Correspondencia Exacta Título ↔ Carátula:**
+  - Las películas en tendencia obtienen su póster oficial en alta resolución (`600x900bb` vertical 2:3) y su sinopsis en español directamente de **Apple iTunes España**, mientras que las series obtienen sus pósters verificados de **TVMaze API**.
+- **Caché en Disco Direccionada por Contenido (`cacheFileName(Pick)`):**
+  - Cada tarjeta guarda su imagen usando su ID único más el hash de `título + URL`, garantizando que nunca se reutilicen miniaturas antiguas cuando cambian las tendencias.
+- **Composición Cinemática de Doble Capa estilo Apple TV+ (`decodeScaledCard`):**
+  - **Capa 1 (Fondo Atmosférico):** Textura suavizada y saturada extraída del propio póster + *scrim* tonal direccional para legibilidad ≥ 4.5:1.
+  - **Capa 2 (Póster 2:3 Completo Sin Recortar):** Muestra el póster vertical íntegro a la derecha con esquinas redondeadas, sombra suave y borde especular, sin cortar caras ni logotipos.
+- **Modal Interactivo de Ficha de Recomendación (`dialog_pick_details.xml`) y Botón `↻ Cambiar`:**
+  - Al pulsar `OK` sobre una recomendación se abre su ficha completa con póster 2:3, valoración (`★ 8.8` / `Top #1 ES`), año, género, sinopsis completa en español y botones para **`▶ Abrir en [Plataforma]`**, **`🎬 Tráiler`** y **`↻ Otra sugerencia`**. Mantener pulsado `OK` abre directamente la plataforma en un solo paso.
+
+### 2. 🎯 Ingeniería de Movimiento, Muelles `SpringAnimation` y `ui-ux-pro-max` (`v2.2` – `v2.3`)
 - **Interpoladores Físicos Compartidos de Emil Kowalski (`EASE_OUT_EMIL` y `EASE_DRAWER_EMIL`):**
   - Enfoque de tarjetas e iconos del Dock con curva **`PathInterpolator(0.23f, 1f, 0.32f, 1f)` (`170 ms`)** estática compartida, eliminando la creación de objetos por cada pulsación del D-Pad y suprimiendo `.withLayer()` para evitar realojamientos de texturas GPU (*FBO thrashing*) en GPUs Mali-470 / Mali-G31.
 - **Respuesta Táctil en el Mando a Distancia (`scale(0.97f)` al pulsar `OK`):**

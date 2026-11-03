@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/pickDetailsRoot"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:background="@drawable/glass_panel"
+    android:padding="28dp"
+    android:gravity="center_vertical">
+
+    <!-- Left Column: Full Uncropped 2:3 Official Poster -->
+    <FrameLayout
+        android:layout_width="176dp"
+        android:layout_height="260dp"
+        android:background="@drawable/fmtv_card_frame"
+        android:padding="2dp">
+
+        <ImageView
+            android:id="@+id/pickDetailPoster"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="centerCrop" />
+    </FrameLayout>
+
+    <!-- Right Column: Editorial Metadata, Full Spanish Synopsis & Action Buttons -->
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:layout_marginStart="26dp"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/pickDetailBadge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="MAX  ·  ★ 8.8  ·  2025  ·  DRAMA"
+            android:textColor="#FFD0BCFF"
+            android:textSize="13sp"
+            android:fontFamily="@font/outfit_medium"
+            android:letterSpacing="0.08"
+            android:singleLine="true"
+            android:ellipsize="end" />
+
+        <TextView
+            android:id="@+id/pickDetailTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="The Last of Us"
+            android:textColor="#FFFFFFFF"
+            android:textSize="30sp"
+            android:fontFamily="@font/outfit_medium"
+            android:letterSpacing="-0.02"
+            android:maxLines="2"
+            android:ellipsize="end" />
+
+        <TextView
+            android:id="@+id/pickDetailSubtitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="Serie · Drama Postapocalíptico · 2 temporadas"
+            android:textColor="#D9EADDFF"
+            android:textSize="14sp"
+            android:fontFamily="@font/outfit_regular"
+            android:singleLine="true"
+            android:ellipsize="end" />
+
+        <TextView
+            android:id="@+id/pickDetailSynopsis"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:text="Sinopsis completa de la recomendación."
+            android:textColor="#F2F4EFFA"
+            android:textSize="15sp"
+            android:lineSpacingExtra="5dp"
+            android:fontFamily="@font/outfit_regular"
+            android:maxLines="4"
+            android:ellipsize="end" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="22dp"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:clipChildren="false"
+            android:clipToPadding="false">
+
+            <TextView
+                android:id="@+id/pickBtnWatch"
+                style="@style/TopButton"
+                android:layout_marginStart="0dp"
+                android:paddingStart="20dp"
+                android:paddingEnd="20dp"
+                android:text="▶ Abrir en Max" />
+
+            <TextView
+                android:id="@+id/pickBtnTrailer"
+                style="@style/TopButton"
+                android:text="🎬 Tráiler" />
+
+            <TextView
+                android:id="@+id/pickBtnNext"
+                style="@style/TopButton"
+                android:text="↻ Otra sugerencia" />
+
+            <TextView
+                android:id="@+id/pickBtnClose"
+                style="@style/TopButton"
+                android:text="Cerrar" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

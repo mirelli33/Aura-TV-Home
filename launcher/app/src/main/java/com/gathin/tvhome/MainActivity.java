@@ -211,10 +211,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
     private boolean libraryFocusPending;
     private RecyclerView.OnScrollListener pendingFocusScroll;
 
-    // Free My TV + Material Design 3 v2.0 Trending Billboard & Drawer Hub
+    // Free My TV + Material Design 3 v2.3 Trending Billboard & Drawer Hub
     private View trendingSection;
     private TextView trendingHeaderTitle;
-    private TextView tabExplore, tabMovies, tabShows, tabLive, btnDrawerHub;
+    private TextView tabExplore, tabMovies, tabShows, tabLive, btnRotatePicks, btnDrawerHub;
     private final View[] pickCards = new View[3];
     private final ImageView[] pickImgs = new ImageView[3];
     private final TextView[] pickTitles = new TextView[3];
@@ -222,6 +222,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
     private int activeTrendingTab = FreeMyTvRepository.TAB_EXPLORE;
     private List<FreeMyTvRepository.Pick> currentPicks = Collections.emptyList();
     private Dialog fmtvDrawerDialog;
+    private Dialog pickDetailsDialog;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     /** Refreshes the network pill when the connection changes: at boot Wi-Fi often connects after Home is shown. */
@@ -766,6 +767,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
         // Nothing of ours stays on screen over another app; an undecided prompt simply returns next time.
         if (cardPrompt != null) cardPrompt.dismiss();
         if (fmtvDrawerDialog != null && fmtvDrawerDialog.isShowing()) fmtvDrawerDialog.dismiss();
+        if (pickDetailsDialog != null && pickDetailsDialog.isShowing()) pickDetailsDialog.dismiss();
         if (appLibrary != null) appLibrary.close();
         if (openPopup != null) openPopup.dismiss();
         FreeMyTvRepository.get(this).removeListener(this);
@@ -2370,6 +2372,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
         tabMovies = findViewById(R.id.tabMovies);
         tabShows = findViewById(R.id.tabShows);
         tabLive = findViewById(R.id.tabLive);
+        btnRotatePicks = findViewById(R.id.btnRotatePicks);
         btnDrawerHub = findViewById(R.id.btnDrawerHub);
 
         pickCards[0] = findViewById(R.id.pickCard0);
@@ -2400,11 +2403,17 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
                     hideGlass();
                     selectTrendingTab(tabIdx, true);
                 }
-                if (animations) {
-                    v.animate().scaleX(hasFocus ? 1.05f : 1f).scaleY(hasFocus ? 1.05f : 1f).setDuration(150).start();
-                }
+                springScale(v, hasFocus ? 1.05f : 1f);
             });
             tab.setOnKeyListener((v, keyCode, event) -> {
+                if (isSelectKey(keyCode)) {
+                    if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
+                        springScale(v, 0.97f);
+                    } else if (event.getAction() == KeyEvent.ACTION_UP) {
+                        springScale(v, v.hasFocus() ? 1.05f : 1f);
+                    }
+                    return false;
+                }
                 if (event.getAction() != KeyEvent.ACTION_DOWN) return false;
                 if (keyCode == KeyEvent.KEYCODE_DPAD_UP) {
                     View topTarget = (btnInputs != null && btnInputs.getVisibility() == View.VISIBLE) ? btnInputs : btnWifi;
@@ -2417,6 +2426,49 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
                 }
                 if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT && tabIdx == 0) return true;
                 if (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT && tabIdx == tabs.length - 1) {
+                    if (btnRotatePicks != null) btnRotatePicks.requestFocus();
+                    else if (btnDrawerHub != null) btnDrawerHub.requestFocus();
+                    return true;
+                }
+                return false;
+            });
+        }
+
+        if (btnRotatePicks != null) {
+            btnRotatePicks.setOnClickListener(v -> {
+                FreeMyTvRepository.get(this).rotateNextPicks();
+                animateCardsStagger();
+            });
+            btnRotatePicks.setOnFocusChangeListener((v, hasFocus) -> {
+                if (hasFocus) hideGlass();
+                springScale(v, hasFocus ? 1.05f : 1f);
+            });
+            btnRotatePicks.setOnKeyListener((v, keyCode, event) -> {
+                if (isSelectKey(keyCode)) {
+                    if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
+                        springScale(v, 0.97f);
+                    } else if (event.getAction() == KeyEvent.ACTION_UP) {
+                        springScale(v, v.hasFocus() ? 1.05f : 1f);
+                    }
+                    return false;
+                }
+                if (event.getAction() != KeyEvent.ACTION_DOWN) return false;
+                if (keyCode == KeyEvent.KEYCODE_DPAD_UP) {
+                    View sBtn = findViewById(R.id.btnSettings);
+                    if (sBtn != null) sBtn.requestFocus();
+                    return true;
+                }
+                if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
+                    if (pickCards[1] != null) pickCards[1].requestFocus();
+                    else if (pickCards[0] != null) pickCards[0].requestFocus();
+                    return true;
+                }
+                if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
+                    if (tabLive != null) tabLive.requestFocus();
+                    else if (tabShows != null) tabShows.requestFocus();
+                    return true;
+                }
+                if (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
                     if (btnDrawerHub != null) btnDrawerHub.requestFocus();
                     return true;
                 }
@@ -2428,11 +2480,17 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
             btnDrawerHub.setOnClickListener(v -> showFmtvDrawerDialog());
             btnDrawerHub.setOnFocusChangeListener((v, hasFocus) -> {
                 if (hasFocus) hideGlass();
-                if (animations) {
-                    v.animate().scaleX(hasFocus ? 1.05f : 1f).scaleY(hasFocus ? 1.05f : 1f).setDuration(150).start();
-                }
+                springScale(v, hasFocus ? 1.05f : 1f);
             });
             btnDrawerHub.setOnKeyListener((v, keyCode, event) -> {
+                if (isSelectKey(keyCode)) {
+                    if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
+                        springScale(v, 0.97f);
+                    } else if (event.getAction() == KeyEvent.ACTION_UP) {
+                        springScale(v, v.hasFocus() ? 1.05f : 1f);
+                    }
+                    return false;
+                }
                 if (event.getAction() != KeyEvent.ACTION_DOWN) return false;
                 if (keyCode == KeyEvent.KEYCODE_DPAD_UP) {
                     View sBtn = findViewById(R.id.btnSettings);
@@ -2444,7 +2502,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
                     return true;
                 }
                 if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
-                    if (tabLive != null) tabLive.requestFocus();
+                    if (btnRotatePicks != null) btnRotatePicks.requestFocus();
+                    else if (tabLive != null) tabLive.requestFocus();
                     else if (tabShows != null) tabShows.requestFocus();
                     return true;
                 }
@@ -2456,10 +2515,11 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
             final int cardIdx = i;
             View card = pickCards[i];
             if (card == null) continue;
-            card.setOnClickListener(v -> launchTrendingPick(cardIdx));
+            // OK click opens the rich Apple TV+ / M3 Pick Details Modal (poster, synopsis, trailer & launch)
+            card.setOnClickListener(v -> showPickDetailsDialog(cardIdx));
+            // Long-press OK launches the streaming platform directly in 1 step
             card.setOnLongClickListener(v -> {
-                int pos = Math.max(0, Math.min(lastFocused, adapter.appCount() - 1));
-                showTileMenu(pos, card);
+                launchTrendingPick(cardIdx);
                 return true;
             });
             card.setOnFocusChangeListener((v, hasFocus) -> {
@@ -2470,16 +2530,24 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
                         ambient.setAlpha(1f);
                     }
                 }
-                v.setElevation(hasFocus ? 10f * density : 0f);
-                if (animations) {
-                    v.animate().scaleX(hasFocus ? 1.035f : 1f).scaleY(hasFocus ? 1.035f : 1f).setDuration(160).start();
-                }
+                v.setElevation(hasFocus ? 12f * density : 0f);
+                springScale(v, hasFocus ? 1.038f : 1f);
             });
             card.setOnKeyListener((v, keyCode, event) -> {
+                if (isSelectKey(keyCode)) {
+                    if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
+                        springScale(v, 0.97f);
+                    } else if (event.getAction() == KeyEvent.ACTION_UP) {
+                        springScale(v, v.hasFocus() ? 1.038f : 1f);
+                    }
+                    return false;
+                }
                 if (event.getAction() != KeyEvent.ACTION_DOWN) return false;
                 if (keyCode == KeyEvent.KEYCODE_DPAD_UP) {
                     if (cardIdx == 2 && btnDrawerHub != null) {
                         btnDrawerHub.requestFocus();
+                    } else if (cardIdx == 1 && btnRotatePicks != null) {
+                        btnRotatePicks.requestFocus();
                     } else {
                         focusActiveTrendingTab();
                     }
@@ -2499,6 +2567,48 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
 
         updateTrendingVisibility();
         bindTrendingPicks();
+    }
+
+    private static boolean isSelectKey(int keyCode) {
+        return keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER || keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER;
+    }
+
+    /**
+     * Apple Design & Emil Kowalski interruptible critically-damped spring scale:
+     * blends velocity smoothly when the user moves D-pad rapidly across cards or buttons.
+     */
+    private void springScale(View v, float targetScale) {
+        if (v == null) return;
+        if (!animations || reducedMotion) {
+            v.setScaleX(targetScale);
+            v.setScaleY(targetScale);
+            return;
+        }
+        SpringAnimation sx = new SpringAnimation(v, DynamicAnimation.SCALE_X, targetScale);
+        SpringAnimation sy = new SpringAnimation(v, DynamicAnimation.SCALE_Y, targetScale);
+        sx.getSpring().setStiffness(SpringForce.STIFFNESS_MEDIUM).setDampingRatio(SpringForce.DAMPING_RATIO_NO_BOUNCY);
+        sy.getSpring().setStiffness(SpringForce.STIFFNESS_MEDIUM).setDampingRatio(SpringForce.DAMPING_RATIO_NO_BOUNCY);
+        sx.start();
+        sy.start();
+    }
+
+    private void animateCardsStagger() {
+        if (!animations || reducedMotion) return;
+        for (int i = 0; i < pickCards.length; i++) {
+            View card = pickCards[i];
+            if (card != null && card.getVisibility() == View.VISIBLE) {
+                card.animate().cancel();
+                card.setAlpha(0.84f);
+                card.setTranslationY(4f * density);
+                card.animate()
+                        .alpha(1f)
+                        .translationY(0f)
+                        .setStartDelay(i * 42L)
+                        .setDuration(165)
+                        .setInterpolator(EASE_OUT_EMIL)
+                        .start();
+            }
+        }
     }
 
     private void focusActiveTrendingTab() {
@@ -2537,21 +2647,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
         }
         if (refresh) {
             bindTrendingPicks();
-            if (animations && !reducedMotion) {
-                for (View card : pickCards) {
-                    if (card != null && card.getVisibility() == View.VISIBLE) {
-                        card.animate().cancel();
-                        card.setAlpha(0.86f);
-                        card.setTranslationY(3f * density);
-                        card.animate()
-                                .alpha(1f)
-                                .translationY(0f)
-                                .setDuration(140)
-                                .setInterpolator(EASE_OUT_EMIL)
-                                .start();
-                    }
-                }
-            }
+            animateCardsStagger();
         }
     }
 
@@ -2599,7 +2695,11 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
 
     private void launchTrendingPick(int index) {
         if (index < 0 || index >= currentPicks.size()) return;
-        FreeMyTvRepository.Pick pick = currentPicks.get(index);
+        launchPickObject(currentPicks.get(index));
+    }
+
+    private void launchPickObject(FreeMyTvRepository.Pick pick) {
+        if (pick == null) return;
         if (pick.targetPkg != null && !pick.targetPkg.isEmpty()) {
             Intent launch = getPackageManager().getLeanbackLaunchIntentForPackage(pick.targetPkg);
             if (launch == null) launch = getPackageManager().getLaunchIntentForPackage(pick.targetPkg);
@@ -2611,6 +2711,144 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
         }
         Toast.makeText(this, "Abriendo " + pick.serviceName + " — " + pick.title, Toast.LENGTH_SHORT).show();
         RemoteKeys.launch(this, MaterialThemeHelper.getMiButtonPackage(this));
+    }
+
+    private void launchPickTrailer(FreeMyTvRepository.Pick pick) {
+        if (pick == null) return;
+        String query = (pick.searchQuery != null && !pick.searchQuery.isEmpty())
+                ? pick.searchQuery : (pick.title + " trailer español");
+        String encoded = Uri.encode(query);
+        Uri ytUri = Uri.parse("https://www.youtube.com/results?search_query=" + encoded);
+
+        String[] videoApps = {
+                "com.google.android.youtube.tv",
+                "com.teamsmart.videomanager.tv",
+                "org.smarttube.stable",
+                "com.liskovsoft.smarttubetv.beta",
+                "com.google.android.youtube"
+        };
+        for (String pkg : videoApps) {
+            try {
+                Intent searchIntent = new Intent(Intent.ACTION_SEARCH);
+                searchIntent.setPackage(pkg);
+                searchIntent.putExtra("query", query);
+                searchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                if (searchIntent.resolveActivity(getPackageManager()) != null) {
+                    startActivity(searchIntent);
+                    return;
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        try {
+            Intent viewIntent = new Intent(Intent.ACTION_VIEW, ytUri);
+            viewIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(viewIntent);
+        } catch (Throwable t) {
+            Toast.makeText(this, "Tráiler: " + pick.title, Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void showPickDetailsDialog(int cardIndex) {
+        if (cardIndex < 0 || cardIndex >= currentPicks.size()) return;
+        if (pickDetailsDialog != null && pickDetailsDialog.isShowing()) {
+            pickDetailsDialog.dismiss();
+        }
+        Dialog dialog = new Dialog(this);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        View view = getLayoutInflater().inflate(R.layout.dialog_pick_details, null);
+        dialog.setContentView(view);
+        Window w = dialog.getWindow();
+        if (w != null) {
+            w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            w.setLayout((int) (getResources().getDisplayMetrics().widthPixels * 0.78f),
+                    ViewGroup.LayoutParams.WRAP_CONTENT);
+            w.setGravity(Gravity.CENTER);
+        }
+
+        final int[] activeIdx = {cardIndex};
+        Runnable bindModal = () -> {
+            if (activeIdx[0] >= currentPicks.size()) activeIdx[0] = 0;
+            if (currentPicks.isEmpty()) return;
+            FreeMyTvRepository.Pick pick = currentPicks.get(activeIdx[0]);
+
+            ImageView posterIv = view.findViewById(R.id.pickDetailPoster);
+            TextView badgeTv = view.findViewById(R.id.pickDetailBadge);
+            TextView titleTv = view.findViewById(R.id.pickDetailTitle);
+            TextView subTv = view.findViewById(R.id.pickDetailSubtitle);
+            TextView synTv = view.findViewById(R.id.pickDetailSynopsis);
+            TextView btnPlay = view.findViewById(R.id.pickBtnWatch);
+            TextView btnTrailer = view.findViewById(R.id.pickBtnTrailer);
+            TextView btnNext = view.findViewById(R.id.pickBtnNext);
+            TextView btnClose = view.findViewById(R.id.pickBtnClose);
+
+            if (posterIv != null) {
+                int pw = (int) (176 * density);
+                int ph = (int) (260 * density);
+                Bitmap posterBmp = FreeMyTvRepository.get(this).getPosterBitmap(pick, pw, ph);
+                if (posterBmp != null) posterIv.setImageBitmap(posterBmp);
+            }
+            if (badgeTv != null) {
+                String badge = (pick.serviceName != null ? pick.serviceName.toUpperCase(Locale.ROOT) : "DESTACADO")
+                        + "   ·   " + (pick.rating != null ? pick.rating : "★ 8.5")
+                        + (pick.year != null && !pick.year.isEmpty() ? "   ·   " + pick.year : "")
+                        + (pick.genre != null && !pick.genre.isEmpty() ? "   ·   " + pick.genre.toUpperCase(Locale.ROOT) : "");
+                badgeTv.setText(badge);
+            }
+            if (titleTv != null) titleTv.setText(pick.title);
+            if (subTv != null) subTv.setText(pick.subtitle);
+            if (synTv != null) {
+                synTv.setText(pick.synopsis != null && !pick.synopsis.isEmpty()
+                        ? pick.synopsis
+                        : "Contenido recomendado disponible directamente en tu televisor Xiaomi TV.");
+            }
+            if (btnPlay != null) {
+                btnPlay.setText("▶ Ver en " + (pick.serviceName != null ? pick.serviceName : "App"));
+                btnPlay.setOnClickListener(v -> {
+                    dialog.dismiss();
+                    launchPickObject(pick);
+                });
+            }
+            if (btnTrailer != null) {
+                btnTrailer.setOnClickListener(v -> {
+                    dialog.dismiss();
+                    launchPickTrailer(pick);
+                });
+            }
+            if (btnClose != null) {
+                btnClose.setOnClickListener(v -> dialog.dismiss());
+            }
+        };
+
+        bindModal.run();
+
+        TextView btnPlay = view.findViewById(R.id.pickBtnWatch);
+        TextView btnNext = view.findViewById(R.id.pickBtnNext);
+        if (btnNext != null) {
+            btnNext.setOnClickListener(v -> {
+                FreeMyTvRepository.get(this).rotateNextPicks();
+                bindTrendingPicks();
+                bindModal.run();
+            });
+        }
+        if (btnPlay != null) btnPlay.requestFocus();
+
+        pickDetailsDialog = dialog;
+        if (animations && !reducedMotion) {
+            view.setAlpha(0f);
+            view.setScaleX(0.95f);
+            view.setScaleY(0.95f);
+            dialog.show();
+            view.animate()
+                    .alpha(1f)
+                    .scaleX(1f)
+                    .scaleY(1f)
+                    .setDuration(200)
+                    .setInterpolator(EASE_DRAWER_EMIL)
+                    .start();
+        } else {
+            dialog.show();
+        }
     }
 
     @Override

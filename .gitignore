@@ -17,5 +17,8 @@ backup/*.log
 *.tmp
 free-my-tv/
 kindleflow/
+asadomaster/
+duomarket/
+TV OS/
 .agents/
 skills-lock.json

@@ -354,6 +354,7 @@
             <TextView android:id="@+id/tabMovies" android:layout_width="wrap_content" android:layout_height="wrap_content" />
             <TextView android:id="@+id/tabShows" android:layout_width="wrap_content" android:layout_height="wrap_content" />
             <TextView android:id="@+id/tabLive" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+            <TextView android:id="@+id/btnRotatePicks" android:layout_width="wrap_content" android:layout_height="wrap_content" />
             <TextView android:id="@+id/btnDrawerHub" android:layout_width="wrap_content" android:layout_height="wrap_content" />
             <LinearLayout android:id="@+id/trendingCardsRow" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
                 <LinearLayout android:id="@+id/pickCard0" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="vertical">

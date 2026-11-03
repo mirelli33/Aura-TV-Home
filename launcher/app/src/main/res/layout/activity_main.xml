@@ -436,9 +436,22 @@
                     android:layout_weight="1" />
 
                 <TextView
+                    android:id="@+id/btnRotatePicks"
+                    style="@style/TopButton"
+                    android:layout_height="34dp"
+                    android:layout_marginStart="6dp"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:textSize="13sp"
+                    android:text="↻ Cambiar"
+                    android:focusable="true"
+                    android:clickable="true" />
+
+                <TextView
                     android:id="@+id/btnDrawerHub"
                     style="@style/TopButton"
                     android:layout_height="34dp"
+                    android:layout_marginStart="8dp"
                     android:textSize="13sp"
                     android:text="🌤️ Clima y Centro TV"
                     android:focusable="true"
@@ -484,10 +497,11 @@
                         android:id="@+id/pickTitle0"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="5dp"
+                        android:layout_marginTop="6dp"
                         android:layout_marginStart="4dp"
                         android:singleLine="true"
                         android:ellipsize="end"
+                        android:letterSpacing="-0.02"
                         android:textColor="#FFFFFFFF"
                         android:textSize="15sp"
                         android:fontFamily="@font/outfit_medium" />
@@ -499,7 +513,7 @@
                         android:layout_marginStart="4dp"
                         android:singleLine="true"
                         android:ellipsize="end"
-                        android:textColor="#B3F3EDF7"
+                        android:textColor="#D9F3EDF7"
                         android:textSize="12sp"
                         android:fontFamily="@font/outfit_regular" />
                 </LinearLayout>
@@ -533,10 +547,11 @@
                         android:id="@+id/pickTitle1"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="5dp"
+                        android:layout_marginTop="6dp"
                         android:layout_marginStart="4dp"
                         android:singleLine="true"
                         android:ellipsize="end"
+                        android:letterSpacing="-0.02"
                         android:textColor="#FFFFFFFF"
                         android:textSize="15sp"
                         android:fontFamily="@font/outfit_medium" />
@@ -548,7 +563,7 @@
                         android:layout_marginStart="4dp"
                         android:singleLine="true"
                         android:ellipsize="end"
-                        android:textColor="#B3F3EDF7"
+                        android:textColor="#D9F3EDF7"
                         android:textSize="12sp"
                         android:fontFamily="@font/outfit_regular" />
                 </LinearLayout>
@@ -582,10 +597,11 @@
                         android:id="@+id/pickTitle2"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="5dp"
+                        android:layout_marginTop="6dp"
                         android:layout_marginStart="4dp"
                         android:singleLine="true"
                         android:ellipsize="end"
+                        android:letterSpacing="-0.02"
                         android:textColor="#FFFFFFFF"
                         android:textSize="15sp"
                         android:fontFamily="@font/outfit_medium" />
@@ -597,7 +613,7 @@
                         android:layout_marginStart="4dp"
                         android:singleLine="true"
                         android:ellipsize="end"
-                        android:textColor="#B3F3EDF7"
+                        android:textColor="#D9F3EDF7"
                         android:textSize="12sp"
                         android:fontFamily="@font/outfit_regular" />
                 </LinearLayout>

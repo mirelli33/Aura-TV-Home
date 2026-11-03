@@ -1,6 +1,6 @@
-# 📗 Documentación Completa — Versiones 2.0, 2.1 y 2.2 (`Free My TV` + `Material Design 3` + `Emil Design Engineering`)
+# 📗 Documentación Completa — Versiones 2.0, 2.1, 2.2 y 2.3 (`Free My TV` + `Material Design 3` + `Apple TV+ Artwork` + `ui-ux-pro-max`)
 
-Este documento detalla todas las novedades visuales, funcionales y técnicas introducidas en las versiones **`v2.0.0`**, **`v2.1.0`** y **`v2.2.0`** de **Gathin TV Home**, que fusionan el diseño del proyecto **`free-my-tv`** con el motor **Material Design 3 (Material You)**, aplican las skills de **Emil Kowalski Design Engineering (`emil-design-eng`)** y **Animation Performance (`animation-performance`)**, y ofrecen soporte dual para tus dos televisores Xiaomi (**`MiTV-MSSP2`** y **`MiTV-MSSP3`**).
+Este documento detalla todas las novedades visuales, funcionales y técnicas introducidas en las versiones **`v2.0.0`**, **`v2.1.0`**, **`v2.2.0`** y **`v2.3.0`** de **Gathin TV Home**, que fusionan el diseño del proyecto **`free-my-tv`** con el motor **Material Design 3 (Material You)**, aplican las skills de **Apple Design (`apple-design`)**, **Emil Kowalski Design Engineering (`emil-design-eng`)**, **Animation Performance (`animation-performance`)**, **`impeccable`** y **`ui-ux-pro-max`**, y ofrecen soporte dual para tus dos televisores Xiaomi (**`MiTV-MSSP2`** y **`MiTV-MSSP3`**).
 
 ---
 
@@ -12,7 +12,21 @@ Este documento detalla todas las novedades visuales, funcionales y técnicas int
 
 ---
 
-## ✨ Novedades Principales de las Versiones 2.0 / 2.1 / 2.2
+## ✨ Novedades Principales de las Versiones 2.0 / 2.1 / 2.2 / 2.3
+
+### 0. 🖼️ Motor de Carátulas Verificadas 1:1, Renderizador Doble Capa Apple TV+ y Ficha Interactiva (`v2.3.0`)
+- **Correspondencia Exacta entre Recomendación y Póster Oficial (`FreeMyTvRepository.java`):**
+  - Eliminadas las URLs numéricas estáticas que provocaban discrepancias entre títulos y miniaturas.
+  - **Películas:** Obtienen su póster oficial en proporción vertical `2:3` (`600x900bb`) y su sinopsis oficial en español desde `itunes.apple.com/es/rss/topmovies`.
+  - **Series:** Obtienen su póster oficial verificado de `TVMaze API`, con refresco en segundo plano.
+  - **Caché Direccionada por Contenido (`cacheFileName(Pick)` en `fmtv_cards_v3`):** Cada archivo de caché combina el ID con un hash determinista de `título + URL`, garantizando que al cambiar el Top de películas nunca se reutilice una carátula anterior.
+- **Renderizador Cinemático de Doble Capa estilo Apple TV+ (`decodeScaledCard`):**
+  - **Capa 1 (Fondo Atmosférico):** Textura suavizada y saturada (`48×27` con *box-blur* de 2 pasadas) generada desde el propio póster, acompañada de un *scrim* direccional para asegurar contraste ≥ 4.5:1 (`ui-ux-pro-max`).
+  - **Capa 2 (Póster 2:3 Sin Recortar):** Dibuja el póster vertical completo a la derecha con esquinas redondeadas, sombra suave y borde especular, evitando cortar rostros o títulos originales.
+- **Modal Interactivo de Ficha de Recomendación (`dialog_pick_details.xml` & `showPickDetailsDialog`):**
+  - Al pulsar `OK` sobre cualquier recomendación se muestra el póster 2:3 completo, plataforma, valoración (`★ 8.8` / `Top #1 ES`), año, género, sinopsis completa en español y botones para **`▶ Abrir en [Plataforma]`**, **`🎬 Tráiler`** y **`↻ Otra sugerencia`**. Mantener pulsado `OK` abre directamente la plataforma en un paso.
+- **Botón `↻ Cambiar` y Muelles `SpringAnimation` (`ui-ux-pro-max` + `apple-design`):**
+  - Botón `↻ Cambiar` en la cabecera de la cartelera con animación escalonada (*stagger* de `42 ms`), muelles críticamente amortiguados (`SpringForce.STIFFNESS_MEDIUM`, `DAMPING_RATIO_NO_BOUNCY`) y doble halo de foco de alto contraste en `fmtv_card_frame.xml`.
 
 ### 1. 🎯 Ingeniería de Movimiento y Rendimiento GPU (`v2.2.0` — Skills `emil-design-eng`, `improve-animations`, `animation-performance`)
 - **Curva de Enfoque `EASE_OUT_EMIL` (`cubic-bezier(0.23, 1, 0.32, 1)`) sin FBO Thrashing (`AppAdapter.java`):**
