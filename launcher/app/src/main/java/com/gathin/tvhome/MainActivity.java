@@ -2241,11 +2241,19 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
 
     /** Drop in: fade and unfold from the top edge, hanging under the anchor pill. */
     private void dropIn(PopupWindow popup, View panel, View anchor, int gravity) {
+        int[] at = new int[2];
+        anchor.getLocationInWindow(at);
+        int gap = (int) (10 * density);
+        int margin = (int) (16 * density);
+        int room = root.getHeight() - (at[1] + anchor.getHeight() + gap) - margin;
+        if (panel.getMeasuredHeight() > 0 && room > (int) (120 * density)) {
+            popup.setHeight(Math.min(panel.getMeasuredHeight(), room));
+        }
         panel.setAlpha(0f);
         panel.setPivotY(0f);
         panel.setScaleY(0.92f);
         panel.setTranslationY(-8 * density);
-        popup.showAsDropDown(anchor, 0, (int) (10 * density), gravity);
+        popup.showAsDropDown(anchor, 0, gap, gravity);
         panel.animate().alpha(1f).scaleY(1f).translationY(0f).setDuration(220)
                 .setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f)).start();
     }
@@ -2253,8 +2261,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
     private void addSeparator(LinearLayout rows) {
         View line = new View(this);
         line.setBackgroundColor(0x1FFFFFFF);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (int) density);
-        int m = (int) (6 * density), h = (int) (12 * density);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, (int) density));
+        int m = (int) (3 * density), h = (int) (12 * density);
         lp.setMargins(h, m, h, m);
         rows.addView(line, lp);
     }
@@ -3265,20 +3273,30 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
 
     private void showAnchoredGlassPopup(PopupWindow popup, View panel, View anchor) {
         panel.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
-        int w = Math.max((int) (280 * density), Math.min(panel.getMeasuredWidth(), (int) (420 * density)));
-        int h = panel.getMeasuredHeight();
+        int margin = (int) (16 * density);
+        int maxW = Math.min((int) (460 * density), root.getWidth() - 2 * margin);
+        int w = Math.max((int) (280 * density), Math.min(panel.getMeasuredWidth() + (int) (12 * density), maxW));
+        int maxH = Math.max((int) (160 * density), root.getHeight() - 2 * margin);
+        int h = Math.min(panel.getMeasuredHeight(), maxH);
         popup.setWidth(w);
+        popup.setHeight(h);
         Rect r = new Rect(0, 0, anchor.getWidth(), anchor.getHeight());
         root.offsetDescendantRectToMyCoords(anchor, r);
-        int margin = (int) (32 * density);
         int x = Math.max(margin, Math.min(r.centerX() - w / 2, root.getWidth() - w - margin));
-        int gap = (int) (12 * density);
+        int gap = (int) (10 * density);
         boolean opensBelow = (r.bottom + gap + h <= root.getHeight() - margin);
-        int y = opensBelow ? (r.bottom + gap) : Math.max(margin, r.top - h - gap);
+        int y;
+        if (opensBelow) {
+            y = r.bottom + gap;
+        } else if (r.top - gap - h >= margin) {
+            y = r.top - gap - h;
+        } else {
+            y = Math.max(margin, Math.min(r.centerY() - h / 2, root.getHeight() - margin - h));
+        }
 
         // Origin-aware popover scaling (Emil Design Engineering): scale from the trigger's relative coordinates
         float pivotX = Math.max(0f, Math.min(w, r.centerX() - x));
-        float pivotY = opensBelow ? 0f : h;
+        float pivotY = opensBelow ? 0f : Math.max(0f, Math.min(h, r.centerY() - y));
         panel.setPivotX(pivotX);
         panel.setPivotY(pivotY);
         panel.setAlpha(0f);
@@ -3296,59 +3314,48 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
 
     private void addMenuTextRow(LinearLayout rows, PopupWindow popup, String title, Runnable action) {
         View row = getLayoutInflater().inflate(R.layout.item_input, rows, false);
+        ViewGroup.LayoutParams lp = row.getLayoutParams();
+        if (lp != null) {
+            lp.height = (int) (28 * density);
+            row.setLayoutParams(lp);
+        }
         row.findViewById(R.id.icon).setVisibility(View.GONE);
         row.findViewById(R.id.dot).setVisibility(View.GONE);
         row.findViewById(R.id.status).setVisibility(View.GONE);
-        ((TextView) row.findViewById(R.id.title)).setText(title);
+        TextView titleView = row.findViewById(R.id.title);
+        titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+        titleView.setText(title);
         row.setOnClickListener(v -> {
             popup.dismiss();
             action.run();
         });
         final boolean[] pressed = {false};
         row.setOnKeyListener((v, code, event) -> {
-            if (code != KeyEvent.KEYCODE_DPAD_CENTER && code != KeyEvent.KEYCODE_ENTER) return false;
-            if (event.getAction() == KeyEvent.ACTION_DOWN) {
-                if (event.getRepeatCount() == 0) pressed[0] = true;
+            if (isSelectKey(code)) {
+                if (event.getAction() == KeyEvent.ACTION_DOWN) {
+                    if (event.getRepeatCount() == 0) pressed[0] = true;
+                    return true;
+                }
+                boolean activate = pressed[0];
+                pressed[0] = false;
+                if (activate) {
+                    popup.dismiss();
+                    action.run();
+                }
                 return true;
             }
-            boolean activate = pressed[0];
-            pressed[0] = false;
-            if (activate) {
-                popup.dismiss();
-                action.run();
-            }
-            return true;
+            if (event.getAction() != KeyEvent.ACTION_DOWN) return false;
+            int index = rows.indexOfChild(v);
+            return code == KeyEvent.KEYCODE_DPAD_LEFT
+                    || code == KeyEvent.KEYCODE_DPAD_RIGHT
+                    || (code == KeyEvent.KEYCODE_DPAD_UP && index <= 0)
+                    || (code == KeyEvent.KEYCODE_DPAD_DOWN && index >= rows.getChildCount() - 1);
         });
         rows.addView(row);
     }
 
     private void addSettingsMenuRow(LinearLayout rows, PopupWindow popup, int title, Runnable action) {
-        View row = getLayoutInflater().inflate(R.layout.item_input, rows, false);
-        row.findViewById(R.id.icon).setVisibility(View.GONE);
-        row.findViewById(R.id.dot).setVisibility(View.GONE);
-        row.findViewById(R.id.status).setVisibility(View.GONE);
-        ((TextView) row.findViewById(R.id.title)).setText(title);
-        row.setOnClickListener(v -> {
-            popup.dismiss();
-            action.run();
-        });
-        // The OK-up after opening the menu must not activate its first row.
-        final boolean[] pressed = {false};
-        row.setOnKeyListener((v, code, event) -> {
-            if (code != KeyEvent.KEYCODE_DPAD_CENTER && code != KeyEvent.KEYCODE_ENTER) return false;
-            if (event.getAction() == KeyEvent.ACTION_DOWN) {
-                if (event.getRepeatCount() == 0) pressed[0] = true;
-                return true;
-            }
-            boolean activate = pressed[0];
-            pressed[0] = false;
-            if (activate) {
-                popup.dismiss();
-                action.run();
-            }
-            return true;
-        });
-        rows.addView(row);
+        addMenuTextRow(rows, popup, getString(title), action);
     }
 
     /**

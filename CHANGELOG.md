@@ -4,6 +4,19 @@ Registro completo de versiones, cambios arquitectónicos, mejoras de diseño y s
 
 ---
 
+## 🛠️ Versión 2.3.1 (`v2.3.1`) — Visibilidad Completa y Scroll en Menús Contextuales al Mantener `OK`
+**Fecha:** 4 de noviembre de 2026
+
+### Corrección de Menús Emergentes (`popup_inputs.xml`, `item_input.xml` y `MainActivity.java`)
+- **📜 Contenedor `ScrollView` y Altura Adaptativa a Pantalla (`popup_inputs.xml`, `showAnchoredGlassPopup`, `dropIn`):**
+  - Se ha envuelto la lista de opciones (`@+id/rows`) dentro de un `ScrollView` vertical sin rebote y se ha limitado dinámicamente la altura máxima (`popup.setHeight(Math.min(measuredHeight, maxH))`) respetando el margen seguro de `16dp` en resoluciones `720p` y `1080p` (`540dp` de alto en Android TV).
+  - Calcula automáticamente la coordenada `Y` óptima (debajo, encima o centrada dentro de los límites de pantalla) para garantizar que el borde inferior del panel de cristal (`@drawable/glass_panel`) y las últimas opciones del menú nunca queden recortadas fuera de la pantalla.
+- **📐 Filas Compactas de Alta Densidad y Navegación D-Pad Contenida (`addMenuTextRow`, `addSeparator`):**
+  - Las filas de texto de los menús contextuales (`showTileMenu`, `showSettingsMenu` y submenús) utilizan una altura compacta de `28dp`, tipografía `13.5sp` con truncado limpio (`ellipsize="end"`) y separadores de `3dp`, permitiendo visualizar las **16 opciones + 4 separadores (`486dp` en total)** de una sola vez en pantallas de `540dp`.
+  - Se bloquea el escape accidental del foco con el D-Pad en el primer y último elemento del menú (`DPAD_UP` / `DPAD_DOWN` / `DPAD_LEFT` / `DPAD_RIGHT`).
+
+---
+
 ## 🎬 Versión 2.3.0 (`v2.3.0`) — Motor de Carátulas Verificadas + Renderizador Doble Capa Apple TV+ + Ficha Interactiva & `ui-ux-pro-max`
 **Fecha:** 3 de noviembre de 2026
 

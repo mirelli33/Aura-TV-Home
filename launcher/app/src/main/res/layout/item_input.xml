@@ -29,7 +29,8 @@
         android:duplicateParentState="true"
         android:textSize="15sp"
         android:fontFamily="@font/outfit_medium"
-        android:singleLine="true" />
+        android:singleLine="true"
+        android:ellipsize="end" />
 
     <View
         android:id="@+id/dot"
