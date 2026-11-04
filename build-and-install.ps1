@@ -66,6 +66,7 @@ foreach ($ip in $targetIps) {
     & $adb -s $ip shell "pm grant com.gathin.tvhome android.permission.READ_EXTERNAL_STORAGE 2>/dev/null || true"
     & $adb -s $ip shell "am force-stop com.techgenius.tvoslauncher 2>/dev/null || true"
     & $adb -s $ip shell "pm disable-user --user 0 com.techgenius.tvoslauncher 2>/dev/null || true"
+    & $adb -s $ip shell "pm uninstall com.techgenius.tvoslauncher >/dev/null 2>&1 || true"
     & $adb -s $ip shell "pm enable --user 0 com.gathin.tvhome 2>/dev/null || true"
     & $adb -s $ip shell "pm disable-user --user 0 com.google.android.tvlauncher"
     & $adb -s $ip shell "cmd package set-home-activity --user 0 com.gathin.tvhome/.MainActivity"
