@@ -57,11 +57,13 @@ foreach ($ip in $targetIps) {
     $device = (& $adb -s $ip shell "getprop ro.product.device").Trim()
     Write-Host "Modelo detectado: $model ($device)" -ForegroundColor Green
 
-    & $adb -s $ip shell "pm uninstall com.spauldhaliwal.dispatch" 2>$null
+    $prevErr = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    & $adb -s $ip shell "pm uninstall com.spauldhaliwal.dispatch >/dev/null 2>&1 || true"
     & $adb -s $ip push $apk /data/local/tmp/tvhome.apk
     & $adb -s $ip shell "pm install -r /data/local/tmp/tvhome.apk; rm -f /data/local/tmp/tvhome.apk"
-    & $adb -s $ip shell "pm grant com.gathin.tvhome android.permission.ACCESS_FINE_LOCATION"
-    & $adb -s $ip shell "pm grant com.gathin.tvhome android.permission.READ_EXTERNAL_STORAGE"
+    & $adb -s $ip shell "pm grant com.gathin.tvhome android.permission.ACCESS_FINE_LOCATION 2>/dev/null || true"
+    & $adb -s $ip shell "pm grant com.gathin.tvhome android.permission.READ_EXTERNAL_STORAGE 2>/dev/null || true"
     & $adb -s $ip shell "pm disable-user --user 0 com.google.android.tvlauncher"
     & $adb -s $ip shell "cmd package set-home-activity --user 0 com.gathin.tvhome/.MainActivity"
     & $adb -s $ip shell "settings put global patchwall_enable true"
@@ -77,5 +79,6 @@ foreach ($ip in $targetIps) {
     if ($InputKeyService) {
         & $adb -s $ip shell "settings put secure enabled_accessibility_services com.gathin.tvhome/.InputKeyService:com.gathin.tvhome/com.gathin.tvhome.HomeKeyService; settings put secure accessibility_enabled 1"
     }
+    $ErrorActionPreference = $prevErr
     Write-Host "¡Launcher actualizado y activo como pantalla de inicio en $model ($ip)!" -ForegroundColor Green
 }
