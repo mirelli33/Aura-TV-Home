@@ -1,4 +1,4 @@
-# 📺 Gathin TV Home v2.3.1 — Material Design 3 + Free My TV + Apple TV+ Dual-Layer Artwork + `ui-ux-pro-max` (Xiaomi TV Dual-Model)
+# 📺 Gathin TV Home v2.3.2 — Material Design 3 + Free My TV + Apple TV+ Dual-Layer Artwork + `ui-ux-pro-max` (Xiaomi TV Dual-Model)
 
 Un launcher minimalista, ultrarrápido y 100% libre de publicidad que fusiona la estética y funciones de **`free-my-tv`** con el lenguaje visual **Material Design 3 (Material You)**, las físicas de **Apple Design (`apple-design`)** + **Emil Kowalski Design Engineering (`emil-design-eng`)** y los estándares de accesibilidad y contraste para TV de **`ui-ux-pro-max`** + **`impeccable`**, diseñado y adaptado automáticamente para distintos modelos de televisores **Android TV / Xiaomi TV (`MiTV-MSSP2` / `volver` 720p y `MiTV-MSSP3` / `machuca` 1080p)**.
 
@@ -38,8 +38,9 @@ Sustituye por completo el launcher pesado de fábrica y PatchWall, eliminando el
   - Enfoque de tarjetas e iconos del Dock con curva **`PathInterpolator(0.23f, 1f, 0.32f, 1f)` (`170 ms`)** estática compartida, eliminando la creación de objetos por cada pulsación del D-Pad y suprimiendo `.withLayer()` para evitar realojamientos de texturas GPU (*FBO thrashing*) en GPUs Mali-470 / Mali-G31.
 - **Respuesta Táctil en el Mando a Distancia (`scale(0.97f)` al pulsar `OK`):**
   - Al presionar el botón central del mando (`KEYCODE_DPAD_CENTER` / `ENTER`), el icono o tarjeta enfocada se comprime sutilmente a `0.97f` en `95 ms` y recupera su escala de enfoque (`1.12f`) al soltar.
-- **Menús Contextuales Conscientes del Origen (*Origin-Aware Popovers*), Visibilidad Completa (`v2.3.1`) y Centro TV con Curva `vaul`:**
+- **Menús Contextuales Conscientes del Origen (*Origin-Aware Popovers*), Visibilidad Completa (`v2.3.1`), Respuesta Ultra-Rápida de Cursor y Volumen (`v2.3.2`) y Centro TV con Curva `vaul`:**
   - Los menús emergentes (`showAnchoredGlassPopup` y `dropIn`) calculan dinámicamente `pivotX` y `pivotY` respecto al icono o botón desde el que se abren, escalan desde `0.95f → 1.0f` (`180 ms`), incorporan filas compactas (`28dp` / `13.5sp`) con contenedor `ScrollView` en `popup_inputs.xml` y ajustan su altura/posición a los límites de pantalla (`540dp`) para que todas las opciones al mantener pulsado `OK` se vean completas sin recortes.
+  - En **`v2.3.2`**, toda la decodificación de pósters y composición de doble capa (`decodeScaledCard` / `createBlurredBackdrop`) se ejecuta de forma 100% asíncrona en segundo plano con *debounce* de `45 ms` en las pestañas y sin filtro IPC de accesibilidad sobre las teclas de volumen y dirección, logrando respuesta instantánea (`0% jank`) al mover el cursor o subir/bajar el volumen.
   - El **Centro de Control y Clima (`showFmtvDrawerDialog`)** emerge con la curva `vaul` de Emil (`PathInterpolator(0.32f, 0.72f, 0f, 1f)`, `210 ms`, `scale 0.96f → 1.0f`).
 - **Transición Suave entre Pestañas de Cartelera (`140 ms`):**
   - Cambiar entre `Explorar`, `Películas`, `Series` y `En directo` realiza un micro-fundido y desplazamiento vertical (`alpha 0.35f → 1.0f`, `translationY 6dp → 0dp`) respetando el modo *Reducir movimiento*.

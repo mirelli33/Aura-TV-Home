@@ -1,6 +1,6 @@
-# 📗 Documentación Completa — Versiones 2.0, 2.1, 2.2, 2.3 y 2.3.1 (`Free My TV` + `Material Design 3` + `Apple TV+ Artwork` + `ui-ux-pro-max`)
+# 📗 Documentación Completa — Versiones 2.0, 2.1, 2.2, 2.3, 2.3.1 y 2.3.2 (`Free My TV` + `Material Design 3` + `Apple TV+ Artwork` + `ui-ux-pro-max`)
 
-Este documento detalla todas las novedades visuales, funcionales y técnicas introducidas en las versiones **`v2.0.0`**, **`v2.1.0`**, **`v2.2.0`**, **`v2.3.0`** y **`v2.3.1`** de **Gathin TV Home**, que fusionan el diseño del proyecto **`free-my-tv`** con el motor **Material Design 3 (Material You)**, aplican las skills de **Apple Design (`apple-design`)**, **Emil Kowalski Design Engineering (`emil-design-eng`)**, **Animation Performance (`animation-performance`)**, **`impeccable`** y **`ui-ux-pro-max`**, y ofrecen soporte dual para tus dos televisores Xiaomi (**`MiTV-MSSP2`** y **`MiTV-MSSP3`**).
+Este documento detalla todas las novedades visuales, funcionales y técnicas introducidas en las versiones **`v2.0.0`**, **`v2.1.0`**, **`v2.2.0`**, **`v2.3.0`**, **`v2.3.1`** y **`v2.3.2`** de **Gathin TV Home**, que fusionan el diseño del proyecto **`free-my-tv`** con el motor **Material Design 3 (Material You)**, aplican las skills de **Apple Design (`apple-design`)**, **Emil Kowalski Design Engineering (`emil-design-eng`)**, **Animation Performance (`animation-performance`)**, **`impeccable`** y **`ui-ux-pro-max`**, y ofrecen soporte dual para tus dos televisores Xiaomi (**`MiTV-MSSP2`** y **`MiTV-MSSP3`**).
 
 ---
 
@@ -36,6 +36,7 @@ Este documento detalla todas las novedades visuales, funcionales y técnicas int
 - **Popovers Conscientes del Origen y Visibilidad Completa sin Recortes (`showAnchoredGlassPopup`, `dropIn` y `popup_inputs.xml` — `v2.2.0` / `v2.3.1`):**
   - Los menús emergentes calculan su punto de pivote (`setPivotX` / `setPivotY`) sobre el elemento que los invocó y emergen desde `scale(0.95f)` en `180 ms`.
   - En **`v2.3.1`**, el menú contextual al mantener pulsado `OK` incorpora un contenedor `ScrollView`, filas compactas de `28dp` (`13.5sp`), separadores de `3dp` y ajuste automático de altura y coordenada `Y` dentro del área segura de `540dp`, garantizando que las 16 opciones se muestren completas en pantalla sin cortarse al final.
+  - En **`v2.3.2`**, se garantiza respuesta instantánea del mando a distancia y del control de volumen: `getCardBitmap()` y `getPosterBitmap()` procesan los archivos de caché y el *box-blur* de forma 100% asíncrona fuera del hilo UI (`RGB_565`), las pestañas incorporan *debounce* de `45 ms`, se eliminan las sombras dinámicas por fotograma (`setElevation` / `translationZ`) y se desactiva el filtro global de teclado por accesibilidad (`accessibility_enabled=0`) para que `InputDispatcher` procese el volumen y el D-Pad con latencia cero.
 - **Apertura del Centro TV con Curva `vaul` (`EASE_DRAWER_EMIL`):**
   - El panel `dialog_fmtv_drawer.xml` abre con `PathInterpolator(0.32f, 0.72f, 0f, 1f)` (`210 ms`, `scale 0.96f → 1.0f`).
 - **Transición Cruzada entre Pestañas de Cartelera (`140 ms`):**

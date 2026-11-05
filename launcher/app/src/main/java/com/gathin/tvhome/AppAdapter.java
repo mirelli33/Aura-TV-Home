@@ -365,9 +365,7 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         h.card.setScaleX(focused && animations ? focusScale() : 1f);
         h.card.setScaleY(focused && animations ? focusScale() : 1f);
         float d = ctx.getResources().getDisplayMetrics().density;
-        h.card.setElevation(2f * d);
         h.card.setTranslationY(focused && advancedEffects ? -4f * d : 0f);
-        h.card.setTranslationZ(focused && advancedEffects ? 8f * d : 0f);
         if (e.banner != null) {
             h.banner.setImageDrawable(e.banner);
             h.banner.setVisibility(View.VISIBLE);
@@ -672,8 +670,7 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                 } else {
                     view.animate().scaleX(s).scaleY(s)
                             .translationY(focused && advancedEffects ? -4f * density : 0f)
-                            .translationZ(focused && advancedEffects ? 8f * density : 0f)
-                            .setDuration(focused ? (reducedMotion ? 110 : 160) : (reducedMotion ? 90 : 130))
+                            .setDuration(focused ? (reducedMotion ? 110 : 145) : (reducedMotion ? 90 : 120))
                             .setInterpolator(EASE_OUT_EMIL)
                             .start();
                     if (reducedMotion) {

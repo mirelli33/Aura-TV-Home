@@ -36,6 +36,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.TimeZone;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
@@ -172,6 +173,7 @@ public final class FreeMyTvRepository {
     private final List<DataListener> listeners = new ArrayList<>();
     private final Map<String, Bitmap> cardBitmaps = new ConcurrentHashMap<>();
     private final Map<String, Bitmap> posterBitmaps = new ConcurrentHashMap<>();
+    private final Set<String> pendingCardDecodes = java.util.Collections.newSetFromMap(new ConcurrentHashMap<>());
 
     private volatile WeatherInfo weather = new WeatherInfo();
     private volatile long lastWeatherFetch = 0L;
@@ -330,47 +332,46 @@ public final class FreeMyTvRepository {
         Bitmap cached = cardBitmaps.get(memKey);
         if (cached != null && !cached.isRecycled()) return cached;
 
+        if (cardBitmaps.size() > 24) {
+            cardBitmaps.clear();
+        }
         if ("live".equals(pick.kind) || pick.imageUrl.startsWith("live://")) {
             Bitmap liveBmp = renderLiveBroadcastCard(pick, targetW, targetH);
             cardBitmaps.put(memKey, liveBmp);
             return liveBmp;
         }
 
-        File cacheDir = new File(context.getCacheDir(), CACHE_DIR_NAME);
-        File diskFile = new File(cacheDir, fileName);
-        if (diskFile.isFile() && diskFile.length() > 512) {
-            Bitmap decoded = decodeScaledCard(diskFile, targetW, targetH, pick);
-            if (decoded != null) {
-                cardBitmaps.put(memKey, decoded);
-                return decoded;
-            }
-        }
-
         Bitmap fallback = renderProceduralCard(pick, targetW, targetH);
         cardBitmaps.put(memKey, fallback);
 
-        if (!pick.imageUrl.isEmpty() && pick.imageUrl.startsWith("http")) {
-            executor.execute(() -> {
-                try {
-                    if (!diskFile.isFile() || diskFile.length() <= 512) {
-                        downloadFile(pick.imageUrl, diskFile);
-                    }
-                    if (diskFile.isFile() && diskFile.length() > 512) {
-                        Bitmap realBmp = decodeScaledCard(diskFile, targetW, targetH, pick);
-                        if (realBmp != null) {
-                            cardBitmaps.put(memKey, realBmp);
-                            notifyPicksUpdated();
+        File cacheDir = new File(context.getCacheDir(), CACHE_DIR_NAME);
+        File diskFile = new File(cacheDir, fileName);
+        if (!pick.imageUrl.isEmpty() && (pick.imageUrl.startsWith("http") || (diskFile.isFile() && diskFile.length() > 512))) {
+            if (pendingCardDecodes.add(memKey)) {
+                executor.execute(() -> {
+                    try {
+                        if ((!diskFile.isFile() || diskFile.length() <= 512) && pick.imageUrl.startsWith("http")) {
+                            downloadFile(pick.imageUrl, diskFile);
                         }
+                        if (diskFile.isFile() && diskFile.length() > 512) {
+                            Bitmap realBmp = decodeScaledCard(diskFile, targetW, targetH, pick);
+                            if (realBmp != null) {
+                                cardBitmaps.put(memKey, realBmp);
+                                notifyPicksUpdated();
+                            }
+                        }
+                    } catch (Throwable ignored) {
+                    } finally {
+                        pendingCardDecodes.remove(memKey);
                     }
-                } catch (Throwable ignored) {
-                }
-            });
+                });
+            }
         }
         return fallback;
     }
 
     /**
-     * Returns a standalone vertical 2:3 poster bitmap for the Pick Details Modal.
+     * Returns a standalone vertical 2:3 poster bitmap for the Pick Details Modal without blocking the UI thread.
      */
     public Bitmap getPosterBitmap(Pick pick, int targetW, int targetH) {
         if (pick == null) return null;
@@ -381,29 +382,46 @@ public final class FreeMyTvRepository {
         String memKey = "poster_" + fileName + "_" + targetW + "x" + targetH;
         Bitmap cached = posterBitmaps.get(memKey);
         if (cached != null && !cached.isRecycled()) return cached;
+        if (posterBitmaps.size() > 16) {
+            posterBitmaps.clear();
+        }
+
+        Bitmap fallback = renderProceduralCard(pick, targetW, targetH);
+        posterBitmaps.put(memKey, fallback);
 
         File diskFile = new File(new File(context.getCacheDir(), CACHE_DIR_NAME), fileName);
-        if (diskFile.isFile() && diskFile.length() > 512) {
-            try {
-                Bitmap raw = decodeSampledBitmap(diskFile, targetW, targetH);
-                if (raw != null) {
-                    Bitmap out = Bitmap.createBitmap(targetW, targetH, Bitmap.Config.RGB_565);
-                    Canvas c = new Canvas(out);
-                    Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG | Paint.DITHER_FLAG);
-                    float scale = Math.max((float) targetW / raw.getWidth(), (float) targetH / raw.getHeight());
-                    float sw = raw.getWidth() * scale;
-                    float sh = raw.getHeight() * scale;
-                    RectF dst = new RectF((targetW - sw) * 0.5f, (targetH - sh) * 0.35f,
-                            (targetW - sw) * 0.5f + sw, (targetH - sh) * 0.35f + sh);
-                    c.drawBitmap(raw, null, dst, p);
-                    raw.recycle();
-                    posterBitmaps.put(memKey, out);
-                    return out;
-                }
-            } catch (Throwable ignored) {
+        if (!pick.imageUrl.isEmpty() && (pick.imageUrl.startsWith("http") || (diskFile.isFile() && diskFile.length() > 512))) {
+            if (pendingCardDecodes.add(memKey)) {
+                executor.execute(() -> {
+                    try {
+                        if ((!diskFile.isFile() || diskFile.length() <= 512) && pick.imageUrl.startsWith("http")) {
+                            downloadFile(pick.imageUrl, diskFile);
+                        }
+                        if (diskFile.isFile() && diskFile.length() > 512) {
+                            Bitmap raw = decodeSampledBitmap(diskFile, targetW, targetH);
+                            if (raw != null) {
+                                Bitmap out = Bitmap.createBitmap(targetW, targetH, Bitmap.Config.RGB_565);
+                                Canvas c = new Canvas(out);
+                                Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG | Paint.DITHER_FLAG);
+                                float scale = Math.max((float) targetW / raw.getWidth(), (float) targetH / raw.getHeight());
+                                float sw = raw.getWidth() * scale;
+                                float sh = raw.getHeight() * scale;
+                                RectF dst = new RectF((targetW - sw) * 0.5f, (targetH - sh) * 0.35f,
+                                        (targetW - sw) * 0.5f + sw, (targetH - sh) * 0.35f + sh);
+                                c.drawBitmap(raw, null, dst, p);
+                                raw.recycle();
+                                posterBitmaps.put(memKey, out);
+                                notifyPicksUpdated();
+                            }
+                        }
+                    } catch (Throwable ignored) {
+                    } finally {
+                        pendingCardDecodes.remove(memKey);
+                    }
+                });
             }
         }
-        return renderProceduralCard(pick, targetW, targetH);
+        return fallback;
     }
 
     private Bitmap decodeSampledBitmap(File file, int reqW, int reqH) {
@@ -412,12 +430,15 @@ public final class FreeMyTvRepository {
         BitmapFactory.decodeFile(file.getAbsolutePath(), opts);
         if (opts.outWidth <= 0 || opts.outHeight <= 0) return null;
         int sample = 1;
-        while (opts.outWidth / (sample * 2) >= reqW && opts.outHeight / (sample * 2) >= reqH) {
+        // Official posters occupy ~86% of targetH in height; sample aggressively down to poster height
+        int targetPosterH = Math.max(80, Math.round(reqH * 0.9f));
+        int targetPosterW = Math.max(60, Math.round(targetPosterH * 0.7f));
+        while (opts.outWidth / (sample * 2) >= targetPosterW && opts.outHeight / (sample * 2) >= targetPosterH) {
             sample *= 2;
         }
         opts.inJustDecodeBounds = false;
         opts.inSampleSize = sample;
-        opts.inPreferredConfig = Bitmap.Config.ARGB_8888;
+        opts.inPreferredConfig = Bitmap.Config.RGB_565;
         return BitmapFactory.decodeFile(file.getAbsolutePath(), opts);
     }
 

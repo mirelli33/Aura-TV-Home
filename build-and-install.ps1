@@ -59,30 +59,37 @@ foreach ($ip in $targetIps) {
 
     $prevErr = $ErrorActionPreference
     $ErrorActionPreference = "Continue"
-    & $adb -s $ip shell "pm uninstall com.spauldhaliwal.dispatch >/dev/null 2>&1 || true"
     & $adb -s $ip push $apk /data/local/tmp/tvhome.apk
     & $adb -s $ip shell "pm install -r /data/local/tmp/tvhome.apk; rm -f /data/local/tmp/tvhome.apk"
-    & $adb -s $ip shell "pm grant com.gathin.tvhome android.permission.ACCESS_FINE_LOCATION 2>/dev/null || true"
-    & $adb -s $ip shell "pm grant com.gathin.tvhome android.permission.READ_EXTERNAL_STORAGE 2>/dev/null || true"
-    & $adb -s $ip shell "am force-stop com.techgenius.tvoslauncher 2>/dev/null || true"
-    & $adb -s $ip shell "pm disable-user --user 0 com.techgenius.tvoslauncher 2>/dev/null || true"
-    & $adb -s $ip shell "pm uninstall com.techgenius.tvoslauncher >/dev/null 2>&1 || true"
-    & $adb -s $ip shell "pm enable --user 0 com.gathin.tvhome 2>/dev/null || true"
-    & $adb -s $ip shell "pm disable-user --user 0 com.google.android.tvlauncher"
-    & $adb -s $ip shell "cmd package set-home-activity --user 0 com.gathin.tvhome/.MainActivity"
-    & $adb -s $ip shell "settings put global patchwall_enable true"
-    & $adb -s $ip shell "settings put secure enabled_accessibility_services com.gathin.tvhome/com.gathin.tvhome.HomeKeyService"
-    & $adb -s $ip shell "settings put secure accessibility_enabled 1"
-    & $adb -s $ip shell "settings put secure screensaver_components com.gathin.tvhome/.ClockDream"
-    & $adb -s $ip shell "settings put secure screensaver_enabled 1"
-    & $adb -s $ip shell "settings put global private_dns_mode hostname"
-    & $adb -s $ip shell "settings put global private_dns_specifier dns.adguard-dns.com"
-    & $adb -s $ip shell "cmd package compile -m speed -f com.gathin.tvhome"
-    & $adb -s $ip shell "am start -W -a android.intent.action.MAIN -c android.intent.category.HOME -n com.gathin.tvhome/.MainActivity"
-
+    & $adb connect $ip | Out-Null
+    $setupCmd = @(
+        "pm uninstall com.spauldhaliwal.dispatch >/dev/null 2>&1 || true",
+        "pm grant com.gathin.tvhome android.permission.ACCESS_FINE_LOCATION 2>/dev/null || true",
+        "pm grant com.gathin.tvhome android.permission.READ_EXTERNAL_STORAGE 2>/dev/null || true",
+        "am force-stop com.techgenius.tvoslauncher 2>/dev/null || true",
+        "pm disable-user --user 0 com.techgenius.tvoslauncher 2>/dev/null || true",
+        "pm uninstall com.techgenius.tvoslauncher >/dev/null 2>&1 || true",
+        "pm enable --user 0 com.gathin.tvhome 2>/dev/null || true",
+        "pm disable-user --user 0 com.google.android.tvlauncher 2>/dev/null || true",
+        "cmd package set-home-activity --user 0 com.gathin.tvhome/.MainActivity",
+        "settings put global patchwall_enable true",
+        "settings put secure screensaver_components com.gathin.tvhome/.ClockDream",
+        "settings put secure screensaver_enabled 1",
+        "settings put global private_dns_mode hostname",
+        "settings put global private_dns_specifier dns.adguard-dns.com"
+    ) -join "; "
+    & $adb -s $ip shell $setupCmd
     if ($InputKeyService) {
         & $adb -s $ip shell "settings put secure enabled_accessibility_services com.gathin.tvhome/.InputKeyService:com.gathin.tvhome/com.gathin.tvhome.HomeKeyService; settings put secure accessibility_enabled 1"
+    } elseif ($HomeKeyService) {
+        & $adb -s $ip shell "settings put secure enabled_accessibility_services com.gathin.tvhome/com.gathin.tvhome.HomeKeyService; settings put secure accessibility_enabled 1"
+    } else {
+        # En televisores Xiaomi (MiTV-MSSP2 / MiTV-MSSP3), el filtro global de teclas de Accesibilidad
+        # añade latencia de IPC a cada pulsación del mando (cursor y volumen). MainActivity ya captura
+        # directamente el botón Mi (keyCode 192) y Settings sin necesidad de AccessibilityService.
+        & $adb -s $ip shell "settings put secure enabled_accessibility_services ''; settings put secure accessibility_enabled 0"
     }
+    & $adb -s $ip shell "cmd package compile -m speed -f com.gathin.tvhome; am start -W -a android.intent.action.MAIN -c android.intent.category.HOME -n com.gathin.tvhome/.MainActivity"
     $ErrorActionPreference = $prevErr
     Write-Host "¡Launcher actualizado y activo como pantalla de inicio en $model ($ip)!" -ForegroundColor Green
 }

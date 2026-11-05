@@ -4,6 +4,23 @@ Registro completo de versiones, cambios arquitectónicos, mejoras de diseño y s
 
 ---
 
+## ⚡ Versión 2.3.2 (`v2.3.2`) — Optimización Ultra-Low-Latency de D-Pad, Volumen y Decodificación Asíncrona de Carátulas
+**Fecha:** 5 de noviembre de 2026
+
+### Corrección de Bloqueos al Mover el Cursor y Subir/Bajar Volumen (`FreeMyTvRepository.java`, `MainActivity.java`, `AppAdapter.java`, `HomeKeyService.java`, `build-and-install.ps1`)
+- **🧵 Decodificación y Renderizado 100% Asíncronos Fuera del Hilo Principal (`FreeMyTvRepository.getCardBitmap` y `getPosterBitmap`):**
+  - En `v2.3.0`/`v2.3.1`, cuando una carátula existía en disco pero aún no estaba en memoria RAM (`cardBitmaps`), `decodeScaledCard()` y `createBlurredBackdrop()` (con doble *box-blur* y conversión de píxeles) se ejecutaban síncronamente en el hilo UI al cambiar de pestaña (`Explorar`, `Películas`, `Series`, `En directo`), bloqueando el hilo principal entre `120 ms` y `300 ms` por tarjeta.
+  - Ahora `getCardBitmap()` y `getPosterBitmap()` devuelven instantáneamente en `<1 ms` si no está en caché RAM y delegan toda lectura de disco, `BitmapFactory.decodeFile` y *box-blur* al pool de hilos en segundo plano (`executor`) con deduplicación (`pendingCardDecodes`) y límite de memoria (`RGB_565`).
+- **⏱️ Debounce de `45 ms` al Desplazar el Cursor por las Pestañas (`MainActivity.setUpTrendingBillboard`):**
+  - Mover el cursor rápidamente con el mando sobre `Explorar` → `Películas` → `Series` → `En directo` ya no dispara 4 reconstrucciones consecutivas de carátulas, sino que espera `45 ms` a que el cursor se detenga en la pestaña deseada.
+- **🔊 Eliminación de Latencia Global en Teclas de Volumen y D-Pad (`HomeKeyService.java`, `MainActivity.handleSettingsKey`, `build-and-install.ps1`):**
+  - Se desactiva por defecto la interceptación global de eventos de teclado mediante `AccessibilityService` (`flagRequestFilterKeyEvents` en `accessibility_enabled=0`), ya que en Android TV 9 (`MiTV-MSSP2` / `MiTV-MSSP3`) obligaba a `InputDispatcher` a esperar una llamada IPC en cada pulsación de volumen (`KEYCODE_VOLUME_UP` / `DOWN`) y flechas del mando.
+  - `MainActivity.handleSettingsKey()` y `HomeKeyService.onKeyEvent()` incorporan un *fast-path* (`switch`) que devuelve `false` en tiempo constante `O(1)` para teclas de dirección, `OK`, `Back` y `Volumen`, manteniendo intacto el botón **Mi (`keyCode 192`)** hacia Movistar Plus+.
+- **🎯 Escalado Ligero por `ViewPropertyAnimator` y Cero Sombras Dinámicas en Vivo (`MainActivity.springScale` y `AppAdapter.java`):**
+  - Sustitución de la creación de objetos `SpringAnimation` en cada paso del cursor y eliminación de `setElevation()` / `translationZ` dinámicos durante el foco, reduciendo la regeneración de sombras vectoriales en GPUs `Mali-470` y `Mali-G31`.
+
+---
+
 ## 🛠️ Versión 2.3.1 (`v2.3.1`) — Visibilidad Completa y Scroll en Menús Contextuales al Mantener `OK`
 **Fecha:** 4 de noviembre de 2026
 

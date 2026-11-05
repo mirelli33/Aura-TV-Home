@@ -803,21 +803,37 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
     }
 
     private boolean handleSettingsKey(KeyEvent event) {
-        if (event.getKeyCode() == 192) {
+        int code = event.getKeyCode();
+        switch (code) {
+            case KeyEvent.KEYCODE_DPAD_UP:
+            case KeyEvent.KEYCODE_DPAD_DOWN:
+            case KeyEvent.KEYCODE_DPAD_LEFT:
+            case KeyEvent.KEYCODE_DPAD_RIGHT:
+            case KeyEvent.KEYCODE_DPAD_CENTER:
+            case KeyEvent.KEYCODE_ENTER:
+            case KeyEvent.KEYCODE_BACK:
+            case KeyEvent.KEYCODE_VOLUME_UP:
+            case KeyEvent.KEYCODE_VOLUME_DOWN:
+            case KeyEvent.KEYCODE_VOLUME_MUTE:
+                return false;
+            default:
+                break;
+        }
+        if (code == 192) {
             if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()) {
                 RemoteKeys.launch(this, MaterialThemeHelper.getMiButtonPackage(this));
             }
             return true;
         }
-        String app = appKeys.get(event.getKeyCode());
+        String app = appKeys.get(code);
         if (app != null) {
             if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()) {
                 RemoteKeys.launch(this, app);
             }
             return true;
         }
-        for (int code : settingsKeycodes) {
-            if (event.getKeyCode() != code) continue;
+        for (int c : settingsKeycodes) {
+            if (code != c) continue;
             if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()) {
                 open(settingsKeyPanel ? new Intent(this, QuickSettingsActivity.class)
                         : systemIntent(Settings.ACTION_SETTINGS));
@@ -2401,15 +2417,26 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
         selectTrendingTab(FreeMyTvRepository.TAB_EXPLORE, false);
 
         TextView[] tabs = {tabExplore, tabMovies, tabShows, tabLive};
+        final Runnable debouncedTabBind = () -> {
+            bindTrendingPicks();
+            animateCardsStagger();
+        };
         for (int i = 0; i < tabs.length; i++) {
             final int tabIdx = i;
             TextView tab = tabs[i];
             if (tab == null) continue;
-            tab.setOnClickListener(v -> selectTrendingTab(tabIdx, true));
+            tab.setOnClickListener(v -> {
+                handler.removeCallbacks(debouncedTabBind);
+                selectTrendingTab(tabIdx, true);
+            });
             tab.setOnFocusChangeListener((v, hasFocus) -> {
                 if (hasFocus) {
                     hideGlass();
-                    selectTrendingTab(tabIdx, true);
+                    if (activeTrendingTab != tabIdx) {
+                        selectTrendingTab(tabIdx, false);
+                        handler.removeCallbacks(debouncedTabBind);
+                        handler.postDelayed(debouncedTabBind, 45L);
+                    }
                 }
                 springScale(v, hasFocus ? 1.05f : 1f);
             });
@@ -2538,7 +2565,6 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
                         ambient.setAlpha(1f);
                     }
                 }
-                v.setElevation(hasFocus ? 12f * density : 0f);
                 springScale(v, hasFocus ? 1.038f : 1f);
             });
             card.setOnKeyListener((v, keyCode, event) -> {
@@ -2582,22 +2608,24 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
     }
 
     /**
-     * Apple Design & Emil Kowalski interruptible critically-damped spring scale:
-     * blends velocity smoothly when the user moves D-pad rapidly across cards or buttons.
+     * Ultra-lightweight ViewPropertyAnimator scale for low-end TV CPUs/GPUs:
+     * cancels any previous animation on the view immediately and reuses a single RenderNode animator
+     * without allocating new Choreographer SpringAnimation objects on every D-pad step.
      */
     private void springScale(View v, float targetScale) {
         if (v == null) return;
+        v.animate().cancel();
         if (!animations || reducedMotion) {
             v.setScaleX(targetScale);
             v.setScaleY(targetScale);
             return;
         }
-        SpringAnimation sx = new SpringAnimation(v, DynamicAnimation.SCALE_X, targetScale);
-        SpringAnimation sy = new SpringAnimation(v, DynamicAnimation.SCALE_Y, targetScale);
-        sx.getSpring().setStiffness(SpringForce.STIFFNESS_MEDIUM).setDampingRatio(SpringForce.DAMPING_RATIO_NO_BOUNCY);
-        sy.getSpring().setStiffness(SpringForce.STIFFNESS_MEDIUM).setDampingRatio(SpringForce.DAMPING_RATIO_NO_BOUNCY);
-        sx.start();
-        sy.start();
+        v.animate()
+                .scaleX(targetScale)
+                .scaleY(targetScale)
+                .setDuration(135)
+                .setInterpolator(EASE_OUT_EMIL)
+                .start();
     }
 
     private void animateCardsStagger() {
