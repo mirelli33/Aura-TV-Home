@@ -4,6 +4,23 @@ Registro completo de versiones, cambios arquitectónicos, mejoras de diseño y s
 
 ---
 
+## 🎨 Versión 2.3.3 (`v2.3.3`) — Encuadre Geométrico 100% Redondeado de Miniaturas y Visibilidad Total de la Ventana del Clima
+**Fecha:** 5 de noviembre de 2026
+
+### Corrección de Encuadre de Miniaturas y Ventana/Píldora del Tiempo (`activity_main.xml`, `dialog_fmtv_drawer.xml`, `MainActivity.java`, `FreeMyTvRepository.java`)
+- **🖼️ Recorte por Contorno Redondeado Exacto (`applyRoundedClip` + `scaleType="centerCrop"`):**
+  - Se ha añadido un `ViewOutlineProvider` con `setClipToOutline(true)` y radio interno exacto de `14dp` (concordante con el borde exterior de `16dp` de `@drawable/fmtv_card_frame` menos los `2dp` de padding) a `pickImg0`, `pickImg1`, `pickImg2` y `pickDetailPoster`, eliminando por completo las 4 esquinas rectangulares del bitmap que sobresalían sobre el marco redondeado.
+  - Se ha sustituido `android:scaleType="fitXY"` por `android:scaleType="centerCrop"` en `activity_main.xml` y ahora `bindTrendingPicks()` utiliza las dimensiones reales medidas de cada vista (`getWidth()` / `getHeight()`, con fallback exacto `404×132dp` y `190×132dp`), erradicando cualquier estiramiento horizontal o deformación de proporción en pósters y textos.
+  - En `FreeMyTvRepository.decodeScaledCard()` y `drawEditorialLeftColumn()`, los pósters verticales utilizan una caja geométrica fija `2:3` (`0.675f`) y las tarjetas compactas (`pickCard1` y `pickCard2`) ajustan el ancho máximo de las píldoras de plataforma (`● SKYSHOWTIME`, `● MOVISTAR PLUS+`) y valoración (`★ 8.7 · 2024`) con margen de seguridad e indicador central de tipo/género (`SERIE` / `PELÍCULA`), evitando cualquier solapamiento con el póster.
+- **🌤️ Corrección Integral de la Ventana del Clima y Centro de Control (`dialog_fmtv_drawer.xml`):**
+  - **Eliminación del corte inferior en la tarjeta derecha (`ESTADO DEL TELEVISOR XIAOMI`):** La columna derecha tenía `android:layout_height="match_parent"` dentro de un `LinearLayout` horizontal `wrap_content`, lo que limitaba su altura a la de la tarjeta izquierda y cortaba por la mitad las líneas de **AdGuard DNS** y **Botón Mi del mando**. Ahora ambas tarjetas usan `android:layout_height="wrap_content"` con `android:minHeight="186dp"` simétrico.
+  - **Previsión por horas completa sin recorte (`drawerWeatherHourly`):** Pasa de `singleLine="true"` a `maxLines="2"`, mostrando las 6 próximas horas completas de Adra sin truncarse al final.
+  - **Cabecera compacta de una sola línea y `ScrollView` de seguridad:** El reloj hablado en español (`drawerSpokenClock`) y los 4 botones de acción rápida se mantienen en una sola línea limpia, envueltos en un `ScrollView` sin rebote.
+- **🧭 Navegación de Pestañas sin Desplazamiento ni Recorte de la Píldora del Tiempo (`activity_main.xml`):**
+  - La fila de cabecera de tendencias (`trendingHeaderTitle`, pestañas `Explorar` / `Películas` / `Series` / `En directo`, `↻ Cambiar` y `btnDrawerHub`) incorpora ahora `clipChildren="false"`, `clipToPadding="false"` y un ancho fijo de `196dp` para `trendingHeaderTitle`. Así, al desplazarse con el mando entre pestañas (cuyos títulos cambian de longitud entre *"Para esta noche"* y *"Deportes y TV en directo"*), la píldora del tiempo (`🌙 Adra 17°C · Centro TV`) permanece 100% fija en su sitio y nunca se recorta al escalar (`1.05f`).
+
+---
+
 ## ⚡ Versión 2.3.2 (`v2.3.2`) — Optimización Ultra-Low-Latency de D-Pad, Volumen y Decodificación Asíncrona de Carátulas
 **Fecha:** 5 de noviembre de 2026
 

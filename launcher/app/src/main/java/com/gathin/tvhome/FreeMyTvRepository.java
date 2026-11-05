@@ -490,12 +490,11 @@ public final class FreeMyTvRepository {
             c.drawRect(0, 0, targetW, targetH, glow);
 
             // Layer 2: Complete, uncropped 2:3 vertical official poster on the right
+            boolean isWideHero = targetW > targetH * 2.1f;
             float posterH = targetH * 0.86f;
-            float posterRatio = (float) raw.getWidth() / Math.max(1f, (float) raw.getHeight());
-            // Clamp ratio between 0.62 and 0.75 for standard vertical posters
-            float clampedRatio = Math.max(0.62f, Math.min(0.76f, posterRatio));
-            float posterW = posterH * clampedRatio;
-            float rightMargin = Math.max(8f, targetH * 0.075f);
+            // Fixed 2:3 aspect box (0.675f) so all posters across the row have identical geometric framing
+            float posterW = posterH * 0.675f;
+            float rightMargin = isWideHero ? Math.max(10f, targetH * 0.08f) : Math.max(7f, targetH * 0.06f);
             float posterLeft = targetW - rightMargin - posterW;
             float posterTop = (targetH - posterH) * 0.5f;
             RectF posterRect = new RectF(posterLeft, posterTop, posterLeft + posterW, posterTop + posterH);
@@ -590,28 +589,30 @@ public final class FreeMyTvRepository {
     }
 
     private void drawEditorialLeftColumn(Canvas c, int w, int h, float posterLeft, Pick pick) {
-        float leftMargin = h * 0.085f;
-        float maxTextW = Math.max(40f, posterLeft - leftMargin - h * 0.06f);
+        boolean isWideHero = w > h * 2.1f;
+        float leftMargin = isWideHero ? h * 0.085f : h * 0.068f;
+        float maxTextW = Math.max(40f, posterLeft - leftMargin - h * 0.055f);
 
         // 1. Top-left Service Pill Badge
         if (pick.serviceName != null && !pick.serviceName.isEmpty()) {
             Paint badgeBg = new Paint(Paint.ANTI_ALIAS_FLAG);
-            badgeBg.setColor(0xD9121017);
+            badgeBg.setColor(0xE6121017);
             Paint badgeBorder = new Paint(Paint.ANTI_ALIAS_FLAG);
             badgeBorder.setStyle(Paint.Style.STROKE);
-            badgeBorder.setStrokeWidth(1f);
-            badgeBorder.setColor((0x66 << 24) | (pick.accentColor & 0x00FFFFFF));
+            badgeBorder.setStrokeWidth(1.1f);
+            badgeBorder.setColor((0x78 << 24) | (pick.accentColor & 0x00FFFFFF));
 
             Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
             textPaint.setColor(0xFFF5F5F7);
-            textPaint.setTextSize(Math.max(10f, h * 0.062f));
+            textPaint.setTextSize(Math.max(9.5f, h * (isWideHero ? 0.062f : 0.056f)));
             textPaint.setFakeBoldText(true);
-            String label = pick.serviceName.toUpperCase(Locale.ROOT);
+            float padX = h * (isWideHero ? 0.052f : 0.044f);
+            float padY = h * 0.028f;
+            float maxBadgeTextW = Math.max(32f, posterLeft - leftMargin - h * 0.05f - padX * 2.15f);
+            String label = ellipsizeText(pick.serviceName.toUpperCase(Locale.ROOT), textPaint, maxBadgeTextW);
             float tw = textPaint.measureText(label);
-            float padX = h * 0.055f;
-            float padY = h * 0.03f;
             float top = h * 0.08f;
-            float right = Math.min(posterLeft - 6f, leftMargin + tw + padX * 2.3f);
+            float right = leftMargin + tw + padX * 2.15f;
             float bottom = top + textPaint.getTextSize() + padY * 2f;
             RectF r = new RectF(leftMargin, top, right, bottom);
             c.drawRoundRect(r, bottom - top, bottom - top, badgeBg);
@@ -619,12 +620,12 @@ public final class FreeMyTvRepository {
 
             Paint dot = new Paint(Paint.ANTI_ALIAS_FLAG);
             dot.setColor(0xFF000000 | (pick.accentColor & 0x00FFFFFF));
-            c.drawCircle(leftMargin + padX * 0.75f, r.centerY(), h * 0.018f, dot);
-            c.drawText(label, leftMargin + padX * 1.4f, r.centerY() + textPaint.getTextSize() * 0.35f, textPaint);
+            c.drawCircle(leftMargin + padX * 0.72f, r.centerY(), h * 0.017f, dot);
+            c.drawText(label, leftMargin + padX * 1.32f, r.centerY() + textPaint.getTextSize() * 0.35f, textPaint);
         }
 
-        // 2. Wide Card (Hero Card 0) gets rich editorial typography inside the left half of the banner
-        boolean isWideHero = w > h * 2.1f;
+        // 2. Wide Card (Hero Card 0) gets rich editorial typography inside the left half of the banner;
+        //    Compact Cards (Cards 1 & 2) get a clean genre/type tag in the middle left.
         if (isWideHero && maxTextW > h * 0.8f) {
             // Kind + Genre kicker
             Paint kickerPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -651,27 +652,42 @@ public final class FreeMyTvRepository {
                 synPaint.setTextSize(Math.max(10f, h * 0.064f));
                 c.drawText(ellipsizeText(pick.synopsis, synPaint, maxTextW), leftMargin, h * 0.73f, synPaint);
             }
+        } else if (!isWideHero && maxTextW > 36f) {
+            Paint kindPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            kindPaint.setColor(0xFFE6E1E5);
+            kindPaint.setTextSize(Math.max(9.5f, h * 0.056f));
+            kindPaint.setFakeBoldText(true);
+            String kindTag = "movie".equals(pick.kind) ? "PELÍCULA" : "SERIE";
+            c.drawText(ellipsizeText(kindTag, kindPaint, maxTextW), leftMargin, h * 0.50f, kindPaint);
+
+            if (pick.genre != null && !pick.genre.isEmpty()) {
+                Paint genrePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+                genrePaint.setColor(0xFF000000 | (pick.accentColor & 0x00FFFFFF));
+                genrePaint.setTextSize(Math.max(9f, h * 0.054f));
+                c.drawText(ellipsizeText(pick.genre, genrePaint, maxTextW), leftMargin, h * 0.63f, genrePaint);
+            }
         }
 
         // 3. Bottom-left Rating + Year Pill ("★ 8.8 · 2025")
         String metaChip = (pick.rating != null ? pick.rating : "★ 8.5")
                 + (pick.year != null && !pick.year.isEmpty() ? " · " + pick.year : "");
         Paint chipBg = new Paint(Paint.ANTI_ALIAS_FLAG);
-        chipBg.setColor(0xCC1A1822);
+        chipBg.setColor(0xD91A1822);
         Paint chipText = new Paint(Paint.ANTI_ALIAS_FLAG);
         chipText.setColor(0xFFFFD88D);
-        chipText.setTextSize(Math.max(9.5f, h * 0.058f));
+        chipText.setTextSize(Math.max(9.5f, h * (isWideHero ? 0.058f : 0.055f)));
         chipText.setFakeBoldText(true);
-        float ctw = chipText.measureText(metaChip);
-        float cPadX = h * 0.048f;
+        float cPadX = h * 0.045f;
         float cPadY = h * 0.024f;
+        float maxChipTextW = Math.max(32f, posterLeft - leftMargin - h * 0.05f - cPadX * 2f);
+        String fittedChip = ellipsizeText(metaChip, chipText, maxChipTextW);
+        float ctw = chipText.measureText(fittedChip);
         float cBottom = h * 0.92f;
         float cTop = cBottom - chipText.getTextSize() - cPadY * 2f;
-        float cRight = Math.min(posterLeft - 6f, leftMargin + ctw + cPadX * 2f);
+        float cRight = leftMargin + ctw + cPadX * 2f;
         RectF chipRect = new RectF(leftMargin, cTop, cRight, cBottom);
         c.drawRoundRect(chipRect, cBottom - cTop, cBottom - cTop, chipBg);
-        c.drawText(ellipsizeText(metaChip, chipText, chipRect.width() - cPadX),
-                leftMargin + cPadX, chipRect.centerY() + chipText.getTextSize() * 0.35f, chipText);
+        c.drawText(fittedChip, leftMargin + cPadX, chipRect.centerY() + chipText.getTextSize() * 0.35f, chipText);
     }
 
     /**

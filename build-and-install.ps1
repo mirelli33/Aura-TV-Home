@@ -59,8 +59,9 @@ foreach ($ip in $targetIps) {
 
     $prevErr = $ErrorActionPreference
     $ErrorActionPreference = "Continue"
-    & $adb -s $ip push $apk /data/local/tmp/tvhome.apk
-    & $adb -s $ip shell "pm install -r /data/local/tmp/tvhome.apk; rm -f /data/local/tmp/tvhome.apk"
+    & $adb -s $ip install -r $apk
+    & $adb disconnect $ip | Out-Null
+    Start-Sleep -Milliseconds 600
     & $adb connect $ip | Out-Null
     $setupCmd = @(
         "pm uninstall com.spauldhaliwal.dispatch >/dev/null 2>&1 || true",

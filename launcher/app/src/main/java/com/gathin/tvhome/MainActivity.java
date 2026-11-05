@@ -2412,6 +2412,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
         pickMetas[1] = findViewById(R.id.pickMeta1);
         pickMetas[2] = findViewById(R.id.pickMeta2);
 
+        for (int i = 0; i < 3; i++) {
+            applyRoundedClip(pickImgs[i], 14f);
+        }
+
         if (trendingSection == null || tabExplore == null || pickCards[0] == null) return;
 
         selectTrendingTab(FreeMyTvRepository.TAB_EXPLORE, false);
@@ -2703,6 +2707,18 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
         if (grid != null) grid.requestLayout();
     }
 
+    private void applyRoundedClip(View v, float radiusDp) {
+        if (v == null) return;
+        final float radiusPx = radiusDp * density;
+        v.setOutlineProvider(new android.view.ViewOutlineProvider() {
+            @Override
+            public void getOutline(View view, android.graphics.Outline outline) {
+                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), radiusPx);
+            }
+        });
+        v.setClipToOutline(true);
+    }
+
     private void bindTrendingPicks() {
         if (trendingSection == null || trendingSection.getVisibility() != View.VISIBLE) return;
         if (trendingHeaderTitle != null && activeTrendingTab == FreeMyTvRepository.TAB_EXPLORE) {
@@ -2721,8 +2737,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
             if (pickTitles[i] != null) pickTitles[i].setText(pick.title);
             if (pickMetas[i] != null) pickMetas[i].setText(pick.subtitle);
             if (pickImgs[i] != null) {
-                int targetW = (int) ((i == 0 ? 396 : 188) * density);
-                int targetH = (int) (136 * density);
+                int measuredW = pickImgs[i].getWidth();
+                int measuredH = pickImgs[i].getHeight();
+                int targetW = measuredW > 0 ? measuredW : (int) ((i == 0 ? 404 : 190) * density);
+                int targetH = measuredH > 0 ? measuredH : (int) (132 * density);
                 Bitmap bmp = repo.getCardBitmap(pick, targetW, targetH);
                 if (bmp != null) pickImgs[i].setImageBitmap(bmp);
             }
@@ -2819,8 +2837,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
             TextView btnClose = view.findViewById(R.id.pickBtnClose);
 
             if (posterIv != null) {
-                int pw = (int) (176 * density);
-                int ph = (int) (260 * density);
+                applyRoundedClip(posterIv, 14f);
+                int pw = (int) (172 * density);
+                int ph = (int) (256 * density);
                 Bitmap posterBmp = FreeMyTvRepository.get(this).getPosterBitmap(pick, pw, ph);
                 if (posterBmp != null) posterIv.setImageBitmap(posterBmp);
             }

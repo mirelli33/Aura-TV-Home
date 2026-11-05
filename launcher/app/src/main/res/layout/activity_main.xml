@@ -354,28 +354,35 @@
                 android:orientation="horizontal"
                 android:gravity="center_vertical"
                 android:paddingStart="6dp"
-                android:paddingEnd="6dp">
+                android:paddingEnd="10dp"
+                android:paddingTop="3dp"
+                android:paddingBottom="3dp"
+                android:clipChildren="false"
+                android:clipToPadding="false">
 
                 <TextView
                     android:id="@+id/trendingHeaderTitle"
-                    android:layout_width="wrap_content"
+                    android:layout_width="196dp"
                     android:layout_height="wrap_content"
                     android:text="Para ti"
+                    android:singleLine="true"
+                    android:ellipsize="end"
                     android:textColor="#FFFFFFFF"
-                    android:textSize="22sp"
+                    android:textSize="20sp"
                     android:fontFamily="@font/outfit_medium"
                     android:letterSpacing="-0.01"
-                    android:layout_marginEnd="20dp" />
+                    android:layout_marginEnd="12dp" />
 
                 <TextView
                     android:id="@+id/tabExplore"
                     android:layout_width="wrap_content"
                     android:layout_height="34dp"
-                    android:paddingStart="16dp"
-                    android:paddingEnd="16dp"
+                    android:paddingStart="15dp"
+                    android:paddingEnd="15dp"
                     android:gravity="center"
+                    android:singleLine="true"
                     android:text="Explorar"
-                    android:textSize="14sp"
+                    android:textSize="13.5sp"
                     android:fontFamily="@font/outfit_medium"
                     android:textColor="@drawable/fmtv_tab_text"
                     android:background="@drawable/fmtv_tab_bg"
@@ -387,11 +394,12 @@
                     android:layout_width="wrap_content"
                     android:layout_height="34dp"
                     android:layout_marginStart="6dp"
-                    android:paddingStart="16dp"
-                    android:paddingEnd="16dp"
+                    android:paddingStart="15dp"
+                    android:paddingEnd="15dp"
                     android:gravity="center"
+                    android:singleLine="true"
                     android:text="Películas"
-                    android:textSize="14sp"
+                    android:textSize="13.5sp"
                     android:fontFamily="@font/outfit_medium"
                     android:textColor="@drawable/fmtv_tab_text"
                     android:background="@drawable/fmtv_tab_bg"
@@ -403,11 +411,12 @@
                     android:layout_width="wrap_content"
                     android:layout_height="34dp"
                     android:layout_marginStart="6dp"
-                    android:paddingStart="16dp"
-                    android:paddingEnd="16dp"
+                    android:paddingStart="15dp"
+                    android:paddingEnd="15dp"
                     android:gravity="center"
+                    android:singleLine="true"
                     android:text="Series"
-                    android:textSize="14sp"
+                    android:textSize="13.5sp"
                     android:fontFamily="@font/outfit_medium"
                     android:textColor="@drawable/fmtv_tab_text"
                     android:background="@drawable/fmtv_tab_bg"
@@ -419,11 +428,12 @@
                     android:layout_width="wrap_content"
                     android:layout_height="34dp"
                     android:layout_marginStart="6dp"
-                    android:paddingStart="16dp"
-                    android:paddingEnd="16dp"
+                    android:paddingStart="15dp"
+                    android:paddingEnd="15dp"
                     android:gravity="center"
+                    android:singleLine="true"
                     android:text="En directo"
-                    android:textSize="14sp"
+                    android:textSize="13.5sp"
                     android:fontFamily="@font/outfit_medium"
                     android:textColor="@drawable/fmtv_tab_text"
                     android:background="@drawable/fmtv_tab_bg"
@@ -442,6 +452,7 @@
                     android:layout_marginStart="6dp"
                     android:paddingStart="14dp"
                     android:paddingEnd="14dp"
+                    android:singleLine="true"
                     android:textSize="13sp"
                     android:text="↻ Cambiar"
                     android:focusable="true"
@@ -452,6 +463,9 @@
                     style="@style/TopButton"
                     android:layout_height="34dp"
                     android:layout_marginStart="8dp"
+                    android:paddingStart="15dp"
+                    android:paddingEnd="15dp"
+                    android:singleLine="true"
                     android:textSize="13sp"
                     android:text="🌤️ Clima y Centro TV"
                     android:focusable="true"
@@ -490,7 +504,7 @@
                             android:id="@+id/pickImg0"
                             android:layout_width="match_parent"
                             android:layout_height="match_parent"
-                            android:scaleType="fitXY" />
+                            android:scaleType="centerCrop" />
                     </FrameLayout>
 
                     <TextView
@@ -540,7 +554,7 @@
                             android:id="@+id/pickImg1"
                             android:layout_width="match_parent"
                             android:layout_height="match_parent"
-                            android:scaleType="fitXY" />
+                            android:scaleType="centerCrop" />
                     </FrameLayout>
 
                     <TextView
@@ -590,7 +604,7 @@
                             android:id="@+id/pickImg2"
                             android:layout_width="match_parent"
                             android:layout_height="match_parent"
-                            android:scaleType="fitXY" />
+                            android:scaleType="centerCrop" />
                     </FrameLayout>
 
                     <TextView
