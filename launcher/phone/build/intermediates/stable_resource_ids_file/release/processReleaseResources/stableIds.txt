@@ -1,2 +1,0 @@
-com.gathin.tvcompanion:string/phone_app_name = 0x7f020000
-com.gathin.tvcompanion:drawable/ic_phone_launcher = 0x7f010000

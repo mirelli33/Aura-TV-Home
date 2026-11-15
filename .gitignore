@@ -2,6 +2,7 @@
 launcher/.gradle/
 launcher/build/
 launcher/app/build/
+launcher/phone/build/
 launcher/local.properties
 *.iml
 .idea/

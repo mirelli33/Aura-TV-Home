@@ -1,8 +1,0 @@
-com.gathin.tvcompanion.phone-pngs-0 C:\Antigravity\launcher\phone\build\generated\res\pngs\release
-com.gathin.tvcompanion.phone-resValues-1 C:\Antigravity\launcher\phone\build\generated\res\resValues\release
-com.gathin.tvcompanion.phone-packageReleaseResources-2 C:\Antigravity\launcher\phone\build\intermediates\incremental\release\packageReleaseResources\merged.dir
-com.gathin.tvcompanion.phone-packageReleaseResources-3 C:\Antigravity\launcher\phone\build\intermediates\incremental\release\packageReleaseResources\stripped.dir
-com.gathin.tvcompanion.phone-merged-not-compiled-resources-4 C:\Antigravity\launcher\phone\build\intermediates\merged-not-compiled-resources\release
-com.gathin.tvcompanion.phone-release-5 C:\Antigravity\launcher\phone\build\intermediates\merged_res\release\mergeReleaseResources
-com.gathin.tvcompanion.phone-main-6 C:\Antigravity\launcher\phone\src\main\res
-com.gathin.tvcompanion.phone-release-7 C:\Antigravity\launcher\phone\src\release\res
