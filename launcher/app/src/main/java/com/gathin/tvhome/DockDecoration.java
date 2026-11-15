@@ -12,9 +12,9 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
 /**
- * Material Design 3 (Material You) Tonal Surface Container shelf platter behind the dock row.
- * Optimized to render in 3 ultra-fast GPU draw calls (1 elevation shadow + 1 M3 tonal surface container
- * + 1 M3 dynamic outline), eliminating multi-pass overdraw on 1 GB RAM TVs.
+ * Material Design 3 (Material You) Tonal Surface Container shelf platter behind the dock row,
+ * combined with CleanYourTV v3.5 dock options (names, opacity, lightGlass, evenPadding, bandVisible,
+ * singleRow, bandAll).
  */
 public class DockDecoration extends RecyclerView.ItemDecoration {
 
@@ -25,15 +25,36 @@ public class DockDecoration extends RecyclerView.ItemDecoration {
     private final Paint outline = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF rect = new RectF();
     private final RectF shadowRect = new RectF();
+
+    private final float namesRoom;
+    private final boolean lightGlass;
+    private final boolean evenPadding;
+    private final boolean bandVisible;
+    private final boolean singleRow;
+    private final boolean bandAll;
+
     private float cachedTop = Float.NaN;
     private float cachedBottom = Float.NaN;
     private int surfaceTopColor = 0xEE282433;
     private int surfaceBottomColor = 0xF21B1824;
     private int accentColor = 0xFFD0BCFF;
+    private final int opacityPercent;
 
     DockDecoration(int dockSize, float density, boolean translucent) {
+        this(dockSize, density, translucent, false, 92, false, false, true, false, false);
+    }
+
+    DockDecoration(int dockSize, float density, boolean translucent, boolean names, int opacity, boolean lightGlass,
+                   boolean evenPadding, boolean bandVisible, boolean singleRow, boolean bandAll) {
         this.dockSize = dockSize;
         this.density = density;
+        this.namesRoom = names ? 22 * density : 0;
+        this.opacityPercent = Math.max(30, Math.min(100, opacity));
+        this.lightGlass = lightGlass;
+        this.evenPadding = evenPadding;
+        this.bandVisible = bandVisible;
+        this.singleRow = singleRow;
+        this.bandAll = singleRow && bandAll;
         shadow.setColor(0x48000000);
         outline.setStyle(Paint.Style.STROKE);
         outline.setStrokeWidth(1.5f * density);
@@ -41,17 +62,33 @@ public class DockDecoration extends RecyclerView.ItemDecoration {
 
     public void setPalette(MaterialThemeHelper.Palette palette) {
         if (palette == null) return;
-        this.surfaceTopColor = palette.surfaceContainerHigh;
-        this.surfaceBottomColor = palette.surfaceContainer;
+        int alphaTop = Math.round(opacityPercent * 2.40f);
+        int alphaBot = Math.round(opacityPercent * 2.48f);
+        this.surfaceTopColor = (alphaTop << 24) | (palette.surfaceContainerHigh & 0x00FFFFFF);
+        this.surfaceBottomColor = (alphaBot << 24) | (palette.surfaceContainer & 0x00FFFFFF);
         this.accentColor = palette.primaryAccent;
         this.cachedTop = Float.NaN;
+    }
+
+    /** Concentric corners: the band's radius is the tiles' radius plus the band's padding around them. */
+    static float radiusPx(float tileRadiusPx, float paddingPx) {
+        return tileRadiusPx + paddingPx;
+    }
+
+    /**
+     * The band's padding on every side for dock_even_padding: the gap between two dock tiles (a cell minus its tile, as
+     * AppAdapter.tileWidthPx lays them out), capped by the room the grid leaves at its edges.
+     */
+    static float evenPaddingPx(int innerWidthPx, int columns, int tileWidthPx, float roomPx) {
+        float gap = columns > 0 ? innerWidthPx / (float) columns - tileWidthPx : 0f;
+        return Math.max(0f, Math.min(gap, roomPx));
     }
 
     @Override
     public void getItemOffsets(@NonNull Rect outRect, @NonNull View view, @NonNull RecyclerView parent,
                                @NonNull RecyclerView.State state) {
         int pos = parent.getChildAdapterPosition(view);
-        if (pos >= 0 && pos < dockSize) {
+        if (pos >= 0 && (singleRow || pos < dockSize)) {
             outRect.top = (int) (8 * density);
             outRect.bottom = (int) (46 * density);
         }
@@ -59,11 +96,13 @@ public class DockDecoration extends RecyclerView.ItemDecoration {
 
     @Override
     public void onDraw(@NonNull Canvas c, @NonNull RecyclerView parent, @NonNull RecyclerView.State state) {
+        if (!bandVisible) return;
         boolean any = false;
+        int cardWidth = 0;
         for (int i = 0; i < parent.getChildCount(); i++) {
             View child = parent.getChildAt(i);
             int pos = parent.getChildAdapterPosition(child);
-            if (pos < 0 || pos >= dockSize) continue;
+            if (pos < 0 || (!bandAll && pos >= dockSize)) continue;
             RecyclerView.ViewHolder vh = parent.getChildViewHolder(child);
             View card = vh instanceof AppAdapter.Holder ? ((AppAdapter.Holder) vh).card : child.findViewById(R.id.card);
             if (card == null) continue;
@@ -71,6 +110,7 @@ public class DockDecoration extends RecyclerView.ItemDecoration {
             float t = child.getTop() + card.getTop() + child.getTranslationY();
             float r = l + card.getWidth();
             float b = t + card.getHeight();
+            cardWidth = card.getWidth();
             if (!any) {
                 rect.set(l, t, r, b);
                 any = true;
@@ -79,16 +119,35 @@ public class DockDecoration extends RecyclerView.ItemDecoration {
             }
         }
         if (!any) return;
-        float padX = 18 * density;
-        float padY = 18 * density;
-        rect.inset(-padX, -padY);
-        float radius = 30 * density;
+        float radius;
+        if (evenPadding && cardWidth > 0) {
+            int inner = parent.getWidth() - parent.getPaddingLeft() - parent.getPaddingRight();
+            float room = (singleRow ? rect.top : Math.min(rect.top, Math.min(rect.left, parent.getWidth() - rect.right))) - density;
+            float even = evenPaddingPx(inner, dockSize, cardWidth, room);
+            rect.inset(-even, -even);
+            radius = radiusPx(AppAdapter.cornerRadius(cardWidth, density), even);
+        } else {
+            float padX = 18 * density;
+            float padY = 18 * density;
+            rect.inset(-padX, -padY);
+            radius = 30 * density;
+        }
+        if (singleRow) {
+            rect.left = Math.max(rect.left, density);
+            rect.right = Math.min(rect.right, parent.getWidth() - density);
+        }
+        rect.bottom += namesRoom;
 
         if (rect.top != cachedTop || rect.bottom != cachedBottom) {
             cachedTop = rect.top;
             cachedBottom = rect.bottom;
-            surface.setShader(new LinearGradient(0, rect.top, 0, rect.bottom,
-                    surfaceTopColor, surfaceBottomColor, Shader.TileMode.CLAMP));
+            if (lightGlass) {
+                surface.setShader(new LinearGradient(0, rect.top, 0, rect.bottom,
+                        0x28FFFFFF, 0x10FFFFFF, Shader.TileMode.CLAMP));
+            } else {
+                surface.setShader(new LinearGradient(0, rect.top, 0, rect.bottom,
+                        surfaceTopColor, surfaceBottomColor, Shader.TileMode.CLAMP));
+            }
             int topRim = (0x88 << 24) | (accentColor & 0x00FFFFFF);
             int botRim = (0x2E << 24) | (accentColor & 0x00FFFFFF);
             outline.setShader(new LinearGradient(0, rect.top, 0, rect.bottom,

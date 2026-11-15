@@ -5,27 +5,44 @@ import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.os.Bundle;
 import android.provider.Settings;
+import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /** Remote-friendly settings owned by the launcher; system settings stay one row away. */
 public final class LauncherSettingsActivity extends Activity {
+    @Override
+    protected void attachBaseContext(android.content.Context base) {
+        super.attachBaseContext(LauncherLocale.wrap(base));
+    }
+
+    static final String EXTRA_REORDER = "com.gathin.tvhome.extra.REORDER_FROM_SETTINGS";
     private SharedPreferences choices;
     private final TextView[] columnChoices = new TextView[4];
     private final TextView[] rowChoices = new TextView[4];
+    private static final int[] DOCK_OPACITIES = {100, 70, 50, 30};
+    private final TextView[] dockChoices = new TextView[DOCK_OPACITIES.length];
+    private static final String[] CLOCK_FORMATS = {"system", "12", "24"};
+    private final TextView[] clockChoices = new TextView[CLOCK_FORMATS.length];
     private TextView wallpaperChoice;
     private TextView animationsChoice;
     private TextView advancedChoice;
     private TextView followThemeChoice;
+    private TextView openOnStartChoice;
     private int columns;
     private int rowsBelowDock;
+    private int dockOpacity;
+    private String clockFormat;
     private boolean animations;
     private boolean advancedEffects;
 
@@ -35,8 +52,16 @@ public final class LauncherSettingsActivity extends Activity {
         setContentView(R.layout.activity_launcher_settings);
         choices = getSharedPreferences(Config.SETTINGS_NAME, MODE_PRIVATE);
         Config config = Config.load(this);
+        View reorderChoice = findViewById(R.id.reorderChoice);
+        reorderChoice.setVisibility(config.launcherSettingsButton ? View.VISIBLE : View.GONE);
+        reorderChoice.setOnClickListener(v -> {
+            setResult(RESULT_OK, new Intent().putExtra(EXTRA_REORDER, true));
+            finish();
+        });
         columns = config.columns;
         rowsBelowDock = config.rowsBelowDock;
+        dockOpacity = config.dockOpacity;
+        clockFormat = config.clockFormat;
         animations = config.animations;
         advancedEffects = config.animations && config.advancedEffects;
 
@@ -48,7 +73,7 @@ public final class LauncherSettingsActivity extends Activity {
                 if (columns == value) return;
                 columns = value;
                 choices.edit().putInt("columns", value).apply();
-                setResult(RESULT_OK);
+                changed();
                 refresh();
             });
         }
@@ -60,13 +85,41 @@ public final class LauncherSettingsActivity extends Activity {
                 if (rowsBelowDock == value) return;
                 rowsBelowDock = value;
                 choices.edit().putInt(Config.ROWS_BELOW_DOCK_KEY, value).apply();
-                setResult(RESULT_OK);
+                changed();
                 refresh();
             });
         }
+        int[] dockIds = {R.id.dock100, R.id.dock70, R.id.dock50, R.id.dock30};
+        for (int i = 0; i < dockIds.length; i++) {
+            final int value = DOCK_OPACITIES[i];
+            dockChoices[i] = findViewById(dockIds[i]);
+            dockChoices[i].setOnClickListener(v -> {
+                if (dockOpacity == value) return;
+                dockOpacity = value;
+                choices.edit().putInt(Config.DOCK_OPACITY_KEY, value).apply();
+                changed();
+                refresh();
+            });
+        }
+        int[] clockIds = {R.id.clockSystem, R.id.clock12, R.id.clock24};
+        for (int i = 0; i < clockIds.length; i++) {
+            final String value = CLOCK_FORMATS[i];
+            clockChoices[i] = findViewById(clockIds[i]);
+            clockChoices[i].setOnClickListener(v -> {
+                if (value.equals(clockFormat)) return;
+                clockFormat = value;
+                choices.edit().putString(Config.CLOCK_FORMAT_KEY, value).apply();
+                changed();
+                refresh();
+            });
+        }
+        if (getResources().getBoolean(R.bool.rtl_menu_bar))
+            findViewById(android.R.id.content).setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         if (getResources().getBoolean(R.bool.rtl_app_grid)) {
             reverseRow(columnChoices);
             reverseRow(rowChoices);
+            reverseRow(dockChoices);
+            reverseRow(clockChoices);
         }
         wallpaperChoice = findViewById(R.id.wallpaperChoice);
         wallpaperChoice.setOnClickListener(v -> showWallpaperPicker());
@@ -76,7 +129,7 @@ public final class LauncherSettingsActivity extends Activity {
             if (!animations) advancedEffects = false;
             choices.edit().putBoolean("animations", animations)
                     .putBoolean("advanced_effects", advancedEffects).apply();
-            setResult(RESULT_OK);
+            changed();
             refresh();
         });
         advancedChoice = findViewById(R.id.advancedChoice);
@@ -92,28 +145,35 @@ public final class LauncherSettingsActivity extends Activity {
                         .show();
             }
         });
+        openOnStartChoice = findViewById(R.id.openOnStartChoice);
+        if (config.openOnStartChoice) {
+            openOnStartChoice.setVisibility(View.VISIBLE);
+            openOnStartChoice.setOnClickListener(v -> showOpenOnStartPicker());
+        }
         followThemeChoice = findViewById(R.id.followThemeChoice);
         followThemeChoice.setOnClickListener(v -> {
             if (!hasOnTvChoices()) return;
             choices.edit().remove("columns").remove(Config.ROWS_BELOW_DOCK_KEY).remove("animations")
                     .remove("advanced_effects").remove(Config.WALLPAPER_CHOICE_KEY)
-                    .remove(MaterialThemeHelper.KEY_WALLPAPER_PRESET).commit();
+                    .remove(MaterialThemeHelper.KEY_WALLPAPER_PRESET)
+                    .remove(Config.DOCK_OPACITY_KEY).remove(Config.CLOCK_FORMAT_KEY).remove(OpenOnStart.KEY).commit();
             Config current = Config.load(this);
             columns = current.columns;
             rowsBelowDock = current.rowsBelowDock;
+            dockOpacity = current.dockOpacity;
+            clockFormat = current.clockFormat;
             animations = current.animations;
             advancedEffects = current.animations && current.advancedEffects;
-            setResult(RESULT_OK);
+            changed();
             refresh();
         });
-        findViewById(R.id.defaultHomeChoice).setOnClickListener(v -> {
-            Toast.makeText(this, R.string.home_settings_help, Toast.LENGTH_LONG).show();
-            open(new Intent(Settings.ACTION_HOME_SETTINGS));
-        });
+        findViewById(R.id.defaultHomeChoice).setOnClickListener(v ->
+                open(new Intent(this, HomeSettingsActivity.class)));
         findViewById(R.id.tvSettingsChoice).setOnClickListener(v ->
-                open(new Intent(Settings.ACTION_SETTINGS)));
+                open(SystemSettings.intent(this, Settings.ACTION_SETTINGS)));
         refresh();
-        columnChoices[Math.max(0, Math.min(columns - 4, 3))].requestFocus();
+        if (config.launcherSettingsButton) reorderChoice.requestFocus();
+        else columnChoices[Math.max(0, Math.min(columns - 4, 3))].requestFocus();
     }
 
     private void reverseRow(TextView[] views) {
@@ -131,6 +191,7 @@ public final class LauncherSettingsActivity extends Activity {
         list.add(new String[]{MaterialThemeHelper.PRESET_SUNSET, getString(R.string.m3_preset_sunset)});
         list.add(new String[]{MaterialThemeHelper.PRESET_FOREST, getString(R.string.m3_preset_forest)});
         list.add(new String[]{MaterialThemeHelper.PRESET_AMOLED, getString(R.string.m3_preset_amoled)});
+        list.add(new String[]{MaterialThemeHelper.PRESET_SOLAR, getString(R.string.m3_preset_solar)});
         for (File f : custom) {
             list.add(new String[]{"file:" + f.getAbsolutePath(), "📷 " + f.getName()});
         }
@@ -153,7 +214,7 @@ public final class LauncherSettingsActivity extends Activity {
                 .setSingleChoiceItems(labels, checked, (dialog, which) -> {
                     dialog.dismiss();
                     MaterialThemeHelper.setCurrentPreset(this, entries[which][0]);
-                    setResult(RESULT_OK);
+                    changed();
                     Toast.makeText(this, R.string.wallpaper_applied, Toast.LENGTH_SHORT).show();
                     refresh();
                 })
@@ -161,10 +222,62 @@ public final class LauncherSettingsActivity extends Activity {
                 .show();
     }
 
+    private void showOpenOnStartPicker() {
+        PackageManager pm = getPackageManager();
+        List<String[]> apps = new ArrayList<>();
+        Intent tv = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER);
+        for (ResolveInfo r : pm.queryIntentActivities(tv, 0)) {
+            String pkg = r.activityInfo.packageName;
+            if (pkg.equals(getPackageName())) continue;
+            boolean seen = false;
+            for (String[] a : apps) seen |= a[1].equals(pkg);
+            if (!seen) apps.add(new String[]{r.loadLabel(pm).toString(), pkg});
+        }
+        Collections.sort(apps, (a, b) -> a[0].compareToIgnoreCase(b[0]));
+        String[] labels = new String[apps.size() + 1];
+        labels[0] = getString(R.string.off);
+        String current = choices.getString(OpenOnStart.KEY, "");
+        int checked = 0;
+        for (int i = 0; i < apps.size(); i++) {
+            labels[i + 1] = apps.get(i)[0];
+            if (apps.get(i)[1].equals(current)) checked = i + 1;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.open_on_start_label)
+                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
+                    dialog.dismiss();
+                    if (which == 0) choices.edit().remove(OpenOnStart.KEY).apply();
+                    else {
+                        OpenOnStart.skipThisBoot(this);
+                        choices.edit().putString(OpenOnStart.KEY, apps.get(which - 1)[1]).apply();
+                    }
+                    refresh();
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private String openOnStartLabel() {
+        String pkg = choices.getString(OpenOnStart.KEY, "");
+        if (pkg.isEmpty()) return getString(R.string.off);
+        try {
+            PackageManager pm = getPackageManager();
+            return pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString();
+        } catch (PackageManager.NameNotFoundException e) {
+            return pkg;
+        }
+    }
+
+    private void changed() {
+        setResult(RESULT_OK);
+        choices.edit().putLong(Config.SETTINGS_REVISION_KEY,
+                choices.getLong(Config.SETTINGS_REVISION_KEY, 0) + 1).apply();
+    }
+
     private void setAdvanced(boolean enabled) {
         advancedEffects = enabled;
         choices.edit().putBoolean("advanced_effects", enabled).apply();
-        setResult(RESULT_OK);
+        changed();
         refresh();
     }
 
@@ -174,6 +287,12 @@ public final class LauncherSettingsActivity extends Activity {
         }
         for (int i = 0; i < rowChoices.length; i++) {
             rowChoices[i].setSelected(rowsBelowDock == i);
+        }
+        for (int i = 0; i < dockChoices.length; i++) {
+            dockChoices[i].setSelected(dockOpacity == DOCK_OPACITIES[i]);
+        }
+        for (int i = 0; i < clockChoices.length; i++) {
+            clockChoices[i].setSelected(CLOCK_FORMATS[i].equals(clockFormat));
         }
         animationsChoice.setText(getString(R.string.animations_state,
                 getString(animations ? R.string.on : R.string.off)));
@@ -190,6 +309,7 @@ public final class LauncherSettingsActivity extends Activity {
             }
         }
         wallpaperChoice.setText(getString(R.string.wallpaper_state, wpLabel));
+        openOnStartChoice.setText(getString(R.string.open_on_start_state, openOnStartLabel()));
         followThemeChoice.setSelected(!hasOnTvChoices());
     }
 
@@ -197,7 +317,9 @@ public final class LauncherSettingsActivity extends Activity {
         return choices.contains("columns") || choices.contains(Config.ROWS_BELOW_DOCK_KEY)
                 || choices.contains("animations") || choices.contains("advanced_effects")
                 || choices.contains(Config.WALLPAPER_CHOICE_KEY)
-                || choices.contains(MaterialThemeHelper.KEY_WALLPAPER_PRESET);
+                || choices.contains(MaterialThemeHelper.KEY_WALLPAPER_PRESET)
+                || choices.contains(Config.DOCK_OPACITY_KEY)
+                || choices.contains(Config.CLOCK_FORMAT_KEY) || choices.contains(OpenOnStart.KEY);
     }
 
     private void open(Intent intent) {

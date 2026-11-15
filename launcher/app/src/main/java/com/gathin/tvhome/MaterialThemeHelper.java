@@ -1,6 +1,8 @@
 package com.gathin.tvhome;
 
 import android.app.ActivityManager;
+import android.app.usage.UsageStats;
+import android.app.usage.UsageStatsManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -14,19 +16,23 @@ import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.RadialGradient;
 import android.graphics.Shader;
+import android.media.AudioDeviceInfo;
+import android.media.AudioManager;
 import android.os.Environment;
 import android.os.SystemClock;
 import android.provider.Settings;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
 /**
  * Material Design 3 (Material You) theme engine, procedural & custom wallpaper renderer (RGB_565 single-layer),
- * RAM optimizer, app force-stopper, Mi button mapper, and Sleep Timer manager.
+ * RAM optimizer, app force-stopper, Mi button mapper, Sleep Timer, Night Mode Warm Dimmer, Bluetooth Audio
+ * helper, and Streaming Usage Scoreboard manager.
  */
 public final class MaterialThemeHelper {
 
@@ -34,6 +40,7 @@ public final class MaterialThemeHelper {
     public static final String KEY_WALLPAPER_DIM = "m3_wallpaper_dim";
     public static final String KEY_MI_BUTTON_PKG = "m3_mi_button_pkg";
     public static final String KEY_SHOW_STATUS_CHIP = "m3_show_status_chip";
+    public static final String KEY_NIGHT_MODE_LEVEL = "m3_night_mode_level";
 
     public static final String PRESET_INDIGO = "preset:indigo";
     public static final String PRESET_AURORA = "preset:aurora";
@@ -104,6 +111,176 @@ public final class MaterialThemeHelper {
                 .edit().putBoolean(KEY_SHOW_STATUS_CHIP, enabled).apply();
     }
 
+    // ---- Night Mode Warm Dimmer & Quiet Hours Volume Cap (CleanYourTV Add-ons Integration) -------
+
+    public static int getNightModeLevel(Context ctx) {
+        SharedPreferences prefs = ctx.getSharedPreferences(Config.SETTINGS_NAME, Context.MODE_PRIVATE);
+        return Math.max(0, Math.min(3, prefs.getInt(KEY_NIGHT_MODE_LEVEL, 0)));
+    }
+
+    public static void setNightModeLevel(Context ctx, int level) {
+        int clamped = Math.max(0, Math.min(3, level));
+        ctx.getSharedPreferences(Config.SETTINGS_NAME, Context.MODE_PRIVATE)
+                .edit().putInt(KEY_NIGHT_MODE_LEVEL, clamped).apply();
+        if (clamped == 3) {
+            applyQuietHoursVolumeCap(ctx);
+        }
+    }
+
+    public static int cycleNightModeLevel(Context ctx) {
+        int next = (getNightModeLevel(ctx) + 1) % 4;
+        setNightModeLevel(ctx, next);
+        return next;
+    }
+
+    public static String getNightModeLabel(Context ctx) {
+        int level = getNightModeLevel(ctx);
+        switch (level) {
+            case 1:
+                return "Cálido 25%";
+            case 2:
+                return "Cálido 45%";
+            case 3:
+                return "Cine Noche 65% + Vol. Nocturno";
+            default:
+                return "Desactivado";
+        }
+    }
+
+    public static int getNightModeOverlayColor(Context ctx) {
+        int level = getNightModeLevel(ctx);
+        switch (level) {
+            case 1:
+                return 0x3D1F0D02;
+            case 2:
+                return 0x6E1C0B01;
+            case 3:
+                return 0x9E140700;
+            default:
+                return 0x00000000;
+        }
+    }
+
+    public static void applyQuietHoursVolumeCap(Context ctx) {
+        try {
+            AudioManager audio = (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
+            if (audio == null) return;
+            int max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
+            int cur = audio.getStreamVolume(AudioManager.STREAM_MUSIC);
+            int cap = Math.max(1, Math.round(max * 0.35f));
+            if (cur > cap) {
+                audio.setStreamVolume(AudioManager.STREAM_MUSIC, cap, 0);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    // ---- Bluetooth Headphones & Audio Output Quick Helper (CleanYourTV Headphones Add-on) --------
+
+    public static String getBluetoothAudioStatus(Context ctx) {
+        try {
+            AudioManager audio = (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
+            if (audio != null) {
+                AudioDeviceInfo[] devices = audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS);
+                if (devices != null) {
+                    for (AudioDeviceInfo d : devices) {
+                        int type = d.getType();
+                        if (type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP
+                                || type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO
+                                || type == AudioDeviceInfo.TYPE_BLE_HEADSET
+                                || type == AudioDeviceInfo.TYPE_BLE_SPEAKER) {
+                            CharSequence name = d.getProductName();
+                            String label = (name != null && name.length() > 0) ? name.toString() : "Auriculares BT";
+                            return "🎧 Audio BT: " + label;
+                        }
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return "🎧 Audio Bluetooth";
+    }
+
+    public static void openBluetoothSettings(Context ctx) {
+        try {
+            Intent bt = new Intent(Settings.ACTION_BLUETOOTH_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            if (ctx.getPackageManager().resolveActivity(bt, 0) != null) {
+                ctx.startActivity(bt);
+                return;
+            }
+        } catch (Throwable ignored) {
+        }
+        try {
+            ctx.startActivity(SystemSettings.intent(ctx, Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        } catch (Throwable ignored) {
+        }
+    }
+
+    // ---- Streaming Usage Scoreboard Helper (CleanYourTV Scoreboard Add-on) -----------------------
+
+    public static String getStreamingScoreboardSummary(Context ctx) {
+        String myPkg = ctx.getPackageName();
+        PackageManager pm = ctx.getPackageManager();
+        try {
+            UsageStatsManager usm = (UsageStatsManager) ctx.getSystemService(Context.USAGE_STATS_SERVICE);
+            if (usm != null) {
+                long now = System.currentTimeMillis();
+                long weekAgo = now - 7L * 24L * 3600_000L;
+                List<UsageStats> stats = usm.queryUsageStats(UsageStatsManager.INTERVAL_WEEKLY, weekAgo, now);
+                if (stats != null && !stats.isEmpty()) {
+                    List<UsageStats> filtered = new ArrayList<>();
+                    for (UsageStats u : stats) {
+                        if (u == null || u.getTotalTimeInForeground() < 60_000L) continue;
+                        String pkg = u.getPackageName();
+                        if (pkg == null || pkg.equals(myPkg) || pkg.startsWith("com.android.")
+                                || pkg.startsWith("com.google.android.katniss")
+                                || pkg.startsWith("com.google.android.tvrecommendations")) continue;
+                        filtered.add(u);
+                    }
+                    Collections.sort(filtered, (a, b) -> Long.compare(b.getTotalTimeInForeground(), a.getTotalTimeInForeground()));
+                    if (!filtered.isEmpty()) {
+                        StringBuilder sb = new StringBuilder("📊 Top semanal: ");
+                        int limit = Math.min(3, filtered.size());
+                        for (int i = 0; i < limit; i++) {
+                            if (i > 0) sb.append("  ·  ");
+                            UsageStats u = filtered.get(i);
+                            String name = getAppLabel(ctx, u.getPackageName());
+                            long mins = Math.max(1L, u.getTotalTimeInForeground() / 60_000L);
+                            String timeStr = mins >= 60 ? (mins / 60) + "h " + (mins % 60) + "m" : mins + " min";
+                            sb.append(name).append(" (").append(timeStr).append(")");
+                        }
+                        return sb.toString();
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        // Fallback: list installed streaming apps from dock_apps with recent opening info
+        String[] favs = {"com.netflix.ninja", "com.movistarplus.androidtv", "com.hbo_android_tv",
+                "com.skyshowtime.skyshowtime.google", "com.google.android.youtube.tv", "com.dazn",
+                "com.amazon.amazonvideo.livingroom", "com.stremio.one"};
+        List<String> recent = new ArrayList<>();
+        for (String pkg : favs) {
+            try {
+                pm.getPackageInfo(pkg, 0);
+                String name = getAppLabel(ctx, pkg);
+                long when = LastOpened.get(ctx, pkg);
+                String ago = when > 0 ? LastOpened.describe(ctx, when) : "";
+                if (ago != null && !ago.isEmpty()) {
+                    recent.add(name + " (" + ago + ")");
+                } else if (recent.size() < 3) {
+                    recent.add(name);
+                }
+            } catch (Throwable ignored) {
+            }
+            if (recent.size() >= 3) break;
+        }
+        if (!recent.isEmpty()) {
+            return "📊 Plataformas activas: " + String.join("  ·  ", recent);
+        }
+        return "📊 Plataformas listas · Pulsa OK en cualquier app para registrar actividad";
+    }
+
     public static Palette getPalette(Context ctx) {
         return getPaletteForPreset(getCurrentPreset(ctx));
     }
@@ -149,17 +326,12 @@ public final class MaterialThemeHelper {
                     0xFFD0BCFF, 0xFF381E72, 0xFF4F378B,
                     0xFF000000, 0xFF000000);
         }
-        // Default: PRESET_INDIGO (Material You Lavender & Indigo)
         return new Palette(PRESET_INDIGO,
                 0xFF121017, 0xE61E1B26, 0xF0292533,
                 0xFFD0BCFF, 0xFF381E72, 0xFF4F378B,
                 0xFF52388E, 0xFF233268);
     }
 
-    /**
-     * Renders the active Material 3 wallpaper (procedural or custom file) into a single opaque RGB_565 bitmap
-     * with the dimmer baked directly in. Cost: ~259 KB RAM for procedural presets, 0 alpha blending on GPU.
-     */
     public static Bitmap renderWallpaperBitmap(Context ctx, int screenW, int screenH) {
         String preset = getCurrentPreset(ctx);
         int dim = getDimPercent(ctx);
@@ -176,25 +348,21 @@ public final class MaterialThemeHelper {
 
         if (!PRESET_AMOLED.equals(p.id)) {
             Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.DITHER_FLAG);
-            // Diagonal base M3 tonal surface gradient
             paint.setShader(new LinearGradient(0, 0, w, h,
                     new int[]{p.surfaceBase, blend(p.surfaceBase, p.glowBottomLeft, 0.45f), p.surfaceBase},
                     new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP));
             c.drawRect(0, 0, w, h, paint);
 
-            // Top-right Material You organic bloom
             paint.setShader(new RadialGradient(w * 0.82f, h * 0.18f, w * 0.68f,
                     new int[]{withAlpha(p.glowTopRight, 0xCC), withAlpha(p.glowTopRight, 0x44), 0x00000000},
                     new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP));
             c.drawRect(0, 0, w, h, paint);
 
-            // Bottom-left secondary tonal bloom
             paint.setShader(new RadialGradient(w * 0.16f, h * 0.84f, w * 0.58f,
                     new int[]{withAlpha(p.glowBottomLeft, 0xAA), withAlpha(p.glowBottomLeft, 0x33), 0x00000000},
                     new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP));
             c.drawRect(0, 0, w, h, paint);
 
-            // Soft M3 accent highlight curve near center-top
             paint.setShader(new RadialGradient(w * 0.48f, h * 0.36f, w * 0.42f,
                     new int[]{withAlpha(p.primaryAccent, 0x26), 0x00000000},
                     new float[]{0f, 1f}, Shader.TileMode.CLAMP));
@@ -245,7 +413,6 @@ public final class MaterialThemeHelper {
         }
     }
 
-    /** Discovers custom wallpaper images in standard folders on the TV or USB storage. */
     public static List<File> findCustomWallpapers(Context ctx) {
         List<File> out = new ArrayList<>();
         Set<String> seen = new HashSet<>();
@@ -408,6 +575,11 @@ public final class MaterialThemeHelper {
                 sb.append("AdGuard DNS activo");
             }
         } catch (Throwable ignored) {
+        }
+        int night = getNightModeLevel(ctx);
+        if (night > 0) {
+            if (sb.length() > 0) sb.append("  ·  ");
+            sb.append("🌙 ").append(getNightModeLabel(ctx));
         }
         int sleepRem = getSleepRemainingMinutes();
         if (sleepRem > 0) {

@@ -20,5 +20,9 @@ kindleflow/
 asadomaster/
 duomarket/
 TV OS/
+La-Forja/
 .agents/
+.agent/
+.codex/
+.opencode/
 skills-lock.json

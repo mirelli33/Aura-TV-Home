@@ -4,6 +4,38 @@ Registro completo de versiones, cambios arquitectónicos, mejoras de diseño y s
 
 ---
 
+## 🚀 Versión 2.4.0 (`v2.4.0`) — Fusión Integral CleanYourTV v3.5 + 36 Add-ons + 29 Temas + Funciones Avanzadas de Sala de Estar
+**Fecha:** 15 de noviembre de 2026
+
+### 1. Integración Completa del Motor `CleanYourTV v3.5` (38 Nuevas Clases Java + 22 Clases Actualizadas + 26 Idiomas)
+- **🕰️ Salvapantallas en Vivo (`ClockActivity` + `ClockScene` + `ClockDream`) y Atajo con Botón `Atrás` (`back_opens_clock`):**
+  - Nueva `ClockActivity` que permite activar el reloj ambiental, la frase de la hora hablada en español y el clima en vivo de Adra con solo pulsar **`Atrás` (`Back`)** en la pantalla de inicio, tras `10 minutos` de inactividad (`home_idle_clock_minutes`) o desde el botón **`🕰️ Reloj`** del Centro de Control.
+  - Incluye físicas mejoradas de protección OLED (*burn-in drift*), soporte para estilos de reloj (`default`, `swiss` con segundero continuo, `word` de palabras iluminadas y `flip` de láminas divididas), fecha lunar opcional y fotos de fondo con pie de foto (`wallpaper_captions`).
+- **🌅 Fondos con Estado de Ánimo Solar (`WallpaperMood`) y Pies de Foto (`WallpaperCaptions`):**
+  - El reproductor de fondos (`WallpaperPlayer`) calcula ahora el amanecer y atardecer astronómicos reales (`Sun` / `WallpaperMood`) según las coordenadas configuradas (**Adra `36.7496, -3.0206`**) y rota automáticamente entre colecciones de imágenes de `morning`, `day`, `evening` y `night`.
+- **🏟️ Panel Deportivo en Vivo (`GameDay`) + F1 (`RaceWeekend`) bajo el Reloj:**
+  - Integración nativa de `GameDay.java` en `MainActivity`, que combina el calendario de Fórmula 1 (`race_calendar`) con marcadores y cuentas atrás de equipos deportivos (`addons/game-day/`) rotando con indicador de páginas (`racePager`).
+- **🔌 Plegado Inteligente de Entradas HDMI (`InputFold` + `InputNames` + `InputSources` + `CoocaaSources` + `InputsRequestActivity`):**
+  - Con `inputs_connected_only = true`, el menú **Entradas** muestra en primer plano únicamente los puertos HDMI con dispositivos conectados o activos por HDMI-CEC (limpiando nombres redundantes con `InputNames`), agrupando el resto bajo **"Más entradas"**.
+  - Añade `InputsRequestActivity` para capturar el botón físico `Source / Input` del mando cuando `handle_view_inputs` está activo.
+- **🚀 Abrir App al Encender o Despertar la TV (`OpenOnStart` + `LaunchActions` + `ServiceRepair`):**
+  - Nuevo selector **"Abrir al iniciar"** en `LauncherSettingsActivity` para arrancar directamente en **Inicio** o en tu plataforma favorita (p. ej. Movistar Plus+ o TDTChannels) tras encender el televisor, con espera inteligente de red Wi-Fi (`open_on_start_network_wait`) y auto-reparación de servicios de accesibilidad (`ServiceRepair`).
+- **🎨 Nuevas Opciones de Diseño, Rendimiento y Accesibilidad en Ajustes (`LauncherSettingsActivity`):**
+  - Selector de **Idioma de la aplicación** (`LauncherLocale` con 26 idiomas incluidos Español de España y Catalán), **Formato de hora** (`ClockFormat`: sistema / 12h / 24h), **Disposición en una sola fila horizontal** (`single_row`), **Píldora VPN independiente** (`vpn_pill` + `VpnBadge`), **Botones superiores de solo icono** (`icon_only_buttons`), **Color de estado Wi-Fi** (`wifi_status_color`), **Resplandor de iconos** (`app_glow` / `glow_style`), **Calendario Lunar** (`Lunar.java`) y festivales animados (**Halloween** con `BatFlightView`, `JackOLanternDrawable`, `SpookyIconDrawable` y **Diwali** con `PetalShowerView`, `DiyaDrawable`).
+  - Liberación inteligente de memoria (`MemoryTrimPolicy`) y refresco diferencial de iconos (`TileRefresh` + `ChangedPackages`) para mantener **0% jank** al volver de apps pesadas.
+
+### 2. Mejoras de Add-ons Integradas Nativamente en el Launcher (`MaterialThemeHelper` + `dialog_fmtv_drawer.xml` + `MainActivity`)
+- **🌙 Modo Noche Cálido + Volumen Nocturno Silencioso (`nightModeOverlay` + `drawerBtnNightMode`):**
+  - Inspirado en los add-ons `night-mode` y `quiet-hours`: aplica un filtro ámbar cálido de baja fatiga visual (`2700K`) con tres modos (**Desactivado · Automático 22:00–07:00 · Activado**) y limita suavemente el volumen nocturno si supera el 35%.
+- **🎧 Acceso Rápido y Estado de Auriculares Bluetooth (`drawerBtnBluetooth`):**
+  - Inspirado en el add-on `headphones`: detecta en tiempo real si hay auriculares o barras de sonido Bluetooth A2DP/LE Audio conectados (mostrando su nombre en el botón `🎧 [Nombre]`) y abre con un clic el panel Bluetooth del televisor.
+- **📊 Marcador Semanal de Uso de Streaming (`drawerScoreboardText`):**
+  - Inspirado en el add-on `scoreboard`: calcula mediante `UsageStatsManager` las horas semanales de uso en tus plataformas de streaming instaladas y muestra el Top 3 directamente en el **Centro de Control y Clima**.
+- **📦 Sincronización Completa del Ecosistema `CleanYourTV v3.5`:**
+  - Incluidos los **29 temas oficiales** en `themes/`, los **36 add-ons modulares** en `addons/` y las herramientas actualizadas en `tools/`, junto con **40 suites de tests unitarios** verificados con JUnit 4.
+
+---
+
 ## 🎨 Versión 2.3.3 (`v2.3.3`) — Encuadre Geométrico 100% Redondeado de Miniaturas y Visibilidad Total de la Ventana del Clima
 **Fecha:** 5 de noviembre de 2026
 

@@ -10,9 +10,8 @@ import android.util.AttributeSet;
 import android.view.View;
 
 /**
- * Material Design 3 Focus Ring & Tonal Halo indicator.
- * Uses a single hardware texture layer and 3 clean GPU draw calls (outer tonal halo, M3 tonal sheen,
- * and a crisp 2.8dp M3 Primary Accent ring).
+ * Material Design 3 Focus Ring & Tonal Halo indicator, with CleanYourTV v3.5 glass_style support
+ * (glass, rim, halo). Uses a single hardware texture layer and 3 clean GPU draw calls.
  */
 public class GlassView extends View {
 
@@ -24,6 +23,8 @@ public class GlassView extends View {
     private float radius;
     private int defaultAccentRgb = 0xD0BCFF;
     private int glowRgb = 0xD0BCFF;
+    private boolean flat;
+    private boolean haloOnly;
 
     public GlassView(Context context, AttributeSet attrs) {
         super(context, attrs);
@@ -60,6 +61,14 @@ public class GlassView extends View {
         invalidate();
     }
 
+    /** One of Config's GLASS_* styles ("glass", "rim", "halo"). */
+    void setStyle(String style) {
+        flat = Config.GLASS_RIM.equals(style) || Config.GLASS_HALO.equals(style);
+        haloOnly = Config.GLASS_HALO.equals(style);
+        rim.setStrokeWidth((flat ? 2.2f : 2.8f) * density);
+        invalidate();
+    }
+
     void setRadius(float px) {
         if (Math.abs(radius - px) < 0.5f) return;
         radius = px;
@@ -77,11 +86,15 @@ public class GlassView extends View {
         float inset = 6f * density;
         rect.set(inset, inset, getWidth() - inset, getHeight() - inset);
 
-        float haloOut = 2.2f * density;
-        canvas.drawRoundRect(rect.left - haloOut, rect.top - haloOut,
-                rect.right + haloOut, rect.bottom + haloOut,
-                radius + haloOut, radius + haloOut, halo);
-        canvas.drawRoundRect(rect, radius, radius, fill);
+        if (!flat || haloOnly) {
+            float haloOut = 2.2f * density;
+            canvas.drawRoundRect(rect.left - haloOut, rect.top - haloOut,
+                    rect.right + haloOut, rect.bottom + haloOut,
+                    radius + haloOut, radius + haloOut, halo);
+        }
+        if (!flat) {
+            canvas.drawRoundRect(rect, radius, radius, fill);
+        }
         canvas.drawRoundRect(rect, radius, radius, rim);
     }
 }

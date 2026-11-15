@@ -37,7 +37,7 @@
                     android:id="@+id/drawerHeaderTitle"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Centro de Control y Clima · Free My TV"
+                    android:text="Centro de Control y Clima · Free My TV + CleanYourTV v3.5"
                     android:singleLine="true"
                     android:ellipsize="end"
                     android:textColor="#FFD0BCFF"
@@ -98,11 +98,63 @@
                 android:text="Cerrar" />
         </LinearLayout>
 
+        <!-- CleanYourTV v3.5 Add-ons Quick Row: Night Mode Dimmer, Bluetooth Headphones, Clock Screensaver -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:clipChildren="false"
+            android:clipToPadding="false">
+
+            <TextView
+                android:id="@+id/drawerBtnNightMode"
+                style="@style/TopButton"
+                android:layout_height="36dp"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
+                android:textSize="13sp"
+                android:text="🌙 Modo Noche: Desactivado" />
+
+            <TextView
+                android:id="@+id/drawerBtnBluetooth"
+                style="@style/TopButton"
+                android:layout_height="36dp"
+                android:layout_marginStart="8dp"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
+                android:textSize="13sp"
+                android:text="🎧 Audio Bluetooth" />
+
+            <TextView
+                android:id="@+id/drawerBtnClockSaver"
+                style="@style/TopButton"
+                android:layout_height="36dp"
+                android:layout_marginStart="8dp"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
+                android:textSize="13sp"
+                android:text="🕒 Protector Reloj M3" />
+
+            <TextView
+                android:id="@+id/drawerScoreboardText"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="14dp"
+                android:singleLine="true"
+                android:ellipsize="end"
+                android:textColor="#D9F3EDF7"
+                android:textSize="12.5sp"
+                android:fontFamily="@font/outfit_medium" />
+        </LinearLayout>
+
         <!-- Two-Column Free My TV Cards Row: Weather Card (Left) + Xiaomi TV System Status Card (Right) -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="14dp"
             android:orientation="horizontal"
             android:baselineAligned="false">
 

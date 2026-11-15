@@ -1,5 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  Launcher configuration (Gathin TV Home v2.4.0 — Full CleanYourTV v3.5 Fusion).
+  Edit this file, then run launcher/build-and-install.sh.
+-->
 <resources>
+
+    <!-- Tried in order when no standard settings handler is usable; each package must also be visible
+         through <queries> in the manifest. -->
+    <string-array name="settings_fallback_components" translatable="false">
+        <item>com.xiaomi.mitv.settings/com.xiaomi.mitv.settings.entry.MainActivity</item>
+        <item>com.tcl.settings/com.tcl.settings.ui.MainActivity</item>
+        <item>com.amazon.tv.launcher/com.amazon.tv.launcher.ui.MainSettingsActivity</item>
+    </string-array>
+
+    <!-- Apps pinned to the dock row at the bottom, in this order. Missing apps are skipped. -->
     <string-array name="dock_apps">
         <item>com.netflix.ninja</item>
         <item>com.movistarplus.androidtv</item>
@@ -14,6 +28,7 @@
     </string-array>
     <bool name="fill_dock">true</bool>
 
+    <!-- Apps never shown as tiles (e.g. the Live TV app, which the Inputs menu already covers). -->
     <string-array name="hidden_apps">
         <item>com.mediatek.wwtv.tvcenter</item>
         <item>com.mitv.tvhome.atv</item>
@@ -22,8 +37,14 @@
         <item>com.spauldhaliwal.dispatch</item>
     </string-array>
 
+    <!-- The TV's Live TV / tuner app, offered at the end of the Inputs menu. Leave empty to omit. -->
     <string name="live_tv_package" translatable="false">com.mediatek.wwtv.tvcenter</string>
+    <bool name="boot_to_live_tv">false</bool>
+    <bool name="open_on_start_choice">true</bool>
+    <bool name="open_on_start_on_wake">false</bool>
+    <integer name="open_on_start_network_wait">0</integer>
     <string name="live_tv_action" translatable="false"></string>
+    <string name="live_tv_input_id" translatable="false"></string>
 
     <string-array name="launch_actions">
     </string-array>
@@ -35,25 +56,80 @@
 
     <string name="source_panel_service" translatable="false"></string>
     <string name="source_panel_action" translatable="false"></string>
+    <string name="source_panel_extra" translatable="false"></string>
+    <bool name="coocaa_sources">false</bool>
     <string name="input_action" translatable="false"></string>
+    <string name="input_uri_scheme" translatable="false"></string>
+
+    <bool name="key_filter">true</bool>
+    <bool name="gamepad_passthrough">true</bool>
+    <bool name="consume_volume_keys">false</bool>
+    <bool name="volume_pauses_filter">false</bool>
+    <bool name="home_ignore_channel_keys">false</bool>
+
+    <string-array name="input_sources" translatable="false">
+    </string-array>
 
     <integer-array name="settings_key_scancodes">
     </integer-array>
     <integer-array name="settings_key_keycodes">
     </integer-array>
     <bool name="settings_key_panel">false</bool>
+    <bool name="settings_key_clear_task">false</bool>
+    <bool name="restore_key_services">true</bool>
 
     <integer-array name="input_key_keycodes">
     </integer-array>
+    <bool name="handle_view_inputs">false</bool>
     <string-array name="app_keys" translatable="false">
         <item>192:com.movistarplus.androidtv</item>
     </string-array>
 
+    <string name="stock_home_redirect" translatable="false"></string>
+    <bool name="power_on_home">false</bool>
+    <bool name="power_on_home_always">false</bool>
+    <bool name="home_long_press_home">false</bool>
+
     <bool name="shamsi_date">false</bool>
+    <bool name="lunar_date">false</bool>
+    <bool name="date_below_clock">false</bool>
+    <string name="locale" translatable="false"></string>
+
     <string name="greeting_name" translatable="false"></string>
+    <bool name="show_greeting">true</bool>
+    <bool name="header_white">false</bool>
     <string name="vpn_app" translatable="false"></string>
+    <bool name="vpn_pill">false</bool>
     <bool name="dock_row">true</bool>
+    <bool name="top_menu">false</bool>
+    <bool name="launcher_settings_button">false</bool>
+    <bool name="dock_glass">false</bool>
+    <bool name="dock_band">true</bool>
+    <bool name="single_row">false</bool>
+    <bool name="dock_band_all">false</bool>
+    <bool name="dock_even_padding">false</bool>
     <bool name="reorder_button">true</bool>
+    <bool name="icon_only_buttons">false</bool>
+    <bool name="icon_only_inputs">false</bool>
+    <bool name="icon_only_vpn">false</bool>
+    <string name="clock_format" translatable="false">system</string>
+    <bool name="wifi_status_color">true</bool>
+    <bool name="wifi_status_warnings">true</bool>
+    <bool name="library_button">false</bool>
+    <bool name="show_library_pill">true</bool>
+    <integer name="wifi_label_width">0</integer>
+
+    <bool name="show_network_pill">true</bool>
+    <string-array name="top_bar_apps" translatable="false">
+    </string-array>
+    <bool name="show_inputs_pill">true</bool>
+    <bool name="inputs_connected_only">true</bool>
+    <bool name="inputs_cec_state_only">false</bool>
+    <bool name="always_show_names">false</bool>
+    <bool name="wallpaper_true_color">true</bool>
+    <bool name="wallpaper_captions">false</bool>
+    <string name="wallpaper_moods" translatable="false"></string>
+    <bool name="tile_menu">true</bool>
 
     <integer name="rows_below_dock">0</integer>
     <bool name="dock_title">true</bool>
@@ -64,10 +140,43 @@
 
     <bool name="show_home_settings_shortcut">false</bool>
     <bool name="app_library">true</bool>
+    <bool name="uniform_tiles">false</bool>
+    <bool name="app_library_selection">false</bool>
+    <bool name="library_ok_opens">true</bool>
+
+    <string-array name="library_apps" translatable="false">
+    </string-array>
+    <string-array name="library_excluded_apps" translatable="false">
+    </string-array>
+
     <bool name="module_cards">true</bool>
     <bool name="reduced_motion">false</bool>
+    <bool name="focus_overshoot">true</bool>
     <bool name="show_stats">true</bool>
+    <string name="game_day" translatable="false"></string>
 
     <integer name="sky_intensity">0</integer>
+    <string name="latitude" translatable="false">36.7496</string>
+    <string name="longitude" translatable="false">-3.0206</string>
+
     <bool name="cinematic_home">true</bool>
+    <bool name="cinematic_dots">true</bool>
+    <bool name="cinematic_white_focus">false</bool>
+    <integer name="cinematic_scrim">100</integer>
+    <integer name="cinematic_art">50</integer>
+
+    <bool name="ambient_glow">true</bool>
+    <bool name="glow_snap">false</bool>
+    <bool name="app_glow">false</bool>
+    <bool name="fade_rows">false</bool>
+    <integer name="home_idle_clock_minutes">10</integer>
+    <bool name="back_opens_clock">true</bool>
+    <bool name="clock_wallpaper">false</bool>
+    <integer name="clock_wallpaper_dim">50</integer>
+    <bool name="clock_glow">true</bool>
+    <string name="glow_style" translatable="false">radial</string>
+    <string name="glass_style" translatable="false">glass</string>
+
+    <string-array name="icon_tiles" translatable="false">
+    </string-array>
 </resources>
