@@ -1,11 +1,14 @@
 package com.gathin.tvcompanion;
 
+import android.annotation.SuppressLint;
 import android.app.Activity;
-import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.ClipDrawable;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.LayerDrawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -13,6 +16,7 @@ import android.text.InputType;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
@@ -20,6 +24,7 @@ import android.widget.EditText;
 import android.widget.GridLayout;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -40,7 +45,9 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -57,6 +64,8 @@ public class PhoneMainActivity extends Activity {
     private static final int PORT = 8765;
 
     private static final String[] KNOWN_TV_IPS = {
+            "192.168.68.71",
+            "192.168.68.56",
             "192.168.68.65",
             "192.168.68.73",
             "192.168.68.79",
@@ -69,11 +78,16 @@ public class PhoneMainActivity extends Activity {
     private float dp;
     private String currentHost;
     private EditText ipInput;
+    private EditText searchInput;
     private TextView statusBadge;
     private TextView tvHeadline;
     private TextView tvSubline;
     private TextView tvDiagnostics;
+    private ProgressBar ramProgressBar;
+    private LinearLayout quickRow;
     private LinearLayout planContainer;
+    private TextView trackpadLabel;
+    private final Map<String, String> discoveredTvs = new LinkedHashMap<>();
 
     private final Runnable autoRefreshTick = new Runnable() {
         @Override
@@ -128,7 +142,7 @@ public class PhoneMainActivity extends Activity {
         root.addView(tvHeadline);
 
         tvSubline = new TextView(this);
-        tvSubline.setText("Controla, analiza y limpia tus televisores Xiaomi desde tu móvil Android por Wi-Fi.");
+        tvSubline.setText("Controla, navega con gestos, analiza y limpia tus televisores Xiaomi por Wi-Fi.");
         tvSubline.setTextColor(0xFFA4B0C6);
         tvSubline.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
         LinearLayout.LayoutParams subLp = new LinearLayout.LayoutParams(
@@ -137,16 +151,14 @@ public class PhoneMainActivity extends Activity {
         subLp.bottomMargin = dp(16);
         root.addView(tvSubline, subLp);
 
-        // Card 1: Connect & Auto-Scan
-        LinearLayout connectCard = createCard(root, "1 · Conectar a tu Xiaomi TV");
+        // Card 1: Connect & Multi-TV Auto-Scan
+        LinearLayout connectCard = createCard(root, "1 · Conectar a tus Xiaomi TV");
 
         HorizontalScrollView quickScroll = new HorizontalScrollView(this);
         quickScroll.setHorizontalScrollBarEnabled(false);
-        LinearLayout quickRow = new LinearLayout(this);
+        quickRow = new LinearLayout(this);
         quickRow.setOrientation(LinearLayout.HORIZONTAL);
-        quickRow.addView(createChipButton("📺 TV #1 (.65)", v -> selectHost("192.168.68.65")));
-        quickRow.addView(createChipButton("📺 TV #2 (.73)", v -> selectHost("192.168.68.73")));
-        quickRow.addView(createChipButton("🔍 Escanear Wi-Fi", v -> scanNetworkForTvs()));
+        rebuildTvChips();
         quickScroll.addView(quickRow);
         connectCard.addView(quickScroll);
 
@@ -159,7 +171,7 @@ public class PhoneMainActivity extends Activity {
 
         ipInput = new EditText(this);
         ipInput.setText(currentHost);
-        ipInput.setHint("IP del TV (ej. 192.168.68.65)");
+        ipInput.setHint("IP del TV (ej. 192.168.68.71)");
         ipInput.setHintTextColor(0xFF6E7B94);
         ipInput.setTextColor(0xFFECF0F8);
         ipInput.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
@@ -180,18 +192,166 @@ public class PhoneMainActivity extends Activity {
         ipRow.addView(connectBtn);
         connectCard.addView(ipRow, ipRowLp);
 
+        ramProgressBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        ramProgressBar.setMax(100);
+        ramProgressBar.setProgress(65);
+        ramProgressBar.setProgressDrawable(createProgressDrawable(0xFF6DD58C));
+        LinearLayout.LayoutParams barLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(8));
+        barLp.topMargin = dp(12);
+        connectCard.addView(ramProgressBar, barLp);
+
         tvDiagnostics = new TextView(this);
-        tvDiagnostics.setText("Pulsa «Conectar» o «Escanear Wi-Fi» para leer el estado del televisor.");
+        tvDiagnostics.setText("Buscando televisores Xiaomi activos en la red Wi-Fi...");
         tvDiagnostics.setTextColor(0xFFD3E3FD);
         tvDiagnostics.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
         tvDiagnostics.setLineSpacing(dp(2), 1.0f);
         LinearLayout.LayoutParams diagLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        diagLp.topMargin = dp(10);
+        diagLp.topMargin = dp(8);
         connectCard.addView(tvDiagnostics, diagLp);
 
-        // Card 2: Analyse & Make it clean (CleanYourTV /app/android Plan View)
-        LinearLayout planCard = createCard(root, "2 · Analizar y Limpiar (Clean Your TV Plan)");
+        // Card 2: Tactile D-Pad Remote Control + Gesture Touchpad + Direct TV Actions
+        LinearLayout remoteCard = createCard(root, "2 · Mando Táctil, Gestos y Accesos TV");
+        GridLayout dpadGrid = new GridLayout(this);
+        dpadGrid.setColumnCount(3);
+        String[][] keys = {
+                {"⬅ Atrás", "BACK"}, {"▲ Arriba", "UP"}, {"🏠 Home", "HOME"},
+                {"◀ Izq", "LEFT"}, {"● OK", "OK"}, {"▶ Der", "RIGHT"},
+                {"🔉 Vol -", "VOL_DOWN"}, {"▼ Abajo", "DOWN"}, {"🔊 Vol +", "VOL_UP"}
+        };
+        for (String[] pair : keys) {
+            final String code = pair[1];
+            boolean isOk = "OK".equals(code);
+            boolean repeatable = "LEFT".equals(code) || "RIGHT".equals(code)
+                    || "UP".equals(code) || "DOWN".equals(code)
+                    || "VOL_UP".equals(code) || "VOL_DOWN".equals(code);
+            TextView keyBtn = createActionButton(pair[0],
+                    isOk ? 0xFF2B436B : 0xFF202B42,
+                    isOk ? 0xFFFFFFFF : 0xFFECF0F8,
+                    v -> sendAction("cmd=key&code=" + code, false));
+            if (isOk) {
+                keyBtn.setOnLongClickListener(v -> {
+                    v.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+                    sendAction("cmd=key&code=LONG_OK", false);
+                    Toast.makeText(this, "☰ Menú contextual abierto en TV", Toast.LENGTH_SHORT).show();
+                    return true;
+                });
+            } else if (repeatable) {
+                attachHoldRepeat(keyBtn, code);
+            }
+            GridLayout.LayoutParams glp = new GridLayout.LayoutParams();
+            glp.width = 0;
+            glp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+            glp.columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f);
+            glp.setMargins(dp(4), dp(4), dp(4), dp(4));
+            dpadGrid.addView(keyBtn, glp);
+        }
+        remoteCard.addView(dpadGrid);
+
+        // Gesture Trackpad Surface
+        trackpadLabel = new TextView(this);
+        trackpadLabel.setText("👆 Panel Táctil de Gestos\nDesliza ◀ ▶ ▲ ▼ para moverte · Toca = OK · Mantén = Menú");
+        trackpadLabel.setTextColor(0xFFA8C7FA);
+        trackpadLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        trackpadLabel.setGravity(Gravity.CENTER);
+        trackpadLabel.setPadding(dp(12), dp(18), dp(12), dp(18));
+        trackpadLabel.setBackground(roundRect(0xFF111A2B, 0xFF354A70, 16));
+        LinearLayout.LayoutParams padLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(96));
+        padLp.topMargin = dp(10);
+        padLp.bottomMargin = dp(8);
+        attachGestureTrackpad(trackpadLabel);
+        remoteCard.addView(trackpadLabel, padLp);
+
+        // Quick TV Launcher Bar Buttons
+        GridLayout quickTvGrid = new GridLayout(this);
+        quickTvGrid.setColumnCount(3);
+        String[][] tvQuickActions = {
+                {"☰ Menú App", "cmd=key&code=MENU"},
+                {"✨ Centro TV", "cmd=drawer"},
+                {"⊞ Cajón Apps", "cmd=library"},
+                {"🔌 HDMI / TV", "cmd=inputs"},
+                {"⏱️ Sleep TV", "cmd=sleep_cycle"},
+                {"🔇 Silenciar", "cmd=key&code=MUTE"}
+        };
+        for (String[] qa : tvQuickActions) {
+            final String q = qa[1];
+            boolean refresh = q.contains("sleep_cycle");
+            TextView qBtn = createActionButton(qa[0], 0xFF1A253A, 0xFFD3E3FD,
+                    v -> sendAction(q, refresh));
+            GridLayout.LayoutParams glp = new GridLayout.LayoutParams();
+            glp.width = 0;
+            glp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+            glp.columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f);
+            glp.setMargins(dp(4), dp(4), dp(4), dp(4));
+            quickTvGrid.addView(qBtn, glp);
+        }
+        remoteCard.addView(quickTvGrid);
+
+        // Card 3: Billboard Controller & YouTube/TV Search
+        LinearLayout billboardCard = createCard(root, "3 · Cartelera TV y Buscador Rápido");
+        GridLayout filterGrid = new GridLayout(this);
+        filterGrid.setColumnCount(2);
+        String[][] filters = {
+                {"🎬 Explorar Todo", "explore"},
+                {"🍿 Películas", "movies"},
+                {"📺 Series Top", "shows"},
+                {"🔴 Deportes / Directo", "live"}
+        };
+        for (String[] f : filters) {
+            final String fVal = f[1];
+            TextView fBtn = createActionButton(f[0], 0xFF202B42, 0xFFECF0F8,
+                    v -> sendAction("cmd=filter&value=" + fVal, false));
+            GridLayout.LayoutParams glp = new GridLayout.LayoutParams();
+            glp.width = 0;
+            glp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+            glp.columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f);
+            glp.setMargins(dp(4), dp(4), dp(4), dp(4));
+            filterGrid.addView(fBtn, glp);
+        }
+        billboardCard.addView(filterGrid);
+
+        TextView rotateBtn = createActionButton("↻ Cambiar Recomendaciones de la Cartelera",
+                0xFF233858, 0xFFA8C7FA, v -> sendAction("cmd=filter&value=rotate", false));
+        LinearLayout.LayoutParams rotLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rotLp.topMargin = dp(8);
+        billboardCard.addView(rotateBtn, rotLp);
+
+        LinearLayout searchRow = new LinearLayout(this);
+        searchRow.setOrientation(LinearLayout.HORIZONTAL);
+        searchRow.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams sRowLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        sRowLp.topMargin = dp(10);
+
+        searchInput = new EditText(this);
+        searchInput.setHint("Buscar en YouTube TV...");
+        searchInput.setHintTextColor(0xFF6E7B94);
+        searchInput.setTextColor(0xFFECF0F8);
+        searchInput.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+        searchInput.setSingleLine(true);
+        searchInput.setPadding(dp(12), dp(10), dp(12), dp(10));
+        searchInput.setBackground(roundRect(0xFF101726, 0xFF2D3C59, 12));
+        LinearLayout.LayoutParams sEditLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        sEditLp.rightMargin = dp(8);
+        searchRow.addView(searchInput, sEditLp);
+
+        TextView searchBtn = createActionButton("🔎 Buscar", 0xFF233858, 0xFFA8C7FA, v -> {
+            String q = searchInput.getText().toString().trim();
+            if (!q.isEmpty()) {
+                try {
+                    sendAction("cmd=search&query=" + URLEncoder.encode(q, "UTF-8"), false);
+                    Toast.makeText(this, "Buscando en la TV: " + q, Toast.LENGTH_SHORT).show();
+                } catch (Throwable ignored) {}
+            }
+        });
+        searchRow.addView(searchBtn);
+        billboardCard.addView(searchRow, sRowLp);
+
+        // Card 4: Analyse & Make it clean (CleanYourTV /app/android Plan View)
+        LinearLayout planCard = createCard(root, "4 · Analizar y Limpiar (Clean Your TV Plan)");
         planContainer = new LinearLayout(this);
         planContainer.setOrientation(LinearLayout.VERTICAL);
         planCard.addView(planContainer);
@@ -204,42 +364,18 @@ public class PhoneMainActivity extends Activity {
         cleanLp.topMargin = dp(12);
         planCard.addView(cleanBtn, cleanLp);
 
-        // Card 3: Tactile D-Pad Remote Control
-        LinearLayout remoteCard = createCard(root, "3 · Mando a Distancia Táctil y Volumen");
-        GridLayout dpadGrid = new GridLayout(this);
-        dpadGrid.setColumnCount(3);
-        String[][] keys = {
-                {"⬅ Atrás", "BACK"}, {"▲ Arriba", "UP"}, {"🏠 Home", "HOME"},
-                {"◀ Izq", "LEFT"}, {"● OK", "OK"}, {"▶ Der", "RIGHT"},
-                {"🔉 Vol -", "VOL_DOWN"}, {"▼ Abajo", "DOWN"}, {"🔊 Vol +", "VOL_UP"}
-        };
-        for (String[] pair : keys) {
-            boolean isOk = "OK".equals(pair[1]);
-            TextView keyBtn = createActionButton(pair[0],
-                    isOk ? 0xFF2B436B : 0xFF202B42,
-                    isOk ? 0xFFFFFFFF : 0xFFECF0F8,
-                    v -> sendAction("cmd=key&code=" + pair[1], false));
-            GridLayout.LayoutParams glp = new GridLayout.LayoutParams();
-            glp.width = 0;
-            glp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
-            glp.columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f);
-            glp.setMargins(dp(4), dp(4), dp(4), dp(4));
-            dpadGrid.addView(keyBtn, glp);
-        }
-        remoteCard.addView(dpadGrid);
-
-        // Card 4: Look Sheet, Night Mode & Bluetooth Audio
-        LinearLayout lookCard = createCard(root, "4 · Aspecto M3, Filtro Noche y Audio BT");
+        // Card 5: Look Sheet, Night Mode & Bluetooth Audio
+        LinearLayout lookCard = createCard(root, "5 · Aspecto M3, Filtro Noche y Audio BT");
         GridLayout lookGrid = new GridLayout(this);
         lookGrid.setColumnCount(2);
         Object[][] lookActions = {
                 {"🌙 Filtro Noche (0-65%)", "cmd=night_cycle"},
                 {"🎧 Audio Bluetooth", "cmd=bluetooth"},
                 {"🕒 Reloj Ambiental M3", "cmd=screensaver"},
+                {"🏠 Ajustes del Launcher", "cmd=settings"},
                 {"☀️ Tema Ciclo Solar Adra", "cmd=theme&value=preset%3Asolar"},
                 {"💜 Tema Lavanda M3", "cmd=theme&value=preset%3Aindigo"},
                 {"💚 Tema Aurora Esmeralda", "cmd=theme&value=preset%3Aaurora"},
-                {"🌊 Tema Océano Abisal", "cmd=theme&value=preset%3Aocean"},
                 {"🖤 Tema Negro Puro OLED", "cmd=theme&value=preset%3Aamoled"}
         };
         for (Object[] item : lookActions) {
@@ -255,8 +391,8 @@ public class PhoneMainActivity extends Activity {
         }
         lookCard.addView(lookGrid);
 
-        // Card 5: 1-Tap Streaming App Launcher
-        LinearLayout appsCard = createCard(root, "5 · Abrir Streaming en la TV en 1 Toque");
+        // Card 6: 1-Tap Streaming App Launcher
+        LinearLayout appsCard = createCard(root, "6 · Abrir Streaming en la TV en 1 Toque");
         GridLayout appsGrid = new GridLayout(this);
         appsGrid.setColumnCount(2);
         String[][] streamingApps = {
@@ -290,6 +426,7 @@ public class PhoneMainActivity extends Activity {
         appsCard.addView(appsGrid);
 
         setContentView(scroll);
+        scanNetworkForTvs(false);
     }
 
     @Override
@@ -305,10 +442,118 @@ public class PhoneMainActivity extends Activity {
         uiHandler.removeCallbacks(autoRefreshTick);
     }
 
+    private void rebuildTvChips() {
+        if (quickRow == null) return;
+        quickRow.removeAllViews();
+        if (discoveredTvs.isEmpty()) {
+            quickRow.addView(createChipButton("📺 MiTV-MSSP2 (.71)",
+                    "192.168.68.71".equals(currentHost), v -> selectHost("192.168.68.71")));
+            quickRow.addView(createChipButton("📺 MiTV-MSSP3 (.56)",
+                    "192.168.68.56".equals(currentHost), v -> selectHost("192.168.68.56")));
+        } else {
+            for (Map.Entry<String, String> entry : discoveredTvs.entrySet()) {
+                final String ip = entry.getKey();
+                final String label = entry.getValue();
+                quickRow.addView(createChipButton("🟢 " + label,
+                        ip.equals(currentHost), v -> selectHost(ip)));
+            }
+        }
+        quickRow.addView(createChipButton("🔍 Escanear Wi-Fi", false, v -> scanNetworkForTvs(true)));
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    private void attachHoldRepeat(TextView btn, final String keyCode) {
+        final Runnable repeatTask = new Runnable() {
+            @Override
+            public void run() {
+                btn.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+                sendAction("cmd=key&code=" + keyCode, false);
+                uiHandler.postDelayed(this, 165L);
+            }
+        };
+        btn.setOnTouchListener((v, ev) -> {
+            int action = ev.getActionMasked();
+            if (action == MotionEvent.ACTION_DOWN) {
+                uiHandler.removeCallbacks(repeatTask);
+                uiHandler.postDelayed(repeatTask, 380L);
+            } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                uiHandler.removeCallbacks(repeatTask);
+            }
+            return false;
+        });
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    private void attachGestureTrackpad(final TextView pad) {
+        final float[] startXY = new float[2];
+        final long[] downTime = new long[1];
+        final boolean[] longFired = new boolean[1];
+        final Runnable longPressRunnable = () -> {
+            longFired[0] = true;
+            pad.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+            sendAction("cmd=key&code=LONG_OK", false);
+            pad.setText("☰ Menú contextual enviado a la TV");
+        };
+
+        pad.setOnTouchListener((v, ev) -> {
+            switch (ev.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    if (v.getParent() != null) {
+                        v.getParent().requestDisallowInterceptTouchEvent(true);
+                    }
+                    startXY[0] = ev.getX();
+                    startXY[1] = ev.getY();
+                    downTime[0] = System.currentTimeMillis();
+                    longFired[0] = false;
+                    pad.setBackground(roundRect(0xFF1A2842, 0xFFA8C7FA, 16));
+                    uiHandler.removeCallbacks(longPressRunnable);
+                    uiHandler.postDelayed(longPressRunnable, 520L);
+                    return true;
+
+                case MotionEvent.ACTION_MOVE:
+                    if (Math.hypot(ev.getX() - startXY[0], ev.getY() - startXY[1]) > dp(24)) {
+                        uiHandler.removeCallbacks(longPressRunnable);
+                    }
+                    return true;
+
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    uiHandler.removeCallbacks(longPressRunnable);
+                    pad.setBackground(roundRect(0xFF111A2B, 0xFF354A70, 16));
+                    if (ev.getActionMasked() == MotionEvent.ACTION_CANCEL || longFired[0]) {
+                        return true;
+                    }
+                    float dx = ev.getX() - startXY[0];
+                    float dy = ev.getY() - startXY[1];
+                    float minSwipe = dp(26);
+                    if (Math.abs(dx) < minSwipe && Math.abs(dy) < minSwipe) {
+                        v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+                        sendAction("cmd=key&code=OK", false);
+                        pad.setText("● OK enviado · Desliza ◀ ▶ ▲ ▼ para navegar");
+                    } else if (Math.abs(dx) > Math.abs(dy)) {
+                        String code = dx > 0 ? "RIGHT" : "LEFT";
+                        String arrow = dx > 0 ? "▶ Derecha" : "◀ Izquierda";
+                        v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+                        sendAction("cmd=key&code=" + code, false);
+                        pad.setText(arrow + " enviado · Toca = OK · Mantén = Menú");
+                    } else {
+                        String code = dy > 0 ? "DOWN" : "UP";
+                        String arrow = dy > 0 ? "▼ Abajo" : "▲ Arriba";
+                        v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+                        sendAction("cmd=key&code=" + code, false);
+                        pad.setText(arrow + " enviado · Toca = OK · Mantén = Menú");
+                    }
+                    return true;
+            }
+            return false;
+        });
+    }
+
     private void selectHost(String host) {
         currentHost = host.contains(":") ? host.substring(0, host.indexOf(':')) : host;
-        ipInput.setText(currentHost);
+        if (ipInput != null) ipInput.setText(currentHost);
         getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(KEY_HOST, currentHost).apply();
+        rebuildTvChips();
         fetchStatus(true);
     }
 
@@ -371,8 +616,9 @@ public class PhoneMainActivity extends Activity {
                         statusBadge.setText("● SIN CONEXIÓN CON " + host);
                         statusBadge.setTextColor(0xFFFFB4AB);
                         Toast.makeText(this,
-                                "TV no encontrada en " + host + ". Pulsa «Escanear Wi-Fi».",
+                                "TV no encontrada en " + host + ". Escaneando red...",
                                 Toast.LENGTH_SHORT).show();
+                        scanNetworkForTvs(false);
                     });
                 }
             }
@@ -388,22 +634,37 @@ public class PhoneMainActivity extends Activity {
         long freeMb = d.optLong("ramFreeMb", 0);
         long totalMb = d.optLong("ramTotalMb", 1);
         int usedPct = d.optInt("ramUsedPct", 0);
+        int freePct = Math.max(0, 100 - usedPct);
         String freeGb = d.optString("storageFreeGb", "0.0");
         boolean dns = d.optBoolean("dnsActive", true);
         String bt = d.optString("btStatus", "Altavoz TV");
+        String nightLabel = d.optString("nightLabel", "Desactivado");
+        int sleepMin = d.optInt("sleepRemainingMin", 0);
         String score = d.optString("scoreboard", "");
         String spoken = d.optString("spokenTime", "");
+
+        String shortIp = host.contains(".") ? host.substring(host.lastIndexOf('.')) : host;
+        discoveredTvs.put(host, model + " (" + shortIp + ")");
+        rebuildTvChips();
 
         statusBadge.setText("● CONECTADO EN VIVO · " + host);
         statusBadge.setTextColor(0xFF6DD58C);
         tvHeadline.setText(model + " · v" + ver);
         tvSubline.setText("🌤️ " + city + " " + temp + "°C (" + desc + ") · " + spoken);
 
+        if (ramProgressBar != null) {
+            ramProgressBar.setProgress(freePct);
+            int barColor = freePct >= 30 ? 0xFF6DD58C : (freePct >= 18 ? 0xFFFDD663 : 0xFFFFB4AB);
+            ramProgressBar.setProgressDrawable(createProgressDrawable(barColor));
+        }
+
         StringBuilder diag = new StringBuilder();
         diag.append("⚡ RAM libre: ").append(freeMb).append(" MB / ").append(totalMb)
-                .append(" MB (").append(100 - usedPct).append("% libre)\n");
+                .append(" MB (").append(freePct).append("% libre)\n");
         diag.append("💾 Espacio libre: ").append(freeGb).append(" GB · ")
                 .append(dns ? "🛡️ AdGuard DNS Activo" : "⚠️ DNS Estándar").append("\n");
+        diag.append("🌙 Noche: ").append(nightLabel)
+                .append(" · ⏱️ Sleep: ").append(sleepMin > 0 ? (sleepMin + " min") : "Off").append("\n");
         diag.append("🎧 Audio: ").append(bt);
         if (!score.isEmpty()) {
             diag.append("\n📊 Streaming: ").append(score);
@@ -429,8 +690,8 @@ public class PhoneMainActivity extends Activity {
             try {
                 URL url = new URL("http://" + host + ":" + PORT + "/api/action?" + query);
                 HttpURLConnection conn = (HttpURLConnection) url.openConnection();
-                conn.setConnectTimeout(1800);
-                conn.setReadTimeout(2500);
+                conn.setConnectTimeout(1500);
+                conn.setReadTimeout(2200);
                 conn.setRequestMethod("POST");
                 int code = conn.getResponseCode();
                 if (code == 200) {
@@ -455,8 +716,10 @@ public class PhoneMainActivity extends Activity {
         });
     }
 
-    private void scanNetworkForTvs() {
-        Toast.makeText(this, "Escaneando red Wi-Fi en busca de televisores...", Toast.LENGTH_SHORT).show();
+    private void scanNetworkForTvs(final boolean userInitiated) {
+        if (userInitiated) {
+            Toast.makeText(this, "Escaneando red Wi-Fi en busca de todos tus televisores...", Toast.LENGTH_SHORT).show();
+        }
         netPool.execute(() -> {
             List<String> candidates = new ArrayList<>();
             for (String k : KNOWN_TV_IPS) candidates.add(k);
@@ -470,37 +733,65 @@ public class PhoneMainActivity extends Activity {
                 }
             }
 
-            ExecutorService scanExec = Executors.newFixedThreadPool(28);
-            List<Future<String>> futures = new ArrayList<>();
+            ExecutorService scanExec = Executors.newFixedThreadPool(32);
+            List<Future<String[]>> futures = new ArrayList<>();
             for (final String ip : candidates) {
                 futures.add(scanExec.submit(() -> {
                     try (Socket s = new Socket()) {
-                        s.connect(new InetSocketAddress(ip, PORT), 320);
-                        return ip;
+                        s.connect(new InetSocketAddress(ip, PORT), 340);
                     } catch (Throwable ignored) {
                         return null;
                     }
+                    try {
+                        URL url = new URL("http://" + ip + ":" + PORT + "/api/status");
+                        HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+                        conn.setConnectTimeout(800);
+                        conn.setReadTimeout(900);
+                        if (conn.getResponseCode() == 200) {
+                            StringBuilder sb = new StringBuilder();
+                            try (BufferedReader br = new BufferedReader(
+                                    new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
+                                String line;
+                                while ((line = br.readLine()) != null) sb.append(line);
+                            }
+                            JSONObject j = new JSONObject(sb.toString());
+                            String model = j.optString("model", "Xiaomi TV");
+                            return new String[]{ip, model};
+                        }
+                    } catch (Throwable ignored) {}
+                    return new String[]{ip, "Xiaomi TV"};
                 }));
             }
-            String foundIp = null;
-            for (Future<String> f : futures) {
+
+            final Map<String, String> foundMap = new LinkedHashMap<>();
+            for (Future<String[]> f : futures) {
                 try {
-                    String r = f.get();
+                    String[] r = f.get();
                     if (r != null) {
-                        foundIp = r;
-                        break;
+                        String ip = r[0];
+                        String shortIp = ip.contains(".") ? ip.substring(ip.lastIndexOf('.')) : ip;
+                        foundMap.put(ip, r[1] + " (" + shortIp + ")");
                     }
                 } catch (Throwable ignored) {}
             }
             scanExec.shutdownNow();
 
-            final String winner = foundIp;
             uiHandler.post(() -> {
-                if (winner != null) {
-                    Toast.makeText(this, "✅ Xiaomi TV encontrado en " + winner, Toast.LENGTH_SHORT).show();
-                    selectHost(winner);
-                } else {
-                    Toast.makeText(this, "No se detectó ningún TV encendido en el puerto 8765", Toast.LENGTH_LONG).show();
+                if (!foundMap.isEmpty()) {
+                    discoveredTvs.clear();
+                    discoveredTvs.putAll(foundMap);
+                    if (!discoveredTvs.containsKey(currentHost)) {
+                        currentHost = discoveredTvs.keySet().iterator().next();
+                        if (ipInput != null) ipInput.setText(currentHost);
+                        getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(KEY_HOST, currentHost).apply();
+                    }
+                    rebuildTvChips();
+                    fetchStatus(false);
+                    if (userInitiated) {
+                        Toast.makeText(this, "✅ " + foundMap.size() + " TV(s) encontrados en Wi-Fi", Toast.LENGTH_SHORT).show();
+                    }
+                } else if (userInitiated) {
+                    Toast.makeText(this, "No se detectó ningún TV en el puerto 8765", Toast.LENGTH_LONG).show();
                 }
             });
         });
@@ -518,6 +809,16 @@ public class PhoneMainActivity extends Activity {
             }
         } catch (Throwable ignored) {}
         return null;
+    }
+
+    private Drawable createProgressDrawable(int fillColor) {
+        GradientDrawable bg = roundRect(0xFF101726, 0xFF283754, 99);
+        GradientDrawable fg = roundRect(fillColor, fillColor, 99);
+        ClipDrawable clip = new ClipDrawable(fg, Gravity.START, ClipDrawable.HORIZONTAL);
+        LayerDrawable layer = new LayerDrawable(new Drawable[]{bg, clip});
+        layer.setId(0, android.R.id.background);
+        layer.setId(1, android.R.id.progress);
+        return layer;
     }
 
     private LinearLayout createCard(LinearLayout parent, String title) {
@@ -543,14 +844,16 @@ public class PhoneMainActivity extends Activity {
         return card;
     }
 
-    private TextView createChipButton(String text, View.OnClickListener listener) {
+    private TextView createChipButton(String text, boolean selected, View.OnClickListener listener) {
         TextView chip = new TextView(this);
         chip.setText(text);
-        chip.setTextColor(0xFFD3E3FD);
+        chip.setTextColor(selected ? 0xFF85F5A8 : 0xFFD3E3FD);
         chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
         chip.setTypeface(Typeface.DEFAULT_BOLD);
         chip.setPadding(dp(12), dp(8), dp(12), dp(8));
-        chip.setBackground(roundRect(0xFF202D46, 0xFF3A4F78, 99));
+        chip.setBackground(roundRect(
+                selected ? 0xFF17332A : 0xFF202D46,
+                selected ? 0xFF34A853 : 0xFF3A4F78, 99));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.rightMargin = dp(8);
@@ -569,7 +872,7 @@ public class PhoneMainActivity extends Activity {
         btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
         btn.setTypeface(Typeface.DEFAULT_BOLD);
         btn.setGravity(Gravity.CENTER);
-        btn.setPadding(dp(12), dp(12), dp(12), dp(12));
+        btn.setPadding(dp(10), dp(12), dp(10), dp(12));
         btn.setBackground(roundRect(bgColor, Color.argb(70, 168, 199, 250), 13));
         btn.setOnClickListener(v -> {
             v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);

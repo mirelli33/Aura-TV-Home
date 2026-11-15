@@ -24,13 +24,17 @@ Sustituye por completo el launcher pesado de fábrica y PatchWall, eliminando el
 
 ### 0. 📱 Nueva App para Teléfono Android (`GathinTVPhone-v2.4.0.apk` + Panel Web Wi-Fi `:8765`)
 Inspirada en la sección `/app/android` de `cleanyourtv-website` (*Connect · Analyse · Clean*), esta versión incluye un **módulo nativo para teléfonos Android ([`launcher/phone`](launcher/phone))** compilado en [`backup/GathinTVPhone-v2.4.0.apk`](backup/GathinTVPhone-v2.4.0.apk) y un servidor local ultrarrápido ([`PhoneCompanionServer.java`](launcher/app/src/main/java/com/gathin/tvhome/PhoneCompanionServer.java)) integrado en el launcher del televisor:
-- **Paso 1 · Conectar (`Connect`):** Escanea automáticamente tu red Wi-Fi en busca de tus televisores Xiaomi (`MiTV-MSSP2` en `.65` y `MiTV-MSSP3` en `.73`, o cualquier IP de la red) sin cables ni PC.
-- **Paso 2 · Analizar y Limpiar (`Analyse & Make it clean`):** Muestra en el móvil el estado en vivo del televisor (RAM libre, espacio en GB, escudo **AdGuard DNS**, clima de **Adra** y marcador de streaming), el desglose de **Anuncios / Telemetría / Bloatware / Extras Xiaomi desactivados** y el botón verde **`✨ Limpiar y Optimizar TV (Make it clean)`** que libera memoria RAM a distancia.
-- **Paso 3 · Mando Táctil, Hoja de Aspecto (`Look Sheet`) y Lanzador en 1 Toque:**
-  - Cruceta táctil D-Pad con vibración háptica (`Arriba`, `Abajo`, `Izquierda`, `Derecha`, `OK`, `Atrás`, `Home`, `Volumen +/-`, `Reloj M3`).
-  - Selector en vivo de **Temas Material Design 3** (*Ciclo Solar Adra*, *Lavanda M3*, *Aurora Esmeralda*, *Océano Abisal*, *Negro OLED*), **Filtro Nocturno Cálido (`0%–65%`)** y **Auriculares Bluetooth**.
-  - Apertura directa desde el móvil de **Movistar Plus+, Netflix, Max, Prime Video, SkyShowtime, Disney+, DAZN, RTVE Play, YouTube, TDTChannels, Pluto TV y Stremio**.
-- **Acceso Web Universal sin instalar nada:** También puedes abrir `http://<IP-DE-TU-TV>:8765` (por ejemplo `http://192.168.68.65:8765` o `http://192.168.68.73:8765`) desde el navegador de cualquier móvil Android o iPhone.
+- **Paso 1 · Conectar y Cambiar de TV en 1 Toque (`Multi-TV Auto-Discovery`):** Escanea automáticamente tu red Wi-Fi al abrir la app para detectar todos tus televisores Xiaomi encendidos (`MiTV-MSSP2` en `.71` y `MiTV-MSSP3` en `.56`, o cualquier IP de la red) y crea píldoras dinámicas (`🟢 MiTV-MSSP2 (.71)`, `🟢 MiTV-MSSP3 (.56)`) con barra de progreso visual de memoria RAM.
+- **Paso 2 · Mando Táctil con Auto-Repetición, Trackpad de Gestos M3 y Accesos Directos TV:**
+  - Cruceta táctil D-Pad (`Arriba`, `Abajo`, `Izquierda`, `Derecha`, `OK`, `Atrás`, `Home`, `Volumen +/-`) con **auto-repetición continua al mantener pulsado**, **pulsación larga en `● OK`** para abrir el menú contextual del icono/tarjeta y enrutamiento inteligente a diálogos (`Centro TV`, `Cajón de Apps`, `Entradas HDMI`, `Ficha de Cartelera`).
+  - **Panel Táctil de Gestos (*Swipe Trackpad*):** Desliza el dedo en cualquier dirección (`◀ ▶ ▲ ▼`) para navegar sin mirar la pantalla, toca para `OK` o mantén pulsado para abrir el menú contextual.
+  - **Barra de Accesos Directos del Launcher:** Botones dedicados para alternar **`✨ Centro TV`**, **`⊞ Cajón Apps`**, **`🔌 HDMI / TV`**, **`⏱️ Temporizador Sleep`**, **`🔇 Silenciar`** y **`☰ Menú App`**.
+- **Paso 3 · Control de Cartelera y Buscador Rápido de YouTube TV:**
+  - Cambia desde el móvil la categoría activa de la Cartelera de la TV (**`🎬 Explorar`**, **`🍿 Películas`**, **`📺 Series`**, **`🔴 Deportes / Directo`** o **`↻ Rotar Recomendaciones`**) y escribe cualquier término para buscarlo directamente en **YouTube TV**.
+- **Paso 4 · Analizar, Limpiar (`Make it clean`), Hoja de Aspecto (`Look Sheet`) y Lanzador en 1 Toque:**
+  - Muestra en el móvil el estado en vivo del televisor (RAM libre, espacio en GB, escudo **AdGuard DNS**, clima de **Adra**, temporizador Sleep y marcador de streaming) junto al botón verde **`✨ Limpiar y Optimizar TV (Make it clean)`**.
+  - Selector en vivo de **Temas Material Design 3** (*Ciclo Solar Adra*, *Lavanda M3*, *Aurora Esmeralda*, *Negro OLED*), **Filtro Nocturno Cálido (`0%–65%`)**, **Auriculares Bluetooth** y apertura en 1 toque de **Movistar Plus+, Netflix, Max, Prime Video, SkyShowtime, Disney+, DAZN, RTVE Play, YouTube, TDTChannels, Pluto TV y Stremio**.
+- **Acceso Web Universal sin instalar nada:** También puedes abrir `http://<IP-DE-TU-TV>:8765` (por ejemplo `http://192.168.68.71:8765` o `http://192.168.68.56:8765`) desde el navegador de cualquier móvil Android o iPhone.
 
 ### 1. 🚀 Motor Completo `CleanYourTV v3.5` + 36 Add-ons + 29 Temas (`v2.4.0`)
 - **68 Clases Java Integradas en `com.gathin.tvhome`:**
@@ -79,8 +83,8 @@ Inspirada en la sección `/app/android` de `cleanyourtv-website` (*Connect · An
 
 | Televisor | Modelo / Codename / SoC | Resolución / RAM | Dirección IP en Red | Copia de Seguridad Inicial |
 | :--- | :--- | :--- | :--- | :--- |
-| **Xiaomi TV #1** | `MiTV-MSSP2` (`volver` · `m5621`) | 1280×720 (`720p`) · 1.5 GB RAM | `192.168.68.65:5555` *(antes `.79` / `.75`)* | `backup/` |
-| **Xiaomi TV #2** | `MiTV-MSSP3` (`machuca` · `m7322`) | 1920×1080 (`1080p`) · 2.0 GB RAM | `192.168.68.73:5555` *(antes `.57`)* | `backup/machuca_192.168.68.57/` |
+| **Xiaomi TV #1** | `MiTV-MSSP2` (`volver` · `m5621`) | 1280×720 (`720p`) · 1.5 GB RAM | `192.168.68.71:5555` *(antes `.65` / `.79`)* | `backup/` |
+| **Xiaomi TV #2** | `MiTV-MSSP3` (`machuca` · `m7322`) | 1920×1080 (`1080p`) · 2.0 GB RAM | `192.168.68.56:5555` *(antes `.73` / `.57`)* | `backup/machuca_192.168.68.57/` |
 
 ---
 
@@ -93,8 +97,8 @@ El script `build-and-install.ps1` detecta automáticamente qué televisores Xiao
 .\build-and-install.ps1
 
 # O indicar la IP de un televisor concreto:
-.\build-and-install.ps1 -TvIp "192.168.68.65:5555"   # Xiaomi TV #1 (MiTV-MSSP2)
-.\build-and-install.ps1 -TvIp "192.168.68.73:5555"   # Xiaomi TV #2 (MiTV-MSSP3)
+.\build-and-install.ps1 -TvIp "192.168.68.71:5555"   # Xiaomi TV #1 (MiTV-MSSP2)
+.\build-and-install.ps1 -TvIp "192.168.68.56:5555"   # Xiaomi TV #2 (MiTV-MSSP3)
 ```
 
 ---

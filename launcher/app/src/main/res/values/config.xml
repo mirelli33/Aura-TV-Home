@@ -102,7 +102,7 @@
     <bool name="vpn_pill">false</bool>
     <bool name="dock_row">true</bool>
     <bool name="top_menu">false</bool>
-    <bool name="launcher_settings_button">false</bool>
+    <bool name="launcher_settings_button">true</bool>
     <bool name="dock_glass">false</bool>
     <bool name="dock_band">true</bool>
     <bool name="single_row">false</bool>
@@ -115,7 +115,7 @@
     <string name="clock_format" translatable="false">system</string>
     <bool name="wifi_status_color">true</bool>
     <bool name="wifi_status_warnings">true</bool>
-    <bool name="library_button">false</bool>
+    <bool name="library_button">true</bool>
     <bool name="show_library_pill">true</bool>
     <integer name="wifi_label_width">0</integer>
 

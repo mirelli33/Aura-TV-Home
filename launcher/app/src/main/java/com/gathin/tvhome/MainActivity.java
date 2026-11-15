@@ -718,7 +718,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
         });
         launcherSettingsButton = cfg.launcherSettingsButton;
         if (launcherSettingsButton) {
-            ((TextView) btnSettings).setText(R.string.launcher_settings);
+            ((TextView) btnSettings).setText(R.string.settings);
             ((TextView) btnSettings).setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_home_settings_pill, 0, 0, 0);
         }
         btnSettings.setOnClickListener(v -> {
@@ -2010,9 +2010,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
             @Override
             public void run() {
                 if (statsBg != bg) return;
-                String line = readStatsLine();
                 handler.post(() -> {
-                    if (showStats && stats != null && statsBg == bg) stats.setText(line);
+                    if (showStats && stats != null && statsBg == bg) updateM3StatusLine();
                 });
                 if (statsBg == bg) bg.postDelayed(this, STATS_MS);
             }
@@ -2189,7 +2188,15 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
                 if (adapter.isLibraryAt(count)) focusLibrary();
                 return true;
             }
-            return !forward && position == 0;
+            if (!forward && position == 0) return true;
+            int singleTarget = forward ? position + 1 : position - 1;
+            if (singleTarget >= 0 && singleTarget <= last) {
+                focusTile(singleTarget);
+                grid.playSoundEffect(keyCode == KeyEvent.KEYCODE_DPAD_LEFT
+                        ? SoundEffectConstants.NAVIGATION_LEFT : SoundEffectConstants.NAVIGATION_RIGHT);
+                return true;
+            }
+            return false;
         }
         if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT || keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
             boolean forward = rtlAppGrid ? keyCode == KeyEvent.KEYCODE_DPAD_LEFT : keyCode == KeyEvent.KEYCODE_DPAD_RIGHT;
@@ -2198,8 +2205,18 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
                 return true;
             }
             int rowCount = position < COLUMNS ? Math.min(count, adapter.dockFilled()) : count;
-            return GridNavigation.atHorizontalEdge(position, rowCount, COLUMNS,
-                    rtlAppGrid, keyCode == KeyEvent.KEYCODE_DPAD_LEFT);
+            if (GridNavigation.atHorizontalEdge(position, rowCount, COLUMNS,
+                    rtlAppGrid, keyCode == KeyEvent.KEYCODE_DPAD_LEFT)) {
+                return true;
+            }
+            int horizTarget = forward ? position + 1 : position - 1;
+            if (horizTarget >= 0 && horizTarget < rowCount) {
+                focusTile(horizTarget);
+                grid.playSoundEffect(keyCode == KeyEvent.KEYCODE_DPAD_LEFT
+                        ? SoundEffectConstants.NAVIGATION_LEFT : SoundEffectConstants.NAVIGATION_RIGHT);
+                return true;
+            }
+            return false;
         }
         if (keyCode == KeyEvent.KEYCODE_DPAD_UP) {
             if (position < COLUMNS) {
@@ -3466,10 +3483,18 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
                     if (pickCards[0] != null) pickCards[0].requestFocus();
                     return true;
                 }
-                if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT && tabIdx == 0) return true;
-                if (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT && tabIdx == tabs.length - 1) {
-                    if (btnRotatePicks != null) btnRotatePicks.requestFocus();
-                    else if (btnDrawerHub != null) btnDrawerHub.requestFocus();
+                if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
+                    if (tabIdx > 0 && tabs[tabIdx - 1] != null) tabs[tabIdx - 1].requestFocus();
+                    return true;
+                }
+                if (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
+                    if (tabIdx < tabs.length - 1 && tabs[tabIdx + 1] != null) {
+                        tabs[tabIdx + 1].requestFocus();
+                    } else if (btnRotatePicks != null) {
+                        btnRotatePicks.requestFocus();
+                    } else if (btnDrawerHub != null) {
+                        btnDrawerHub.requestFocus();
+                    }
                     return true;
                 }
                 return false;
@@ -3598,8 +3623,18 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
                     focusTile(targetCol);
                     return true;
                 }
-                if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT && cardIdx == 0) return true;
-                if (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT && cardIdx == 2) return true;
+                if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
+                    if (cardIdx > 0 && pickCards[cardIdx - 1] != null && pickCards[cardIdx - 1].getVisibility() == View.VISIBLE) {
+                        pickCards[cardIdx - 1].requestFocus();
+                    }
+                    return true;
+                }
+                if (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
+                    if (cardIdx < 2 && pickCards[cardIdx + 1] != null && pickCards[cardIdx + 1].getVisibility() == View.VISIBLE) {
+                        pickCards[cardIdx + 1].requestFocus();
+                    }
+                    return true;
+                }
                 return false;
             });
         }
@@ -4719,5 +4754,205 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
         applyMaterialTheme();
         updateNightModeFilter();
         updateM3StatusLine();
+    }
+
+    void openCompanionDrawer() {
+        if (fmtvDrawerDialog != null && fmtvDrawerDialog.isShowing()) {
+            fmtvDrawerDialog.dismiss();
+        } else {
+            showFmtvDrawerDialog();
+        }
+    }
+
+    void openCompanionLibrary() {
+        if (appLibrary != null) {
+            appLibrary.close();
+        } else {
+            onLibraryRequested();
+        }
+    }
+
+    void openCompanionInputs() {
+        if (openPopup != null && openPopup.isShowing()) {
+            openPopup.dismiss();
+        } else {
+            showInputs();
+        }
+    }
+
+    void openCompanionSettings() {
+        startActivityForResult(new Intent(this, LauncherSettingsActivity.class), LAUNCHER_SETTINGS_REQUEST);
+    }
+
+    void selectCompanionBillboardTab(String filter) {
+        if ("rotate".equalsIgnoreCase(filter)) {
+            FreeMyTvRepository.get(this).rotateNextPicks();
+            bindTrendingPicks();
+            animateCardsStagger();
+            if (pickCards[0] != null && pickCards[0].getVisibility() == View.VISIBLE) {
+                pickCards[0].requestFocus();
+            }
+            return;
+        }
+        int tab = FreeMyTvRepository.TAB_EXPLORE;
+        if ("movies".equalsIgnoreCase(filter)) tab = FreeMyTvRepository.TAB_MOVIES;
+        else if ("shows".equalsIgnoreCase(filter) || "series".equalsIgnoreCase(filter)) tab = FreeMyTvRepository.TAB_SHOWS;
+        else if ("live".equalsIgnoreCase(filter)) tab = FreeMyTvRepository.TAB_LIVE;
+        selectTrendingTab(tab, true);
+        if (pickCards[0] != null && pickCards[0].getVisibility() == View.VISIBLE) {
+            pickCards[0].requestFocus();
+        }
+    }
+
+    int cycleCompanionSleepTimer() {
+        handler.removeCallbacks(sleepCheckTick);
+        int mins = MaterialThemeHelper.cycleSleepTimerMinutes();
+        updateM3StatusLine();
+        if (mins > 0) {
+            handler.postDelayed(sleepCheckTick, 30_000L);
+            Toast.makeText(this, getString(R.string.m3_sleep_set_toast, mins), Toast.LENGTH_SHORT).show();
+        } else {
+            Toast.makeText(this, R.string.m3_sleep_cancelled_toast, Toast.LENGTH_SHORT).show();
+        }
+        return mins;
+    }
+
+    void performCompanionSearch(String query) {
+        if (query == null || query.trim().isEmpty()) return;
+        String q = query.trim();
+        try {
+            Intent yt = new Intent(Intent.ACTION_SEARCH);
+            yt.setPackage("com.google.android.youtube.tv");
+            yt.putExtra("query", q);
+            yt.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            if (getPackageManager().resolveActivity(yt, 0) != null) {
+                startActivity(yt);
+                return;
+            }
+        } catch (Throwable ignored) {}
+        try {
+            Intent web = new Intent(Intent.ACTION_WEB_SEARCH);
+            web.putExtra("query", q);
+            web.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(web);
+        } catch (Throwable ignored) {
+            Toast.makeText(this, "🔎 " + q, Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    void handleCompanionKey(String code) {
+        if (code == null || code.isEmpty()) return;
+        String upper = code.toUpperCase(Locale.US);
+        if ("MENU".equals(upper) || "LONG_OK".equals(upper)) {
+            int pos = focusedTilePosition();
+            if (pos >= 0 && pos < adapter.appCount()) {
+                onTileLongPress(pos, getCurrentFocus());
+                return;
+            }
+            for (int i = 0; i < pickCards.length; i++) {
+                if (pickCards[i] != null && pickCards[i].hasFocus()) {
+                    launchTrendingPick(i);
+                    return;
+                }
+            }
+            openCompanionDrawer();
+            return;
+        }
+        if ("BACK".equals(upper)) {
+            if (pickDetailsDialog != null && pickDetailsDialog.isShowing()) {
+                pickDetailsDialog.dismiss();
+                return;
+            }
+            if (fmtvDrawerDialog != null && fmtvDrawerDialog.isShowing()) {
+                fmtvDrawerDialog.dismiss();
+                return;
+            }
+            if (appLibrary != null) {
+                appLibrary.close();
+                return;
+            }
+            if (openPopup != null && openPopup.isShowing()) {
+                openPopup.dismiss();
+                return;
+            }
+            if (cardPrompt != null && cardPrompt.isShowing()) {
+                cardPrompt.dismiss();
+                return;
+            }
+            if (reordering) {
+                endReorder();
+                return;
+            }
+        }
+
+        int keyCode = -1;
+        int focusDir = -1;
+        switch (upper) {
+            case "UP":
+                keyCode = KeyEvent.KEYCODE_DPAD_UP;
+                focusDir = View.FOCUS_UP;
+                break;
+            case "DOWN":
+                keyCode = KeyEvent.KEYCODE_DPAD_DOWN;
+                focusDir = View.FOCUS_DOWN;
+                break;
+            case "LEFT":
+                keyCode = KeyEvent.KEYCODE_DPAD_LEFT;
+                focusDir = View.FOCUS_LEFT;
+                break;
+            case "RIGHT":
+                keyCode = KeyEvent.KEYCODE_DPAD_RIGHT;
+                focusDir = View.FOCUS_RIGHT;
+                break;
+            case "CENTER":
+            case "OK":
+                keyCode = KeyEvent.KEYCODE_DPAD_CENTER;
+                break;
+            case "BACK":
+                keyCode = KeyEvent.KEYCODE_BACK;
+                break;
+        }
+        if (keyCode == -1) return;
+
+        Dialog activeDialog = null;
+        if (pickDetailsDialog != null && pickDetailsDialog.isShowing()) activeDialog = pickDetailsDialog;
+        else if (fmtvDrawerDialog != null && fmtvDrawerDialog.isShowing()) activeDialog = fmtvDrawerDialog;
+        else if (cardPrompt != null && cardPrompt.isShowing()) activeDialog = cardPrompt;
+
+        View activeRoot;
+        if (activeDialog != null && activeDialog.getWindow() != null) {
+            activeRoot = activeDialog.getWindow().getDecorView();
+        } else if (openPopup != null && openPopup.isShowing() && openPopup.getContentView() != null) {
+            activeRoot = openPopup.getContentView();
+        } else {
+            activeRoot = getWindow().getDecorView();
+        }
+
+        KeyEvent downEvent = new KeyEvent(KeyEvent.ACTION_DOWN, keyCode);
+        KeyEvent upEvent = new KeyEvent(KeyEvent.ACTION_UP, keyCode);
+        boolean handledDown;
+        if (activeDialog != null) {
+            handledDown = activeDialog.dispatchKeyEvent(downEvent);
+            activeDialog.dispatchKeyEvent(upEvent);
+        } else if (openPopup != null && openPopup.isShowing() && openPopup.getContentView() != null) {
+            handledDown = activeRoot.dispatchKeyEvent(downEvent);
+            activeRoot.dispatchKeyEvent(upEvent);
+        } else {
+            handledDown = dispatchKeyEvent(downEvent);
+            dispatchKeyEvent(upEvent);
+        }
+
+        if (!handledDown && focusDir != -1 && activeRoot != null) {
+            View focused = activeRoot.findFocus();
+            if (focused != null) {
+                View next = focused.focusSearch(focusDir);
+                if (next != null && next != focused) {
+                    next.requestFocus(focusDir);
+                    activeRoot.playSoundEffect(SoundEffectConstants.getContantForFocusDirection(focusDir));
+                }
+            } else if (activeDialog == null && (openPopup == null || !openPopup.isShowing())) {
+                focusTile(Math.max(0, lastFocused));
+            }
+        }
     }
 }

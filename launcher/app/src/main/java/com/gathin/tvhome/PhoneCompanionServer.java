@@ -216,6 +216,7 @@ public final class PhoneCompanionServer {
                 obj.put("theme", MaterialThemeHelper.getCurrentPreset(ctx));
                 obj.put("nightLevel", MaterialThemeHelper.getNightModeLevel(ctx));
                 obj.put("nightLabel", MaterialThemeHelper.getNightModeLabel(ctx));
+                obj.put("sleepRemainingMin", MaterialThemeHelper.getSleepRemainingMinutes());
                 obj.put("btStatus", MaterialThemeHelper.getBluetoothAudioStatus(ctx));
                 obj.put("scoreboard", MaterialThemeHelper.getStreamingScoreboardSummary(ctx));
                 obj.put("spokenTime", MaterialThemeHelper.getSpanishSpokenTime());
@@ -334,6 +335,59 @@ public final class PhoneCompanionServer {
                     res.put("msg", "Tecla enviada: " + code);
                     break;
                 }
+                case "drawer": {
+                    if (act != null) mainHandler.post(act::openCompanionDrawer);
+                    res.put("ok", true);
+                    res.put("msg", "Centro TV alternado en pantalla");
+                    break;
+                }
+                case "library": {
+                    if (act != null) mainHandler.post(act::openCompanionLibrary);
+                    res.put("ok", true);
+                    res.put("msg", "Cajón de Apps alternado en TV");
+                    break;
+                }
+                case "inputs": {
+                    if (act != null) mainHandler.post(act::openCompanionInputs);
+                    res.put("ok", true);
+                    res.put("msg", "Selector de Entradas HDMI abierto");
+                    break;
+                }
+                case "settings": {
+                    if (act != null) mainHandler.post(act::openCompanionSettings);
+                    res.put("ok", true);
+                    res.put("msg", "Ajustes del Launcher abiertos en TV");
+                    break;
+                }
+                case "sleep_cycle": {
+                    int next = MaterialThemeHelper.getSleepRemainingMinutes();
+                    if (act != null) {
+                        mainHandler.post(act::cycleCompanionSleepTimer);
+                    } else {
+                        next = MaterialThemeHelper.cycleSleepTimerMinutes();
+                    }
+                    res.put("ok", true);
+                    res.put("msg", "Temporizador de apagado actualizado");
+                    break;
+                }
+                case "filter": {
+                    String val = params.getOrDefault("value", "explore");
+                    if (act != null) {
+                        mainHandler.post(() -> act.selectCompanionBillboardTab(val));
+                    }
+                    res.put("ok", true);
+                    res.put("msg", "Cartelera cambiada: " + val);
+                    break;
+                }
+                case "search": {
+                    String q = params.getOrDefault("query", "");
+                    if (act != null && !q.isEmpty()) {
+                        mainHandler.post(() -> act.performCompanionSearch(q));
+                    }
+                    res.put("ok", true);
+                    res.put("msg", "Buscando en TV: " + q);
+                    break;
+                }
                 default:
                     res.put("ok", false);
                     res.put("msg", "Comando desconocido: " + cmd);
@@ -364,6 +418,9 @@ public final class PhoneCompanionServer {
         }
         if ("HOME".equalsIgnoreCase(code)) {
             mainHandler.post(() -> {
+                if (act != null) {
+                    act.handleCompanionKey("BACK");
+                }
                 Intent home = new Intent(ctx, MainActivity.class);
                 home.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
                 ctx.startActivity(home);
@@ -371,22 +428,7 @@ public final class PhoneCompanionServer {
             return;
         }
         if (act == null) return;
-        mainHandler.post(() -> {
-            int keyCode = -1;
-            switch (code.toUpperCase(Locale.US)) {
-                case "UP": keyCode = KeyEvent.KEYCODE_DPAD_UP; break;
-                case "DOWN": keyCode = KeyEvent.KEYCODE_DPAD_DOWN; break;
-                case "LEFT": keyCode = KeyEvent.KEYCODE_DPAD_LEFT; break;
-                case "RIGHT": keyCode = KeyEvent.KEYCODE_DPAD_RIGHT; break;
-                case "CENTER":
-                case "OK": keyCode = KeyEvent.KEYCODE_DPAD_CENTER; break;
-                case "BACK": keyCode = KeyEvent.KEYCODE_BACK; break;
-            }
-            if (keyCode != -1) {
-                act.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, keyCode));
-                act.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, keyCode));
-            }
-        });
+        mainHandler.post(() -> act.handleCompanionKey(code));
     }
 
     private static void sendResponse(OutputStream out, String status, String contentType, String body) throws Exception {
@@ -428,28 +470,48 @@ public final class PhoneCompanionServer {
                 + "<div class='card'><h2>1 · Estado y Limpieza (Clean Your TV)</h2>"
                 + "<div id='planBox'></div>"
                 + "<button class='btn btn-green' onclick=\"act('boost')\">✨ Optimizar y Liberar RAM (Make it clean)</button></div>"
-                + "<div class='card'><h2>2 · Mando a Distancia Táctil</h2>"
+                + "<div class='card'><h2>2 · Mando a Distancia Táctil y Accesos TV</h2>"
                 + "<div class='grid3'>"
                 + "<button class='btn' onclick=\"key('BACK')\">⬅ Atrás</button>"
-                + "<button class='btn' onclick=\"key('UP')\">▲</button>"
+                + "<button class='btn' onclick=\"key('UP')\">▲ Arriba</button>"
                 + "<button class='btn' onclick=\"key('HOME')\">🏠 Home</button>"
-                + "<button class='btn' onclick=\"key('LEFT')\">◀</button>"
+                + "<button class='btn' onclick=\"key('LEFT')\">◀ Izq</button>"
                 + "<button class='btn' style='background:#2B436B;color:#fff' onclick=\"key('OK')\">● OK</button>"
-                + "<button class='btn' onclick=\"key('RIGHT')\">▶</button>"
+                + "<button class='btn' onclick=\"key('RIGHT')\">▶ Der</button>"
                 + "<button class='btn' onclick=\"key('VOL_DOWN')\">🔉 Vol -</button>"
-                + "<button class='btn' onclick=\"key('DOWN')\">▼</button>"
+                + "<button class='btn' onclick=\"key('DOWN')\">▼ Abajo</button>"
                 + "<button class='btn' onclick=\"key('VOL_UP')\">🔊 Vol +</button>"
+                + "</div>"
+                + "<div class='grid3' style='margin-top:8px'>"
+                + "<button class='btn' onclick=\"key('MENU')\">☰ Menú</button>"
+                + "<button class='btn' onclick=\"act('drawer')\">✨ Centro TV</button>"
+                + "<button class='btn' onclick=\"act('library')\">⊞ Cajón Apps</button>"
+                + "<button class='btn' onclick=\"act('inputs')\">🔌 HDMI</button>"
+                + "<button class='btn' onclick=\"act('sleep_cycle')\">⏱️ Sleep</button>"
+                + "<button class='btn' onclick=\"key('MUTE')\">🔇 Mute</button>"
                 + "</div></div>"
-                + "<div class='card'><h2>3 · Confort Nocturno, Audio y Temas M3</h2>"
+                + "<div class='card'><h2>3 · Controlar Cartelera y Buscar en TV</h2>"
+                + "<div class='grid2'>"
+                + "<button class='btn' onclick=\"flt('explore')\">🎬 Explorar</button>"
+                + "<button class='btn' onclick=\"flt('movies')\">🍿 Películas</button>"
+                + "<button class='btn' onclick=\"flt('shows')\">📺 Series</button>"
+                + "<button class='btn' onclick=\"flt('live')\">🔴 En Directo</button>"
+                + "</div>"
+                + "<button class='btn' style='width:100%;margin-top:8px' onclick=\"flt('rotate')\">↻ Rotar Recomendaciones Cartelera</button>"
+                + "<div style='display:flex;gap:8px;margin-top:10px'>"
+                + "<input id='qBox' placeholder='Buscar en YouTube TV...' style='flex:1;background:#101726;color:#fff;border:1px solid #2D3C59;border-radius:10px;padding:10px;font-size:13px'>"
+                + "<button class='btn' onclick=\"srch()\">🔎 Buscar</button>"
+                + "</div></div>"
+                + "<div class='card'><h2>4 · Confort Nocturno, Audio y Temas M3</h2>"
                 + "<div class='grid2'>"
                 + "<button class='btn' onclick=\"act('night_cycle')\">🌙 Filtro Noche</button>"
                 + "<button class='btn' onclick=\"act('bluetooth')\">🎧 Audio BT</button>"
                 + "<button class='btn' onclick=\"act('screensaver')\">🕒 Reloj M3</button>"
                 + "<button class='btn' onclick=\"theme('preset:solar')\">☀️ Ciclo Solar</button>"
-                + "<button class='btn' onclick=\"theme('preset:m3_indigo')\">💜 Lavanda M3</button>"
-                + "<button class='btn' onclick=\"theme('preset:oled')\">🖤 Negro OLED</button>"
+                + "<button class='btn' onclick=\"theme('preset:indigo')\">💜 Lavanda M3</button>"
+                + "<button class='btn' onclick=\"theme('preset:amoled')\">🖤 Negro OLED</button>"
                 + "</div></div>"
-                + "<div class='card'><h2>4 · Lanzar Streaming en 1 Toque</h2>"
+                + "<div class='card'><h2>5 · Lanzar Streaming en 1 Toque</h2>"
                 + "<div class='grid2'>"
                 + "<button class='btn' onclick=\"launch('es.plus.yomvi')\">Movistar Plus+</button>"
                 + "<button class='btn' onclick=\"launch('com.netflix.ninja')\">Netflix</button>"
@@ -466,6 +528,8 @@ public final class PhoneCompanionServer {
                 + "document.getElementById('planBox').innerHTML=h;}catch(e){}}"
                 + "async function act(c){await fetch('/api/action?cmd='+c,{method:'POST'});load();}"
                 + "async function key(k){await fetch('/api/action?cmd=key&code='+k,{method:'POST'});}"
+                + "async function flt(v){await fetch('/api/action?cmd=filter&value='+v,{method:'POST'});}"
+                + "async function srch(){const q=document.getElementById('qBox').value;if(q)await fetch('/api/action?cmd=search&query='+encodeURIComponent(q),{method:'POST'});}"
                 + "async function theme(t){await fetch('/api/action?cmd=theme&value='+encodeURIComponent(t),{method:'POST'});load();}"
                 + "async function launch(p){await fetch('/api/action?cmd=launch&pkg='+encodeURIComponent(p),{method:'POST'});}"
                 + "load();setInterval(load,5000);"

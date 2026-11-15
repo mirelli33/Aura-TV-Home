@@ -403,16 +403,16 @@
 
                 <TextView
                     android:id="@+id/trendingHeaderTitle"
-                    android:layout_width="196dp"
+                    android:layout_width="234dp"
                     android:layout_height="wrap_content"
                     android:text="Para ti"
                     android:singleLine="true"
                     android:ellipsize="end"
                     android:textColor="#FFFFFFFF"
-                    android:textSize="20sp"
+                    android:textSize="18.5sp"
                     android:fontFamily="@font/outfit_medium"
                     android:letterSpacing="-0.01"
-                    android:layout_marginEnd="12dp" />
+                    android:layout_marginEnd="10dp" />
 
                 <TextView
                     android:id="@+id/tabExplore"

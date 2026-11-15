@@ -545,15 +545,26 @@ public final class MaterialThemeHelper {
         }
     }
 
+    public static int cycleSleepTimerMinutes() {
+        int rem = getSleepRemainingMinutes();
+        int next;
+        if (rem <= 0) next = 30;
+        else if (rem <= 30) next = 60;
+        else if (rem <= 60) next = 90;
+        else if (rem <= 90) next = 120;
+        else next = 0;
+        setSleepTimerMinutes(next);
+        return next;
+    }
+
     public static String buildM3StatusSummary(Context ctx) {
         StringBuilder sb = new StringBuilder();
         try {
             FreeMyTvRepository.WeatherInfo wx = FreeMyTvRepository.get(ctx).getWeather();
             if (wx != null) {
-                sb.append(wx.emoji()).append(" ").append(wx.city)
-                        .append(" ").append(wx.tempC).append("°C · ")
-                        .append(wx.conditionSpanish())
-                        .append(" (Máx ").append(wx.maxC).append("° / Mín ").append(wx.minC).append("°)");
+                sb.append(wx.emoji()).append(" Adra ")
+                        .append(wx.tempC).append("°C (").append(wx.maxC).append("°/").append(wx.minC).append("°) · ")
+                        .append(wx.conditionSpanish());
             }
         } catch (Throwable ignored) {
         }
@@ -581,11 +592,18 @@ public final class MaterialThemeHelper {
             if (sb.length() > 0) sb.append("  ·  ");
             sb.append("🌙 ").append(getNightModeLabel(ctx));
         }
+        String bt = getBluetoothAudioStatus(ctx);
+        if (bt != null && !"🎧 Audio Bluetooth".equals(bt)) {
+            if (sb.length() > 0) sb.append("  ·  ");
+            sb.append(bt);
+        }
         int sleepRem = getSleepRemainingMinutes();
         if (sleepRem > 0) {
             if (sb.length() > 0) sb.append("  ·  ");
             sb.append("Apagado en ").append(sleepRem).append(" min");
         }
+        if (sb.length() > 0) sb.append("  ·  ");
+        sb.append("v2.4 CleanYourTV");
         return sb.toString();
     }
 
