@@ -1,0 +1,62 @@
+1<?xml version="1.0" encoding="utf-8"?>
+2<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+3    package="com.gathin.tvcompanion"
+4    android:versionCode="15"
+5    android:versionName="2.4.0" >
+6
+7    <uses-sdk
+8        android:minSdkVersion="26"
+9        android:targetSdkVersion="34" />
+10
+11    <uses-permission android:name="android.permission.INTERNET" />
+11-->C:\Antigravity\launcher\phone\src\main\AndroidManifest.xml:4:5-67
+11-->C:\Antigravity\launcher\phone\src\main\AndroidManifest.xml:4:22-64
+12    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+12-->C:\Antigravity\launcher\phone\src\main\AndroidManifest.xml:5:5-79
+12-->C:\Antigravity\launcher\phone\src\main\AndroidManifest.xml:5:22-76
+13    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+13-->C:\Antigravity\launcher\phone\src\main\AndroidManifest.xml:6:5-76
+13-->C:\Antigravity\launcher\phone\src\main\AndroidManifest.xml:6:22-73
+14    <uses-permission android:name="android.permission.VIBRATE" />
+14-->C:\Antigravity\launcher\phone\src\main\AndroidManifest.xml:7:5-66
+14-->C:\Antigravity\launcher\phone\src\main\AndroidManifest.xml:7:22-63
+15
+16    <application
+16-->C:\Antigravity\launcher\phone\src\main\AndroidManifest.xml:9:5-27:19
+17        android:allowBackup="true"
+17-->C:\Antigravity\launcher\phone\src\main\AndroidManifest.xml:13:9-35
+18        android:extractNativeLibs="false"
+19        android:icon="@drawable/ic_phone_launcher"
+19-->C:\Antigravity\launcher\phone\src\main\AndroidManifest.xml:11:9-51
+20        android:label="@string/phone_app_name"
+20-->C:\Antigravity\launcher\phone\src\main\AndroidManifest.xml:10:9-47
+21        android:supportsRtl="true"
+21-->C:\Antigravity\launcher\phone\src\main\AndroidManifest.xml:14:9-35
+22        android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
+22-->C:\Antigravity\launcher\phone\src\main\AndroidManifest.xml:15:9-71
+23        android:usesCleartextTraffic="true" >
+23-->C:\Antigravity\launcher\phone\src\main\AndroidManifest.xml:12:9-44
+24        <activity
+24-->C:\Antigravity\launcher\phone\src\main\AndroidManifest.xml:17:9-26:20
+25            android:name="com.gathin.tvcompanion.PhoneMainActivity"
+25-->C:\Antigravity\launcher\phone\src\main\AndroidManifest.xml:18:13-46
+26            android:exported="true"
+26-->C:\Antigravity\launcher\phone\src\main\AndroidManifest.xml:19:13-36
+27            android:screenOrientation="portrait"
+27-->C:\Antigravity\launcher\phone\src\main\AndroidManifest.xml:20:13-49
+28            android:windowSoftInputMode="adjustPan" >
+28-->C:\Antigravity\launcher\phone\src\main\AndroidManifest.xml:21:13-52
+29            <intent-filter>
+29-->C:\Antigravity\launcher\phone\src\main\AndroidManifest.xml:22:13-25:29
+30                <action android:name="android.intent.action.MAIN" />
+30-->C:\Antigravity\launcher\phone\src\main\AndroidManifest.xml:23:17-69
+30-->C:\Antigravity\launcher\phone\src\main\AndroidManifest.xml:23:25-66
+31
+32                <category android:name="android.intent.category.LAUNCHER" />
+32-->C:\Antigravity\launcher\phone\src\main\AndroidManifest.xml:24:17-77
+32-->C:\Antigravity\launcher\phone\src\main\AndroidManifest.xml:24:27-74
+33            </intent-filter>
+34        </activity>
+35    </application>
+36
+37</manifest>

@@ -64,4 +64,20 @@ Al mantener pulsado el botón central **OK** sobre cualquier tarjeta se desplieg
 - **Optimizar TV y liberar memoria RAM / Limpiar Caché (`CacheCleaner`)**
 - **Test de Velocidad de Red (`SpeedTest`)**
 - **Exportar / Importar Copia de Seguridad (`BackupManager`)**
-- **Temporizador de apagado (`Sleep Timer`)** y **Asignación del botón físico `Mi` del mando Xiaomi**.
+---
+
+## 5. 📱 App para Teléfono Android (`GathinTVPhone-v2.4.0.apk`) y Control Web Wi-Fi
+
+1. **Instalar la App en tu móvil Android:**
+   - Descarga e instala [`backup/GathinTVPhone-v2.4.0.apk`](../backup/GathinTVPhone-v2.4.0.apk) (o desde la sección *Releases* de GitHub: `GathinTVPhone-release.apk`).
+2. **Conectar a tus televisores Xiaomi (`MiTV-MSSP2` o `MiTV-MSSP3`):**
+   - Abre **Gathin TV Phone** en tu móvil conectado al mismo Wi-Fi.
+   - Pulsa **`📺 TV #1 (.65)`**, **`📺 TV #2 (.73)`** o **`🔍 Escanear Wi-Fi`** para detectar automáticamente el televisor encendido.
+3. **Funciones desde el teléfono:**
+   - **Analizar y Limpiar (`Make it clean`):** Revisa el estado del bloqueo de anuncios/telemetría, la memoria RAM libre y pulsa **`✨ Limpiar y Optimizar TV`** para liberar RAM al instante.
+   - **Mando a Distancia Táctil:** Controla el cursor, `OK`, `Atrás`, `Home` y el volumen con respuesta háptica.
+   - **Hoja de Aspecto (`Look Sheet`) y Modo Noche:** Cambia el tema Material Design 3 de la TV, activa el **Filtro Nocturno Cálido** o abre el emparejamiento de **Auriculares Bluetooth**.
+   - **Lanzador de Streaming en 1 Toque:** Abre directamente **Movistar Plus+**, **Netflix**, **Max**, **Prime Video**, **SkyShowtime**, **Disney+**, **DAZN**, **RTVE Play** o **YouTube** en la TV desde tu móvil.
+4. **Alternativa desde navegador (Android / iPhone / Tablet):**
+   - Abre `http://<IP-DE-LA-TV>:8765` en cualquier navegador web dentro de tu red Wi-Fi.
+

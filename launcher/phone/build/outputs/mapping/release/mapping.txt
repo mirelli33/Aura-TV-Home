@@ -1,0 +1,497 @@
+# compiler: R8
+# compiler_version: 8.5.35
+# min_api: 26
+# common_typos_disable
+# {"id":"com.android.tools.r8.mapping","version":"2.2"}
+# pg_map_id: cd0514e
+# pg_map_hash: SHA-256 cd0514ed8e352062ab0abd1bde592c6f3868178216b422fa82b8fe524c9809e9
+com.gathin.tvcompanion.PhoneMainActivity -> com.gathin.tvcompanion.PhoneMainActivity:
+# {"id":"sourceFile","fileName":"PhoneMainActivity.java"}
+    0:14:void <clinit>():59:59 -> <clinit>
+    0:2:void <init>():53:53 -> <init>
+    3:13:void <init>():66:66 -> <init>
+    14:19:void <init>():67:67 -> <init>
+    20:27:void <init>():78:78 -> <init>
+    0:3:void $r8$lambda$3ydouoE9axiLWAhejlsttA6ENg8(android.view.View$OnClickListener,android.view.View):0:0 -> a
+      # {"id":"com.android.tools.r8.synthesized"}
+    0:5:void addPlanRow(java.lang.String,java.lang.String,boolean):325:325 -> addPlanRow
+    6:9:void addPlanRow(java.lang.String,java.lang.String,boolean):326:326 -> addPlanRow
+    10:20:void addPlanRow(java.lang.String,java.lang.String,boolean):327:327 -> addPlanRow
+    21:25:void addPlanRow(java.lang.String,java.lang.String,boolean):329:329 -> addPlanRow
+    26:31:void addPlanRow(java.lang.String,java.lang.String,boolean):330:330 -> addPlanRow
+    32:37:void addPlanRow(java.lang.String,java.lang.String,boolean):331:331 -> addPlanRow
+    38:40:void addPlanRow(java.lang.String,java.lang.String,boolean):332:332 -> addPlanRow
+    41:48:void addPlanRow(java.lang.String,java.lang.String,boolean):333:333 -> addPlanRow
+    49:51:void addPlanRow(java.lang.String,java.lang.String,boolean):334:334 -> addPlanRow
+    52:56:void addPlanRow(java.lang.String,java.lang.String,boolean):336:336 -> addPlanRow
+    57:68:void addPlanRow(java.lang.String,java.lang.String,boolean):337:337 -> addPlanRow
+    69:71:void addPlanRow(java.lang.String,java.lang.String,boolean):338:338 -> addPlanRow
+    72:78:void addPlanRow(java.lang.String,java.lang.String,boolean):339:339 -> addPlanRow
+    79:81:void addPlanRow(java.lang.String,java.lang.String,boolean):340:340 -> addPlanRow
+    82:84:void addPlanRow(java.lang.String,java.lang.String,boolean):341:341 -> addPlanRow
+    85:90:void addPlanRow(java.lang.String,java.lang.String,boolean):343:343 -> addPlanRow
+    0:3:void $r8$lambda$4nLGJz0hVGeZhVgBaTltw0H_Hk8(com.gathin.tvcompanion.PhoneMainActivity,java.lang.String,boolean):0:0 -> b
+      # {"id":"com.android.tools.r8.synthesized"}
+    4:11:void bindStatusJson(java.lang.String,org.json.JSONObject):383:383 -> bindStatusJson
+    12:19:void bindStatusJson(java.lang.String,org.json.JSONObject):384:384 -> bindStatusJson
+    20:27:void bindStatusJson(java.lang.String,org.json.JSONObject):385:385 -> bindStatusJson
+    28:35:void bindStatusJson(java.lang.String,org.json.JSONObject):386:386 -> bindStatusJson
+    36:43:void bindStatusJson(java.lang.String,org.json.JSONObject):387:387 -> bindStatusJson
+    44:51:void bindStatusJson(java.lang.String,org.json.JSONObject):388:388 -> bindStatusJson
+    52:59:void bindStatusJson(java.lang.String,org.json.JSONObject):389:389 -> bindStatusJson
+    60:66:void bindStatusJson(java.lang.String,org.json.JSONObject):390:390 -> bindStatusJson
+    67:74:void bindStatusJson(java.lang.String,org.json.JSONObject):391:391 -> bindStatusJson
+    75:81:void bindStatusJson(java.lang.String,org.json.JSONObject):392:392 -> bindStatusJson
+    82:89:void bindStatusJson(java.lang.String,org.json.JSONObject):393:393 -> bindStatusJson
+    90:101:void bindStatusJson(java.lang.String,org.json.JSONObject):394:394 -> bindStatusJson
+    102:109:void bindStatusJson(java.lang.String,org.json.JSONObject):395:395 -> bindStatusJson
+    110:132:void bindStatusJson(java.lang.String,org.json.JSONObject):397:397 -> bindStatusJson
+    133:140:void bindStatusJson(java.lang.String,org.json.JSONObject):398:398 -> bindStatusJson
+    141:165:void bindStatusJson(java.lang.String,org.json.JSONObject):399:399 -> bindStatusJson
+    166:208:void bindStatusJson(java.lang.String,org.json.JSONObject):400:400 -> bindStatusJson
+    209:215:void bindStatusJson(java.lang.String,org.json.JSONObject):402:402 -> bindStatusJson
+    216:228:void bindStatusJson(java.lang.String,org.json.JSONObject):403:403 -> bindStatusJson
+    229:241:void bindStatusJson(java.lang.String,org.json.JSONObject):404:404 -> bindStatusJson
+    242:251:void bindStatusJson(java.lang.String,org.json.JSONObject):405:405 -> bindStatusJson
+    252:266:void bindStatusJson(java.lang.String,org.json.JSONObject):406:406 -> bindStatusJson
+    267:269:void bindStatusJson(java.lang.String,org.json.JSONObject):407:407 -> bindStatusJson
+    270:275:void bindStatusJson(java.lang.String,org.json.JSONObject):408:408 -> bindStatusJson
+    276:285:void bindStatusJson(java.lang.String,org.json.JSONObject):409:409 -> bindStatusJson
+    286:294:void bindStatusJson(java.lang.String,org.json.JSONObject):411:411 -> bindStatusJson
+    295:304:void bindStatusJson(java.lang.String,org.json.JSONObject):413:413 -> bindStatusJson
+    305:310:void bindStatusJson(java.lang.String,org.json.JSONObject):414:414 -> bindStatusJson
+    311:316:void bindStatusJson(java.lang.String,org.json.JSONObject):415:415 -> bindStatusJson
+    317:322:void bindStatusJson(java.lang.String,org.json.JSONObject):416:416 -> bindStatusJson
+    323:328:void bindStatusJson(java.lang.String,org.json.JSONObject):417:417 -> bindStatusJson
+    329:340:void bindStatusJson(java.lang.String,org.json.JSONObject):419:419 -> bindStatusJson
+    341:367:void bindStatusJson(java.lang.String,org.json.JSONObject):420:420 -> bindStatusJson
+    0:3:void $r8$lambda$7KaX8f3ZAT1NpKbjvkD1Lv8H09E(com.gathin.tvcompanion.PhoneMainActivity,java.lang.String):0:0 -> c
+      # {"id":"com.android.tools.r8.synthesized"}
+    0:4:android.widget.TextView createActionButton(java.lang.String,int,int,android.view.View$OnClickListener):566:566 -> createActionButton
+    5:7:android.widget.TextView createActionButton(java.lang.String,int,int,android.view.View$OnClickListener):567:567 -> createActionButton
+    8:13:android.widget.TextView createActionButton(java.lang.String,int,int,android.view.View$OnClickListener):568:568 -> createActionButton
+    14:16:android.widget.TextView createActionButton(java.lang.String,int,int,android.view.View$OnClickListener):569:569 -> createActionButton
+    17:23:android.widget.TextView createActionButton(java.lang.String,int,int,android.view.View$OnClickListener):570:570 -> createActionButton
+    24:28:android.widget.TextView createActionButton(java.lang.String,int,int,android.view.View$OnClickListener):571:571 -> createActionButton
+    29:55:android.widget.TextView createActionButton(java.lang.String,int,int,android.view.View$OnClickListener):572:572 -> createActionButton
+    56:68:android.widget.TextView createActionButton(java.lang.String,int,int,android.view.View$OnClickListener):573:573 -> createActionButton
+    69:78:android.widget.TextView createActionButton(java.lang.String,int,int,android.view.View$OnClickListener):574:574 -> createActionButton
+    0:5:android.widget.LinearLayout createCard(android.widget.LinearLayout,java.lang.String):524:524 -> createCard
+    6:10:android.widget.LinearLayout createCard(android.widget.LinearLayout,java.lang.String):525:525 -> createCard
+    11:39:android.widget.LinearLayout createCard(android.widget.LinearLayout,java.lang.String):526:526 -> createCard
+    40:46:android.widget.LinearLayout createCard(android.widget.LinearLayout,java.lang.String):527:527 -> createCard
+    47:51:android.widget.LinearLayout createCard(android.widget.LinearLayout,java.lang.String):529:529 -> createCard
+    52:57:android.widget.LinearLayout createCard(android.widget.LinearLayout,java.lang.String):530:530 -> createCard
+    58:63:android.widget.LinearLayout createCard(android.widget.LinearLayout,java.lang.String):531:531 -> createCard
+    64:66:android.widget.LinearLayout createCard(android.widget.LinearLayout,java.lang.String):532:532 -> createCard
+    67:71:android.widget.LinearLayout createCard(android.widget.LinearLayout,java.lang.String):533:533 -> createCard
+    72:80:android.widget.LinearLayout createCard(android.widget.LinearLayout,java.lang.String):534:534 -> createCard
+    81:86:android.widget.LinearLayout createCard(android.widget.LinearLayout,java.lang.String):536:536 -> createCard
+    87:89:android.widget.LinearLayout createCard(android.widget.LinearLayout,java.lang.String):537:537 -> createCard
+    90:94:android.widget.LinearLayout createCard(android.widget.LinearLayout,java.lang.String):539:539 -> createCard
+    95:100:android.widget.LinearLayout createCard(android.widget.LinearLayout,java.lang.String):541:541 -> createCard
+    101:104:android.widget.LinearLayout createCard(android.widget.LinearLayout,java.lang.String):542:542 -> createCard
+    0:4:android.widget.TextView createChipButton(java.lang.String,android.view.View$OnClickListener):547:547 -> createChipButton
+    5:10:android.widget.TextView createChipButton(java.lang.String,android.view.View$OnClickListener):548:548 -> createChipButton
+    11:16:android.widget.TextView createChipButton(java.lang.String,android.view.View$OnClickListener):549:549 -> createChipButton
+    17:19:android.widget.TextView createChipButton(java.lang.String,android.view.View$OnClickListener):550:550 -> createChipButton
+    20:26:android.widget.TextView createChipButton(java.lang.String,android.view.View$OnClickListener):551:551 -> createChipButton
+    27:55:android.widget.TextView createChipButton(java.lang.String,android.view.View$OnClickListener):552:552 -> createChipButton
+    56:62:android.widget.TextView createChipButton(java.lang.String,android.view.View$OnClickListener):553:553 -> createChipButton
+    63:68:android.widget.TextView createChipButton(java.lang.String,android.view.View$OnClickListener):554:554 -> createChipButton
+    69:74:android.widget.TextView createChipButton(java.lang.String,android.view.View$OnClickListener):556:556 -> createChipButton
+    75:77:android.widget.TextView createChipButton(java.lang.String,android.view.View$OnClickListener):557:557 -> createChipButton
+    78:87:android.widget.TextView createChipButton(java.lang.String,android.view.View$OnClickListener):558:558 -> createChipButton
+    0:4:java.lang.String $r8$lambda$GasLkZd24hVs-PdCsMJxY4zvy4g(java.lang.String):0:0 -> d
+      # {"id":"com.android.tools.r8.synthesized"}
+    1:8:int dp(int):590:590 -> dp
+    0:3:void $r8$lambda$R1Oa6YDB7Y9XZcGvhI5YGKyNz40(com.gathin.tvcompanion.PhoneMainActivity,java.lang.String,android.view.View):0:0 -> e
+      # {"id":"com.android.tools.r8.synthesized"}
+    0:3:void $r8$lambda$RboDkmbVoPz3R-StTWlOtUSbMpg(com.gathin.tvcompanion.PhoneMainActivity,android.view.View):0:0 -> f
+      # {"id":"com.android.tools.r8.synthesized"}
+    0:1:void fetchStatus(boolean):347:347 -> fetchStatus
+    2:12:void fetchStatus(boolean):348:348 -> fetchStatus
+    0:3:void $r8$lambda$Sau9Q8el8znfubg9Gn2Tbvrqr6I(com.gathin.tvcompanion.PhoneMainActivity,android.view.View):0:0 -> g
+      # {"id":"com.android.tools.r8.synthesized"}
+    0:23:java.lang.String getPhoneWifiIp():511:511 -> getPhoneWifiIp
+    24:36:java.lang.String getPhoneWifiIp():512:512 -> getPhoneWifiIp
+    37:60:java.lang.String getPhoneWifiIp():513:513 -> getPhoneWifiIp
+    61:70:java.lang.String getPhoneWifiIp():514:514 -> getPhoneWifiIp
+    71:77:java.lang.String getPhoneWifiIp():515:515 -> getPhoneWifiIp
+    0:3:void $r8$lambda$UzVFtGh1FJcZvsWTIcpQBJLmzQ4(com.gathin.tvcompanion.PhoneMainActivity,android.view.View):0:0 -> h
+      # {"id":"com.android.tools.r8.synthesized"}
+    0:3:void $r8$lambda$VECJVtsxHveIM8pOblUwctesFxI(com.gathin.tvcompanion.PhoneMainActivity,java.lang.String,java.lang.String,boolean):0:0 -> i
+      # {"id":"com.android.tools.r8.synthesized"}
+    0:3:void $r8$lambda$Xwq5YFnBKA_LgNFVM2q17TzTMFg(com.gathin.tvcompanion.PhoneMainActivity,java.lang.String,android.view.View):0:0 -> j
+      # {"id":"com.android.tools.r8.synthesized"}
+    0:3:void $r8$lambda$_waODelmZmGmTbuGlSWp9LHRuks(com.gathin.tvcompanion.PhoneMainActivity,android.view.View):0:0 -> k
+      # {"id":"com.android.tools.r8.synthesized"}
+    0:3:void $r8$lambda$aLzMkCK4OsvJ50W06QkFhlel7mU(com.gathin.tvcompanion.PhoneMainActivity,java.lang.String):0:0 -> l
+      # {"id":"com.android.tools.r8.synthesized"}
+    1:3:void lambda$createActionButton$18(android.view.View$OnClickListener,android.view.View):575:575 -> lambda$createActionButton$18
+    4:7:void lambda$createActionButton$18(android.view.View$OnClickListener,android.view.View):576:576 -> lambda$createActionButton$18
+    1:3:void lambda$createChipButton$17(android.view.View$OnClickListener,android.view.View):559:559 -> lambda$createChipButton$17
+    4:7:void lambda$createChipButton$17(android.view.View$OnClickListener,android.view.View):560:560 -> lambda$createChipButton$17
+    0:18:void lambda$fetchStatus$10(java.lang.String):371:371 -> lambda$fetchStatus$10
+    19:25:void lambda$fetchStatus$10(java.lang.String):372:372 -> lambda$fetchStatus$10
+    26:49:void lambda$fetchStatus$10(java.lang.String):373:373 -> lambda$fetchStatus$10
+    50:53:void lambda$fetchStatus$10(java.lang.String):375:375 -> lambda$fetchStatus$10
+    0:23:void lambda$fetchStatus$11(java.lang.String,boolean):350:350 -> lambda$fetchStatus$11
+    24:31:void lambda$fetchStatus$11(java.lang.String,boolean):351:351 -> lambda$fetchStatus$11
+    32:36:void lambda$fetchStatus$11(java.lang.String,boolean):352:352 -> lambda$fetchStatus$11
+    37:39:void lambda$fetchStatus$11(java.lang.String,boolean):353:353 -> lambda$fetchStatus$11
+    40:44:void lambda$fetchStatus$11(java.lang.String,boolean):354:354 -> lambda$fetchStatus$11
+    45:52:void lambda$fetchStatus$11(java.lang.String,boolean):355:355 -> lambda$fetchStatus$11
+    53:57:void lambda$fetchStatus$11(java.lang.String,boolean):356:356 -> lambda$fetchStatus$11
+    58:61:void lambda$fetchStatus$11(java.lang.String,boolean):357:357 -> lambda$fetchStatus$11
+    62:73:void lambda$fetchStatus$11(java.lang.String,boolean):358:358 -> lambda$fetchStatus$11
+    74:85:void lambda$fetchStatus$11(java.lang.String,boolean):360:360 -> lambda$fetchStatus$11
+    86:88:void lambda$fetchStatus$11(java.lang.String,boolean):361:361 -> lambda$fetchStatus$11
+    89:97:void lambda$fetchStatus$11(java.lang.String,boolean):362:362 -> lambda$fetchStatus$11
+    98:108:void lambda$fetchStatus$11(java.lang.String,boolean):363:363 -> lambda$fetchStatus$11
+    109:119:void lambda$fetchStatus$11(java.lang.String,boolean):357:357 -> lambda$fetchStatus$11
+    120:133:void lambda$fetchStatus$11(java.lang.String,boolean):365:365 -> lambda$fetchStatus$11
+    134:145:void lambda$fetchStatus$11(java.lang.String,boolean):370:370 -> lambda$fetchStatus$11
+    0:3:void lambda$fetchStatus$8(java.lang.String,org.json.JSONObject):363:363 -> lambda$fetchStatus$8
+    0:18:void lambda$fetchStatus$9(java.lang.String):365:365 -> lambda$fetchStatus$9
+    19:22:void lambda$fetchStatus$9(java.lang.String):366:366 -> lambda$fetchStatus$9
+    0:5:void lambda$onCreate$0(android.view.View):147:147 -> lambda$onCreate$0
+    0:5:void lambda$onCreate$1(android.view.View):148:148 -> lambda$onCreate$1
+    0:3:void lambda$onCreate$2(android.view.View):149:149 -> lambda$onCreate$2
+    0:13:void lambda$onCreate$3(android.view.View):175:175 -> lambda$onCreate$3
+    14:19:void lambda$onCreate$3(android.view.View):176:176 -> lambda$onCreate$3
+    20:23:void lambda$onCreate$3(android.view.View):177:177 -> lambda$onCreate$3
+    0:6:void lambda$onCreate$4(android.view.View):201:201 -> lambda$onCreate$4
+    0:21:void lambda$onCreate$5(java.lang.String[],android.view.View):221:221 -> lambda$onCreate$5
+    1:4:void lambda$onCreate$6(java.lang.String,android.view.View):248:248 -> lambda$onCreate$6
+    0:24:void lambda$onCreate$7(java.lang.String,android.view.View):280:280 -> lambda$onCreate$7
+    0:4:java.lang.String lambda$scanNetworkForTvs$14(java.lang.String):477:477 -> lambda$scanNetworkForTvs$14
+    5:16:java.lang.String lambda$scanNetworkForTvs$14(java.lang.String):478:478 -> lambda$scanNetworkForTvs$14
+    17:21:java.lang.String lambda$scanNetworkForTvs$14(java.lang.String):480:480 -> lambda$scanNetworkForTvs$14
+    22:32:java.lang.String lambda$scanNetworkForTvs$14(java.lang.String):477:477 -> lambda$scanNetworkForTvs$14
+    2:15:void lambda$scanNetworkForTvs$15(java.lang.String):500:500 -> lambda$scanNetworkForTvs$15
+    16:19:void lambda$scanNetworkForTvs$15(java.lang.String):501:501 -> lambda$scanNetworkForTvs$15
+    20:30:void lambda$scanNetworkForTvs$15(java.lang.String):503:503 -> lambda$scanNetworkForTvs$15
+    0:4:void lambda$scanNetworkForTvs$16():461:461 -> lambda$scanNetworkForTvs$16
+    5:19:void lambda$scanNetworkForTvs$16():462:462 -> lambda$scanNetworkForTvs$16
+    20:25:void lambda$scanNetworkForTvs$16():464:464 -> lambda$scanNetworkForTvs$16
+    26:35:void lambda$scanNetworkForTvs$16():465:465 -> lambda$scanNetworkForTvs$16
+    36:49:void lambda$scanNetworkForTvs$16():466:466 -> lambda$scanNetworkForTvs$16
+    50:64:void lambda$scanNetworkForTvs$16():468:468 -> lambda$scanNetworkForTvs$16
+    65:78:void lambda$scanNetworkForTvs$16():469:469 -> lambda$scanNetworkForTvs$16
+    79:82:void lambda$scanNetworkForTvs$16():473:473 -> lambda$scanNetworkForTvs$16
+    83:87:void lambda$scanNetworkForTvs$16():474:474 -> lambda$scanNetworkForTvs$16
+    88:103:void lambda$scanNetworkForTvs$16():475:475 -> lambda$scanNetworkForTvs$16
+    104:116:void lambda$scanNetworkForTvs$16():476:476 -> lambda$scanNetworkForTvs$16
+    117:132:void lambda$scanNetworkForTvs$16():486:486 -> lambda$scanNetworkForTvs$16
+    133:142:void lambda$scanNetworkForTvs$16():488:488 -> lambda$scanNetworkForTvs$16
+    143:145:void lambda$scanNetworkForTvs$16():495:495 -> lambda$scanNetworkForTvs$16
+    146:157:void lambda$scanNetworkForTvs$16():498:498 -> lambda$scanNetworkForTvs$16
+    3:8:void lambda$sendAction$12(boolean,java.lang.String):446:446 -> lambda$sendAction$12
+    9:17:void lambda$sendAction$12(boolean,java.lang.String):447:447 -> lambda$sendAction$12
+    18:21:void lambda$sendAction$12(boolean,java.lang.String):450:450 -> lambda$sendAction$12
+    0:26:void lambda$sendAction$13(java.lang.String,java.lang.String,boolean):430:430 -> lambda$sendAction$13
+    27:34:void lambda$sendAction$13(java.lang.String,java.lang.String,boolean):431:431 -> lambda$sendAction$13
+    35:39:void lambda$sendAction$13(java.lang.String,java.lang.String,boolean):432:432 -> lambda$sendAction$13
+    40:42:void lambda$sendAction$13(java.lang.String,java.lang.String,boolean):433:433 -> lambda$sendAction$13
+    43:47:void lambda$sendAction$13(java.lang.String,java.lang.String,boolean):434:434 -> lambda$sendAction$13
+    48:55:void lambda$sendAction$13(java.lang.String,java.lang.String,boolean):435:435 -> lambda$sendAction$13
+    56:60:void lambda$sendAction$13(java.lang.String,java.lang.String,boolean):437:437 -> lambda$sendAction$13
+    61:64:void lambda$sendAction$13(java.lang.String,java.lang.String,boolean):438:438 -> lambda$sendAction$13
+    65:76:void lambda$sendAction$13(java.lang.String,java.lang.String,boolean):439:439 -> lambda$sendAction$13
+    77:88:void lambda$sendAction$13(java.lang.String,java.lang.String,boolean):441:441 -> lambda$sendAction$13
+    89:91:void lambda$sendAction$13(java.lang.String,java.lang.String,boolean):442:442 -> lambda$sendAction$13
+    92:100:void lambda$sendAction$13(java.lang.String,java.lang.String,boolean):443:443 -> lambda$sendAction$13
+    101:108:void lambda$sendAction$13(java.lang.String,java.lang.String,boolean):444:444 -> lambda$sendAction$13
+    109:119:void lambda$sendAction$13(java.lang.String,java.lang.String,boolean):445:445 -> lambda$sendAction$13
+    120:129:void lambda$sendAction$13(java.lang.String,java.lang.String,boolean):438:438 -> lambda$sendAction$13
+    0:3:void $r8$lambda$dIhw1gJ8DOGkPziP_5d_oFC8JAg(com.gathin.tvcompanion.PhoneMainActivity):0:0 -> m
+      # {"id":"com.android.tools.r8.synthesized"}
+    0:3:void $r8$lambda$e5BIsuesMmU8TiPxGm4kuOafRiw(android.view.View$OnClickListener,android.view.View):0:0 -> n
+      # {"id":"com.android.tools.r8.synthesized"}
+    0:3:void $r8$lambda$fp6kRoKpNeJtbIyv2pe9mQE6Rn0(com.gathin.tvcompanion.PhoneMainActivity,java.lang.String,org.json.JSONObject):0:0 -> o
+      # {"id":"com.android.tools.r8.synthesized"}
+    2:4:void onCreate(android.os.Bundle):88:88 -> onCreate
+    5:16:void onCreate(android.os.Bundle):89:89 -> onCreate
+    17:25:void onCreate(android.os.Bundle):91:91 -> onCreate
+    26:28:void onCreate(android.os.Bundle):93:93 -> onCreate
+    29:31:void onCreate(android.os.Bundle):94:94 -> onCreate
+    32:38:void onCreate(android.os.Bundle):97:97 -> onCreate
+    39:50:void onCreate(android.os.Bundle):98:98 -> onCreate
+    51:55:void onCreate(android.os.Bundle):100:100 -> onCreate
+    56:59:void onCreate(android.os.Bundle):101:101 -> onCreate
+    60:62:void onCreate(android.os.Bundle):102:102 -> onCreate
+    63:67:void onCreate(android.os.Bundle):104:104 -> onCreate
+    68:72:void onCreate(android.os.Bundle):105:105 -> onCreate
+    73:78:void onCreate(android.os.Bundle):106:106 -> onCreate
+    79:91:void onCreate(android.os.Bundle):107:107 -> onCreate
+    92:94:void onCreate(android.os.Bundle):108:108 -> onCreate
+    95:101:void onCreate(android.os.Bundle):111:111 -> onCreate
+    102:106:void onCreate(android.os.Bundle):112:112 -> onCreate
+    107:114:void onCreate(android.os.Bundle):113:113 -> onCreate
+    115:122:void onCreate(android.os.Bundle):114:114 -> onCreate
+    123:129:void onCreate(android.os.Bundle):115:115 -> onCreate
+    130:153:void onCreate(android.os.Bundle):116:116 -> onCreate
+    154:170:void onCreate(android.os.Bundle):117:117 -> onCreate
+    171:178:void onCreate(android.os.Bundle):118:118 -> onCreate
+    179:184:void onCreate(android.os.Bundle):120:120 -> onCreate
+    185:189:void onCreate(android.os.Bundle):121:121 -> onCreate
+    190:196:void onCreate(android.os.Bundle):123:123 -> onCreate
+    197:201:void onCreate(android.os.Bundle):124:124 -> onCreate
+    202:209:void onCreate(android.os.Bundle):125:125 -> onCreate
+    210:216:void onCreate(android.os.Bundle):126:126 -> onCreate
+    217:221:void onCreate(android.os.Bundle):127:127 -> onCreate
+    222:226:void onCreate(android.os.Bundle):128:128 -> onCreate
+    227:233:void onCreate(android.os.Bundle):130:130 -> onCreate
+    234:238:void onCreate(android.os.Bundle):131:131 -> onCreate
+    239:246:void onCreate(android.os.Bundle):132:132 -> onCreate
+    247:253:void onCreate(android.os.Bundle):133:133 -> onCreate
+    254:260:void onCreate(android.os.Bundle):134:134 -> onCreate
+    261:266:void onCreate(android.os.Bundle):136:136 -> onCreate
+    267:272:void onCreate(android.os.Bundle):137:137 -> onCreate
+    273:277:void onCreate(android.os.Bundle):138:138 -> onCreate
+    278:283:void onCreate(android.os.Bundle):141:141 -> onCreate
+    284:288:void onCreate(android.os.Bundle):143:143 -> onCreate
+    289:291:void onCreate(android.os.Bundle):144:144 -> onCreate
+    292:296:void onCreate(android.os.Bundle):145:145 -> onCreate
+    297:299:void onCreate(android.os.Bundle):146:146 -> onCreate
+    300:314:void onCreate(android.os.Bundle):147:147 -> onCreate
+    315:329:void onCreate(android.os.Bundle):148:148 -> onCreate
+    330:344:void onCreate(android.os.Bundle):149:149 -> onCreate
+    345:347:void onCreate(android.os.Bundle):150:150 -> onCreate
+    348:350:void onCreate(android.os.Bundle):151:151 -> onCreate
+    351:355:void onCreate(android.os.Bundle):153:153 -> onCreate
+    356:358:void onCreate(android.os.Bundle):154:154 -> onCreate
+    359:361:void onCreate(android.os.Bundle):155:155 -> onCreate
+    362:366:void onCreate(android.os.Bundle):156:156 -> onCreate
+    367:372:void onCreate(android.os.Bundle):158:158 -> onCreate
+    373:379:void onCreate(android.os.Bundle):160:160 -> onCreate
+    380:384:void onCreate(android.os.Bundle):161:161 -> onCreate
+    385:391:void onCreate(android.os.Bundle):162:162 -> onCreate
+    392:399:void onCreate(android.os.Bundle):163:163 -> onCreate
+    400:404:void onCreate(android.os.Bundle):164:164 -> onCreate
+    405:411:void onCreate(android.os.Bundle):165:165 -> onCreate
+    412:416:void onCreate(android.os.Bundle):166:166 -> onCreate
+    417:421:void onCreate(android.os.Bundle):167:167 -> onCreate
+    422:444:void onCreate(android.os.Bundle):168:168 -> onCreate
+    445:459:void onCreate(android.os.Bundle):169:169 -> onCreate
+    460:468:void onCreate(android.os.Bundle):170:170 -> onCreate
+    469:474:void onCreate(android.os.Bundle):171:171 -> onCreate
+    475:479:void onCreate(android.os.Bundle):172:172 -> onCreate
+    480:497:void onCreate(android.os.Bundle):174:174 -> onCreate
+    498:500:void onCreate(android.os.Bundle):180:180 -> onCreate
+    501:503:void onCreate(android.os.Bundle):181:181 -> onCreate
+    504:510:void onCreate(android.os.Bundle):183:183 -> onCreate
+    511:515:void onCreate(android.os.Bundle):184:184 -> onCreate
+    516:523:void onCreate(android.os.Bundle):185:185 -> onCreate
+    524:530:void onCreate(android.os.Bundle):186:186 -> onCreate
+    531:540:void onCreate(android.os.Bundle):187:187 -> onCreate
+    541:546:void onCreate(android.os.Bundle):188:188 -> onCreate
+    547:552:void onCreate(android.os.Bundle):190:190 -> onCreate
+    553:557:void onCreate(android.os.Bundle):191:191 -> onCreate
+    558:563:void onCreate(android.os.Bundle):194:194 -> onCreate
+    564:571:void onCreate(android.os.Bundle):195:195 -> onCreate
+    572:574:void onCreate(android.os.Bundle):196:196 -> onCreate
+    575:579:void onCreate(android.os.Bundle):197:197 -> onCreate
+    580:582:void onCreate(android.os.Bundle):198:198 -> onCreate
+    583:600:void onCreate(android.os.Bundle):200:200 -> onCreate
+    601:608:void onCreate(android.os.Bundle):202:202 -> onCreate
+    609:614:void onCreate(android.os.Bundle):204:204 -> onCreate
+    615:617:void onCreate(android.os.Bundle):205:205 -> onCreate
+    618:623:void onCreate(android.os.Bundle):208:208 -> onCreate
+    624:629:void onCreate(android.os.Bundle):209:209 -> onCreate
+    630:632:void onCreate(android.os.Bundle):210:210 -> onCreate
+    633:713:void onCreate(android.os.Bundle):211:211 -> onCreate
+    714:717:void onCreate(android.os.Bundle):216:216 -> onCreate
+    718:723:void onCreate(android.os.Bundle):217:217 -> onCreate
+    724:743:void onCreate(android.os.Bundle):218:218 -> onCreate
+    744:749:void onCreate(android.os.Bundle):220:220 -> onCreate
+    750:753:void onCreate(android.os.Bundle):218:218 -> onCreate
+    754:758:void onCreate(android.os.Bundle):222:222 -> onCreate
+    759:760:void onCreate(android.os.Bundle):223:223 -> onCreate
+    761:766:void onCreate(android.os.Bundle):224:224 -> onCreate
+    767:773:void onCreate(android.os.Bundle):225:225 -> onCreate
+    774:792:void onCreate(android.os.Bundle):226:226 -> onCreate
+    793:808:void onCreate(android.os.Bundle):227:227 -> onCreate
+    809:811:void onCreate(android.os.Bundle):229:229 -> onCreate
+    812:817:void onCreate(android.os.Bundle):232:232 -> onCreate
+    818:823:void onCreate(android.os.Bundle):233:233 -> onCreate
+    824:826:void onCreate(android.os.Bundle):234:234 -> onCreate
+    827:899:void onCreate(android.os.Bundle):235:235 -> onCreate
+    900:902:void onCreate(android.os.Bundle):245:245 -> onCreate
+    903:906:void onCreate(android.os.Bundle):246:246 -> onCreate
+    907:926:void onCreate(android.os.Bundle):247:247 -> onCreate
+    927:931:void onCreate(android.os.Bundle):249:249 -> onCreate
+    932:934:void onCreate(android.os.Bundle):250:250 -> onCreate
+    935:940:void onCreate(android.os.Bundle):251:251 -> onCreate
+    941:947:void onCreate(android.os.Bundle):252:252 -> onCreate
+    948:966:void onCreate(android.os.Bundle):253:253 -> onCreate
+    967:972:void onCreate(android.os.Bundle):254:254 -> onCreate
+    973:975:void onCreate(android.os.Bundle):256:256 -> onCreate
+    976:981:void onCreate(android.os.Bundle):259:259 -> onCreate
+    982:987:void onCreate(android.os.Bundle):260:260 -> onCreate
+    988:990:void onCreate(android.os.Bundle):261:261 -> onCreate
+    991:1095:void onCreate(android.os.Bundle):262:262 -> onCreate
+    1096:1098:void onCreate(android.os.Bundle):276:276 -> onCreate
+    1099:1100:void onCreate(android.os.Bundle):277:277 -> onCreate
+    1101:1118:void onCreate(android.os.Bundle):278:278 -> onCreate
+    1119:1123:void onCreate(android.os.Bundle):283:283 -> onCreate
+    1124:1126:void onCreate(android.os.Bundle):284:284 -> onCreate
+    1127:1132:void onCreate(android.os.Bundle):285:285 -> onCreate
+    1133:1139:void onCreate(android.os.Bundle):286:286 -> onCreate
+    1140:1158:void onCreate(android.os.Bundle):287:287 -> onCreate
+    1159:1165:void onCreate(android.os.Bundle):288:288 -> onCreate
+    1166:1168:void onCreate(android.os.Bundle):290:290 -> onCreate
+    1169:1172:void onCreate(android.os.Bundle):292:292 -> onCreate
+    0:2:void onPause():304:304 -> onPause
+    3:10:void onPause():305:305 -> onPause
+    0:2:void onResume():297:297 -> onResume
+    3:9:void onResume():298:298 -> onResume
+    10:17:void onResume():299:299 -> onResume
+    0:3:void $r8$lambda$gFDiEP0zL69JfupkhUtZ4w1q13o(com.gathin.tvcompanion.PhoneMainActivity,java.lang.String,boolean):0:0 -> p
+      # {"id":"com.android.tools.r8.synthesized"}
+    0:4:void populateDefaultPlan():316:316 -> populateDefaultPlan
+    5:12:void populateDefaultPlan():317:317 -> populateDefaultPlan
+    13:17:void populateDefaultPlan():318:318 -> populateDefaultPlan
+    18:22:void populateDefaultPlan():319:319 -> populateDefaultPlan
+    23:27:void populateDefaultPlan():320:320 -> populateDefaultPlan
+    28:36:void populateDefaultPlan():321:321 -> populateDefaultPlan
+    0:3:void $r8$lambda$lwkUPZ8-wTR2MsH72Gmmr-QCgl8(com.gathin.tvcompanion.PhoneMainActivity,java.lang.String[],android.view.View):0:0 -> q
+      # {"id":"com.android.tools.r8.synthesized"}
+    0:3:void $r8$lambda$mUoHfF1a2Sl2orDLO4TFmfYCVoM(com.gathin.tvcompanion.PhoneMainActivity,java.lang.String):0:0 -> r
+      # {"id":"com.android.tools.r8.synthesized"}
+    0:4:android.graphics.drawable.GradientDrawable roundRect(int,int,int):582:582 -> roundRect
+    5:7:android.graphics.drawable.GradientDrawable roundRect(int,int,int):583:583 -> roundRect
+    8:16:android.graphics.drawable.GradientDrawable roundRect(int,int,int):584:584 -> roundRect
+    17:28:android.graphics.drawable.GradientDrawable roundRect(int,int,int):585:585 -> roundRect
+    0:3:void $r8$lambda$qn1DECnGpdfGSwgrmR6xx-qQ72w(com.gathin.tvcompanion.PhoneMainActivity,android.view.View):0:0 -> s
+      # {"id":"com.android.tools.r8.synthesized"}
+    0:9:void scanNetworkForTvs():459:459 -> scanNetworkForTvs
+    10:20:void scanNetworkForTvs():460:460 -> scanNetworkForTvs
+    0:20:void selectHost(java.lang.String):309:309 -> selectHost
+    21:25:void selectHost(java.lang.String):310:310 -> selectHost
+    26:47:void selectHost(java.lang.String):311:311 -> selectHost
+    48:51:void selectHost(java.lang.String):312:312 -> selectHost
+    0:1:void sendAction(java.lang.String,boolean):427:427 -> sendAction
+    2:12:void sendAction(java.lang.String,boolean):428:428 -> sendAction
+    0:2:android.os.Handler -$$Nest$fgetuiHandler(com.gathin.tvcompanion.PhoneMainActivity):0:0 -> t
+      # {"id":"com.android.tools.r8.synthesized"}
+    0:4:void -$$Nest$mfetchStatus(com.gathin.tvcompanion.PhoneMainActivity):0:0 -> u
+      # {"id":"com.android.tools.r8.synthesized"}
+com.gathin.tvcompanion.PhoneMainActivity$$ExternalSyntheticLambda0 -> com.gathin.tvcompanion.a:
+# {"id":"sourceFile","fileName":"R8$$SyntheticClass"}
+# {"id":"com.android.tools.r8.synthesized"}
+    com.gathin.tvcompanion.PhoneMainActivity com.gathin.tvcompanion.PhoneMainActivity$$InternalSyntheticLambda$1$03d50241d69fe8f29b0dc96ee90fdaf638c479d619ab4533bf560c9f73c40661$0.f$0 -> a
+      # {"id":"com.android.tools.r8.synthesized"}
+    java.lang.String com.gathin.tvcompanion.PhoneMainActivity$$InternalSyntheticLambda$1$03d50241d69fe8f29b0dc96ee90fdaf638c479d619ab4533bf560c9f73c40661$0.f$1 -> b
+      # {"id":"com.android.tools.r8.synthesized"}
+    java.lang.String com.gathin.tvcompanion.PhoneMainActivity$$InternalSyntheticLambda$1$03d50241d69fe8f29b0dc96ee90fdaf638c479d619ab4533bf560c9f73c40661$0.f$2 -> c
+      # {"id":"com.android.tools.r8.synthesized"}
+    boolean com.gathin.tvcompanion.PhoneMainActivity$$InternalSyntheticLambda$1$03d50241d69fe8f29b0dc96ee90fdaf638c479d619ab4533bf560c9f73c40661$0.f$3 -> d
+      # {"id":"com.android.tools.r8.synthesized"}
+    0:11:void <init>(com.gathin.tvcompanion.PhoneMainActivity,java.lang.String,java.lang.String,boolean):0:0 -> <init>
+      # {"id":"com.android.tools.r8.synthesized"}
+    0:11:void run():0:0 -> run
+      # {"id":"com.android.tools.r8.synthesized"}
+com.gathin.tvcompanion.PhoneMainActivity$$ExternalSyntheticLambda10 -> com.gathin.tvcompanion.b:
+# {"id":"sourceFile","fileName":"R8$$SyntheticClass"}
+# {"id":"com.android.tools.r8.synthesized"}
+    java.lang.String com.gathin.tvcompanion.PhoneMainActivity$$InternalSyntheticLambda$1$45a3909d3882f2983158438f7218bb877b98e96b7e323335696f1901b869b972$0.f$0 -> a
+      # {"id":"com.android.tools.r8.synthesized"}
+    0:5:void <init>(java.lang.String):0:0 -> <init>
+      # {"id":"com.android.tools.r8.synthesized"}
+    0:6:java.lang.Object call():0:0 -> call
+      # {"id":"com.android.tools.r8.synthesized"}
+com.gathin.tvcompanion.PhoneMainActivity$$ExternalSyntheticLambda11 -> com.gathin.tvcompanion.c:
+# {"id":"sourceFile","fileName":"R8$$SyntheticClass"}
+# {"id":"com.android.tools.r8.synthesized"}
+    int $r8$classId -> a
+      # {"id":"com.android.tools.r8.synthesized"}
+    com.gathin.tvcompanion.PhoneMainActivity com.gathin.tvcompanion.PhoneMainActivity$$InternalSyntheticLambda$1$45a3909d3882f2983158438f7218bb877b98e96b7e323335696f1901b869b972$1.f$0 -> b
+      # {"id":"com.android.tools.r8.synthesized"}
+    java.lang.String com.gathin.tvcompanion.PhoneMainActivity$$InternalSyntheticLambda$1$45a3909d3882f2983158438f7218bb877b98e96b7e323335696f1901b869b972$1.f$1 -> c
+      # {"id":"com.android.tools.r8.synthesized"}
+    0:9:void <init>(com.gathin.tvcompanion.PhoneMainActivity,java.lang.String,int):0:0 -> <init>
+      # {"id":"com.android.tools.r8.synthesized"}
+    0:29:void run():0:0 -> run
+      # {"id":"com.android.tools.r8.synthesized"}
+com.gathin.tvcompanion.PhoneMainActivity$$ExternalSyntheticLambda12 -> com.gathin.tvcompanion.d:
+# {"id":"sourceFile","fileName":"R8$$SyntheticClass"}
+# {"id":"com.android.tools.r8.synthesized"}
+    int $r8$classId -> a
+      # {"id":"com.android.tools.r8.synthesized"}
+    android.view.View$OnClickListener com.gathin.tvcompanion.PhoneMainActivity$$InternalSyntheticLambda$1$4d4cf08167b6e4348dfd8c0a7637ea69e8fe8a1c741eacf561173dc747708ad4$0.f$0 -> b
+      # {"id":"com.android.tools.r8.synthesized"}
+    0:7:void <init>(android.view.View$OnClickListener,int):0:0 -> <init>
+      # {"id":"com.android.tools.r8.synthesized"}
+    0:17:void onClick(android.view.View):0:0 -> onClick
+      # {"id":"com.android.tools.r8.synthesized"}
+com.gathin.tvcompanion.PhoneMainActivity$$ExternalSyntheticLambda13 -> com.gathin.tvcompanion.e:
+# {"id":"sourceFile","fileName":"R8$$SyntheticClass"}
+# {"id":"com.android.tools.r8.synthesized"}
+    int $r8$classId -> a
+      # {"id":"com.android.tools.r8.synthesized"}
+    com.gathin.tvcompanion.PhoneMainActivity com.gathin.tvcompanion.PhoneMainActivity$$InternalSyntheticLambda$1$81eed74dbe943d10f9b8fdf63c7db6a2a5772ca77fb34c776bf6d828a85feb36$0.f$0 -> b
+      # {"id":"com.android.tools.r8.synthesized"}
+    boolean com.gathin.tvcompanion.PhoneMainActivity$$InternalSyntheticLambda$1$81eed74dbe943d10f9b8fdf63c7db6a2a5772ca77fb34c776bf6d828a85feb36$0.f$2 -> c
+      # {"id":"com.android.tools.r8.synthesized"}
+    java.lang.String com.gathin.tvcompanion.PhoneMainActivity$$InternalSyntheticLambda$1$81eed74dbe943d10f9b8fdf63c7db6a2a5772ca77fb34c776bf6d828a85feb36$0.f$1 -> d
+      # {"id":"com.android.tools.r8.synthesized"}
+    1:1:void <init>(com.gathin.tvcompanion.PhoneMainActivity,java.lang.String,boolean):0:0 -> <init>
+      # {"id":"com.android.tools.r8.synthesized"}
+    2:2:void <init>(com.gathin.tvcompanion.PhoneMainActivity,boolean,java.lang.String):0:0 -> <init>
+      # {"id":"com.android.tools.r8.synthesized"}
+    0:25:void run():0:0 -> run
+      # {"id":"com.android.tools.r8.synthesized"}
+com.gathin.tvcompanion.PhoneMainActivity$$ExternalSyntheticLambda15 -> com.gathin.tvcompanion.f:
+# {"id":"sourceFile","fileName":"R8$$SyntheticClass"}
+# {"id":"com.android.tools.r8.synthesized"}
+    com.gathin.tvcompanion.PhoneMainActivity com.gathin.tvcompanion.PhoneMainActivity$$InternalSyntheticLambda$1$d7b4b6389ceea4d9bc028d1710169da6cbbdd0869edca9732b5a6ce7a16c47d3$0.f$0 -> a
+      # {"id":"com.android.tools.r8.synthesized"}
+    0:5:void <init>(com.gathin.tvcompanion.PhoneMainActivity):0:0 -> <init>
+      # {"id":"com.android.tools.r8.synthesized"}
+    0:5:void run():0:0 -> run
+      # {"id":"com.android.tools.r8.synthesized"}
+com.gathin.tvcompanion.PhoneMainActivity$$ExternalSyntheticLambda16 -> com.gathin.tvcompanion.g:
+# {"id":"sourceFile","fileName":"R8$$SyntheticClass"}
+# {"id":"com.android.tools.r8.synthesized"}
+    com.gathin.tvcompanion.PhoneMainActivity com.gathin.tvcompanion.PhoneMainActivity$$InternalSyntheticLambda$1$f67254e7241f8c5686766d8952878b620d69db8642f9239339ce1d81a80fe725$0.f$0 -> a
+      # {"id":"com.android.tools.r8.synthesized"}
+    java.lang.String com.gathin.tvcompanion.PhoneMainActivity$$InternalSyntheticLambda$1$f67254e7241f8c5686766d8952878b620d69db8642f9239339ce1d81a80fe725$0.f$1 -> b
+      # {"id":"com.android.tools.r8.synthesized"}
+    org.json.JSONObject com.gathin.tvcompanion.PhoneMainActivity$$InternalSyntheticLambda$1$f67254e7241f8c5686766d8952878b620d69db8642f9239339ce1d81a80fe725$0.f$2 -> c
+      # {"id":"com.android.tools.r8.synthesized"}
+    0:9:void <init>(com.gathin.tvcompanion.PhoneMainActivity,java.lang.String,org.json.JSONObject):0:0 -> <init>
+      # {"id":"com.android.tools.r8.synthesized"}
+    0:9:void run():0:0 -> run
+      # {"id":"com.android.tools.r8.synthesized"}
+com.gathin.tvcompanion.PhoneMainActivity$$ExternalSyntheticLambda2 -> com.gathin.tvcompanion.h:
+# {"id":"sourceFile","fileName":"R8$$SyntheticClass"}
+# {"id":"com.android.tools.r8.synthesized"}
+    int $r8$classId -> a
+      # {"id":"com.android.tools.r8.synthesized"}
+    com.gathin.tvcompanion.PhoneMainActivity com.gathin.tvcompanion.PhoneMainActivity$$InternalSyntheticLambda$1$27977308e68f1ef5f55760c0c0b3d0733542d8fa9d3708dcba7df089bda424c8$0.f$0 -> b
+      # {"id":"com.android.tools.r8.synthesized"}
+    0:7:void <init>(com.gathin.tvcompanion.PhoneMainActivity,int):0:0 -> <init>
+      # {"id":"com.android.tools.r8.synthesized"}
+    0:35:void onClick(android.view.View):0:0 -> onClick
+      # {"id":"com.android.tools.r8.synthesized"}
+com.gathin.tvcompanion.PhoneMainActivity$$ExternalSyntheticLambda8 -> com.gathin.tvcompanion.i:
+# {"id":"sourceFile","fileName":"R8$$SyntheticClass"}
+# {"id":"com.android.tools.r8.synthesized"}
+    int $r8$classId -> a
+      # {"id":"com.android.tools.r8.synthesized"}
+    com.gathin.tvcompanion.PhoneMainActivity com.gathin.tvcompanion.PhoneMainActivity$$InternalSyntheticLambda$1$27977308e68f1ef5f55760c0c0b3d0733542d8fa9d3708dcba7df089bda424c8$6.f$0 -> b
+      # {"id":"com.android.tools.r8.synthesized"}
+    java.lang.String com.gathin.tvcompanion.PhoneMainActivity$$InternalSyntheticLambda$1$27977308e68f1ef5f55760c0c0b3d0733542d8fa9d3708dcba7df089bda424c8$6.f$1 -> c
+      # {"id":"com.android.tools.r8.residualsignature","signature":"Ljava/io/Serializable;"}
+      # {"id":"com.android.tools.r8.synthesized"}
+    0:9:void <init>(com.gathin.tvcompanion.PhoneMainActivity,java.io.Serializable,int):0:0 -> <init>
+      # {"id":"com.android.tools.r8.synthesized"}
+    0:35:void onClick(android.view.View):0:0 -> onClick
+      # {"id":"com.android.tools.r8.synthesized"}
+com.gathin.tvcompanion.PhoneMainActivity$1 -> com.gathin.tvcompanion.PhoneMainActivity$1:
+# {"id":"sourceFile","fileName":"PhoneMainActivity.java"}
+    0:5:void <init>(com.gathin.tvcompanion.PhoneMainActivity):78:78 -> <init>
+    0:4:void run():81:81 -> run
+    5:16:void run():82:82 -> run

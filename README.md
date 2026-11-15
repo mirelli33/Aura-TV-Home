@@ -20,7 +20,17 @@ Sustituye por completo el launcher pesado de fábrica y PatchWall, eliminando el
 
 ---
 
-## ✨ Características y Mejoras de la Versión 2.4.0 (`CleanYourTV v3.5` + `36 Add-ons` + `Apple TV+ Artwork` + `ui-ux-pro-max` + `Free My TV`)
+## ✨ Características y Mejoras de la Versión 2.4.0 (`CleanYourTV v3.5` + `App Teléfono Android` + `36 Add-ons` + `Apple TV+ Artwork` + `ui-ux-pro-max` + `Free My TV`)
+
+### 0. 📱 Nueva App para Teléfono Android (`GathinTVPhone-v2.4.0.apk` + Panel Web Wi-Fi `:8765`)
+Inspirada en la sección `/app/android` de `cleanyourtv-website` (*Connect · Analyse · Clean*), esta versión incluye un **módulo nativo para teléfonos Android ([`launcher/phone`](launcher/phone))** compilado en [`backup/GathinTVPhone-v2.4.0.apk`](backup/GathinTVPhone-v2.4.0.apk) y un servidor local ultrarrápido ([`PhoneCompanionServer.java`](launcher/app/src/main/java/com/gathin/tvhome/PhoneCompanionServer.java)) integrado en el launcher del televisor:
+- **Paso 1 · Conectar (`Connect`):** Escanea automáticamente tu red Wi-Fi en busca de tus televisores Xiaomi (`MiTV-MSSP2` en `.65` y `MiTV-MSSP3` en `.73`, o cualquier IP de la red) sin cables ni PC.
+- **Paso 2 · Analizar y Limpiar (`Analyse & Make it clean`):** Muestra en el móvil el estado en vivo del televisor (RAM libre, espacio en GB, escudo **AdGuard DNS**, clima de **Adra** y marcador de streaming), el desglose de **Anuncios / Telemetría / Bloatware / Extras Xiaomi desactivados** y el botón verde **`✨ Limpiar y Optimizar TV (Make it clean)`** que libera memoria RAM a distancia.
+- **Paso 3 · Mando Táctil, Hoja de Aspecto (`Look Sheet`) y Lanzador en 1 Toque:**
+  - Cruceta táctil D-Pad con vibración háptica (`Arriba`, `Abajo`, `Izquierda`, `Derecha`, `OK`, `Atrás`, `Home`, `Volumen +/-`, `Reloj M3`).
+  - Selector en vivo de **Temas Material Design 3** (*Ciclo Solar Adra*, *Lavanda M3*, *Aurora Esmeralda*, *Océano Abisal*, *Negro OLED*), **Filtro Nocturno Cálido (`0%–65%`)** y **Auriculares Bluetooth**.
+  - Apertura directa desde el móvil de **Movistar Plus+, Netflix, Max, Prime Video, SkyShowtime, Disney+, DAZN, RTVE Play, YouTube, TDTChannels, Pluto TV y Stremio**.
+- **Acceso Web Universal sin instalar nada:** También puedes abrir `http://<IP-DE-TU-TV>:8765` (por ejemplo `http://192.168.68.65:8765` o `http://192.168.68.73:8765`) desde el navegador de cualquier móvil Android o iPhone.
 
 ### 1. 🚀 Motor Completo `CleanYourTV v3.5` + 36 Add-ons + 29 Temas (`v2.4.0`)
 - **68 Clases Java Integradas en `com.gathin.tvhome`:**

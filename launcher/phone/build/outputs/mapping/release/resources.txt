@@ -1,0 +1,9 @@
+@drawable/ic_phone_launcher : reachable=true
+@string/phone_app_name : reachable=true
+
+The root reachable resources are:
+ drawable:ic_phone_launcher:2130771968
+ string:phone_app_name:2130837504
+Unused resources are: 
+
+Resource shrinking did not work (grew from 2068 to 2124); using original instead

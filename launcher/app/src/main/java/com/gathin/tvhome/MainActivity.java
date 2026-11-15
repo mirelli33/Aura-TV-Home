@@ -987,6 +987,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
         bindTrendingPicks();
         applyMaterialTheme();
         updateNightModeFilter();
+        PhoneCompanionServer.attach(this);
         updateGreeting();
         updatePanel();
         if (cinematic && heroMeta != null && lastFocused >= 0 && lastFocused < adapter.appCount()) {
@@ -4712,5 +4713,11 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
             default:
                 return getString(R.string.card_state_new);
         }
+    }
+
+    void refreshCompanionUi() {
+        applyMaterialTheme();
+        updateNightModeFilter();
+        updateM3StatusLine();
     }
 }
