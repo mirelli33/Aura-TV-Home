@@ -1,6 +1,6 @@
-# 🏗️ Arquitectura Técnica y Motor Material Design 3 + CleanYourTV v3.5 + tvOS-Launcher Suite (`com.gathin.tvhome` v2.5.0)
+# 🏗️ Arquitectura Técnica — Gathin TV Home v2.6.0 & TV Aura (`com.gathin.tvhome` + `com.gathin.tvcompanion`)
 
-Este documento detalla la arquitectura interna de **Gathin TV Home v2.5.0**, que combina el motor gráfico **Material Design 3 (Material You)**, la suite Smart TV (`SmartTvFeatures.java`, generador ISO QR `io.nayuki.qrcodegen` y galería de 6 salvapantallas `ScreensaverCanvasView.java`), la cartelera de tendencias con renderizado doble capa estilo Apple TV+ y el motor meteorológico/solar de **`free-my-tv`** con el motor **`CleanYourTV v3.5`**, optimizado específicamente para GPUs Mali en televisores Xiaomi (`MiTV-MSSP2` 720p y `MiTV-MSSP3` 1080p, 1.5 GB – 2 GB de RAM).
+Este documento detalla la arquitectura interna de **Gathin TV Home v2.6.0** y la app companion **TV Aura**, combinando **Material Design 3**, **`CleanYourTV v3.5`**, la suite **`tvOS-Launcher`**, auditoría real de privacidad (`TvPrivacyAudit.java`), **mDNS/NSD (`_tvaura._tcp.`)**, **Look Sheet remoto con Watchdog de 90s** y el panel web *"On-Air"* (`assets/companion.html`), optimizado para GPUs Mali en Xiaomi TV (`MiTV-MSSP2` 720p y `MiTV-MSSP3` 1080p).
 
 ---
 
@@ -54,7 +54,8 @@ flowchart TD
 | [`FreeMyTvRepository.java`](../launcher/app/src/main/java/com/gathin/tvhome/FreeMyTvRepository.java) | Motor asíncrono sin claves API externas: clima en vivo con ciudad configurable (`Open-Meteo`), Top Películas España (`iTunes ES`), Series (`TVMaze`) y renderizador doble capa `RGB_565`. |
 | [`MaterialThemeHelper.java`](../launcher/app/src/main/java/com/gathin/tvhome/MaterialThemeHelper.java) | Motor Material Design 3 con caché de bitmap `RGB_565`, lectura en vivo de **CPU % y temperatura °C**, conmutador **AdGuard DNS en 1 clic**, Filtro Nocturno Ámbar, Audio Bluetooth, Scoreboard y optimizador RAM. |
 | [`GlassView.java`](../launcher/app/src/main/java/com/gathin/tvhome/GlassView.java) | Anillo de foco M3 (`glass`, `rim`, `halo`) con `LAYER_TYPE_NONE` (aceleración nativa por `RenderNode` sin realojos FBO en GPUs Mali). |
-| [`PhoneCompanionServer.java`](../launcher/app/src/main/java/com/gathin/tvhome/PhoneCompanionServer.java) & [`PhoneMainActivity.java`](../launcher/phone/src/main/java/com/gathin/tvcompanion/PhoneMainActivity.java) | Servidor HTTP local (`:8765`), interfaz Web móvil y app Android nativa `GathinTVPhone-v2.5.0.apk` con telemetría CPU/Temperatura/RAM y control remoto total. |
+| [`TvPrivacyAudit.java`](../launcher/app/src/main/java/com/gathin/tvhome/TvPrivacyAudit.java) | Auditoría real de paquetes vía `PackageManager` (detector post-OTA), test activo **`NetCheck`** con servidores de control + trackers reales TV y semáforo de seguridad **ADB (`:5555` / `ro.adb.secure`)**. |
+| [`PhoneCompanionServer.java`](../launcher/app/src/main/java/com/gathin/tvhome/PhoneCompanionServer.java), [`companion.html`](../launcher/app/src/main/assets/companion.html) & [`PhoneMainActivity.java`](../launcher/phone/src/main/java/com/gathin/tvcompanion/PhoneMainActivity.java) | Servidor HTTP `:8765` + anuncio mDNS (`_tvaura._tcp.`) + API completa (`/api/status`, `/api/netcheck`, `/api/apps`, `/api/config`, `/api/confirm`, `/api/wallpaper`, `/api/backup`, `/api/restore`, `/api/diagnostics`) + PWA Web *On-Air* + app Android nativa **`TVAura-v2.6.0.apk`**. |
 
 ---
 

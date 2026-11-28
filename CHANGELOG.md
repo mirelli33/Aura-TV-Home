@@ -4,6 +4,33 @@ Registro completo de versiones, cambios arquitectónicos, mejoras de diseño y s
 
 ---
 
+## 🚀 Versión 2.6.0 (`v2.6.0`) — App Móvil **TV Aura**, Auditoría Real + `NetCheck`, Look Sheet Remoto, mDNS y Web PWA *"On-Air"*
+**Fecha:** 28 de noviembre de 2026
+
+### 1. 🐛 Correcciones Críticas Detectadas tras Auditar `cleanyourtv-website`
+- **Overrides reales en `Config.java`:** `Config.load()` ahora lee desde `SharedPreferences` los cambios hechos en la TV o desde TV Aura para `columns` (`4–8`), `glass_style` (`glass`/`rim`/`halo`), `dock_glass`, `single_row`, `sky_intensity` y `festival` (`halloween`/`diwali`/`dussehra`), limpiándolos automáticamente en `syncThemeChoices()` cuando se empuja un tema externo.
+- **Rollback seguro de Private DNS (`MaterialThemeHelper.java`):** Desactivar AdGuard DNS vuelve a `opportunistic` (en lugar de `off`) para evitar falsos *"Sin internet"* en Android TV.
+- **Resolución unificada de paquetes de streaming (`resolveInstalledPackage`):** Unifica automáticamente variantes de Movistar Plus+ (`es.plus.yomvi` / `com.movistarplus.androidtv`), Max (`com.wbd.stream` / `com.hbo_android_tv`), RTVE Play (`com.rtve.androidtv` / `com.rtve.play`) y YouTube/SmartTube en TV, móvil y web.
+- **Enlaces corregidos en `README.md`:** Actualizados los enlaces hacia las carpetas reales de `addons/` (`brightness`, `quiet-hours`, `headphones`, `scoreboard`).
+
+### 2. 📱 Rebranding y Evolución de la App Móvil a **TV Aura (`TVAura-v2.6.0.apk`)** + Panel Web *"On-Air"* (`:8765`)
+- **Descubrimiento Zero-Config mDNS / NSD (`_tvaura._tcp.`):** `PhoneCompanionServer` anuncia el televisor vía `NsdManager` y **TV Aura** lo descubre automáticamente sin escanear 254 IPs (manteniendo escaneo rápido como respaldo).
+- **Look Sheet Remoto + Subida de Wallpaper + Watchdog de 90s (`/api/config`, `/api/confirm`, `/api/wallpaper`):** Cambia columnas (`4–8`), estilos de cristal/dock, cielo solar, festivales y **sube cualquier foto del teléfono o navegador como fondo de pantalla de la TV**, con reversión automática a los 90 s si no confirmas.
+- **Apps Dinámicas (`/api/apps`) + Backup/Restore JSON (`/api/backup`, `/api/restore`) + Diagnóstico Sanitizado (`/api/diagnostics`):** Carga en tiempo real las apps realmente instaladas en tu televisor, permite guardar y restaurar copias JSON (*Save a copy*) y compartir diagnósticos sin IPs ni tokens.
+- **Panel Web *"On-Air"* en [`launcher/app/src/main/assets/companion.html`](launcher/app/src/main/assets/companion.html):** Barra SMPTE `.stripe`, indicador `● ON AIR`, grid 2×2 de telemetría, 3 pestañas (*Mando · Estado/NetCheck · Look Sheet/Apps*), feedback `aria-live`, atajos de teclado en PC/Mac (Flechas + Enter + Esc) y bloqueo opcional por **Token QR** (`X-Aura-Token`).
+
+### 3. 🛡️ Auditoría Real de Paquetes, `NetCheck` DNS y Seguridad ADB (`TvPrivacyAudit.java`)
+- **Auditoría real (*Plan First* + Post-OTA):** Reemplaza el plan estático de `/api/status` por inspección real vía `PackageManager` (Anuncios, Telemetría Xiaomi/Alphonso/Statistic, Bloatware, PatchWall/MiTV+, Tus apps), mostrando alerta visual si una OTA reactiva paquetes.
+- **Test Activo `NetCheck` (`/api/netcheck` e Inspector TV):** Comprueba servidores de control (Cloudflare/Wikipedia) para evitar falsos positivos offline y prueba en vivo el bloqueo DNS de `Alphonso ACR`, `Xiaomi Telemetry`, `MIUI Tracking`, `Google TV Ads` y `Samsung ACR`.
+- **Semáforo de Seguridad ADB (`:5555` / `ro.adb.secure`):** Detecta si el puerto ADB Wi-Fi sigue expuesto en la red local e incluye acceso directo a los ajustes de privacidad para **eliminar el Advertising ID**.
+
+### 4. 💻 Scripts, Showcase Web Estático y `llms.txt`
+- **`build-and-install.ps1`:** Subred local dinámica, parámetros `-DebloatXiaomi` (con backup automático previo), `-DisablePrivateDns` (`opportunistic`) y `-CheckAdbSecurity`, verificación de conectividad DNS y copia de `GathinTVHome-v2.6.0.apk` + `TVAura-v2.6.0.apk`.
+- **`restore.ps1`:** Selección automática de copia de respaldo por `ro.product.device` (`volver` / `machuca` o backup `pre_debloat_*` más reciente).
+- **Web Estática [`docs/index.html`](docs/index.html) + [`llms.txt`](llms.txt):** Landing *"On-Air"* con comparativa interactiva **Before/After**, explorador filtrable con copia de comandos PowerShell y resumen estructurado `llms.txt`.
+
+---
+
 ## 🚀 Versión 2.5.0 (`v2.5.0`) — Suite Smart TV (tvOS-Launcher + CleanYourTV v3.5), Galería Multi-Salvapantallas y Optimización GPU Mali
 **Fecha:** 28 de noviembre de 2026
 

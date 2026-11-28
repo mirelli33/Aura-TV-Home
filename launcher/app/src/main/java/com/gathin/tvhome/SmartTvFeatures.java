@@ -560,14 +560,14 @@ public final class SmartTvFeatures {
 
     private static final String[][] STREAMING_PLATFORMS = {
             {"com.netflix.ninja", "Netflix", "🎬 Reanudar perfil y fila Seguir Viendo", "#E50914"},
-            {"com.movistarplus.androidtv", "Movistar Plus+", "📺 Canales en directo y bajo demanda", "#00A9E0"},
-            {"com.hbo_android_tv", "Max", "🍿 Continuar episodio o película en Max", "#4F378B"},
+            {"es.plus.yomvi", "Movistar Plus+", "📺 Canales en directo y bajo demanda", "#00A9E0"},
+            {"com.wbd.stream", "Max", "🍿 Continuar episodio o película en Max", "#4F378B"},
             {"com.amazon.amazonvideo.livingroom", "Prime Video", "🎞️ Continuar reproducción en Prime Video", "#00A8E1"},
             {"com.disney.disneyplus", "Disney+", "✨ Reanudar contenido en Disney+", "#113CCF"},
             {"com.skyshowtime.skyshowtime.google", "SkyShowtime", "🎭 Seguir viendo en SkyShowtime", "#6C3082"},
             {"com.google.android.youtube.tv", "YouTube", "▶️ Historial y vídeos recientes en YouTube", "#FF0000"},
             {"com.dazn", "DAZN", "⚽ Retransmisiones deportivas en vivo", "#242424"},
-            {"com.rtve.play", "RTVE Play", "📡 Directos y programas a la carta", "#FF6600"},
+            {"com.rtve.androidtv", "RTVE Play", "📡 Directos y programas a la carta", "#FF6600"},
             {"com.stremio.one", "Stremio", "🧲 Biblioteca y Cinema Hub en Stremio", "#8A5AAB"},
             {"org.xbmc.kodi", "Kodi", "🎞️ Reproductor multimedia local y addons", "#17B2E7"}
     };
@@ -589,9 +589,10 @@ public final class SmartTvFeatures {
 
         List<String[]> installed = new ArrayList<>();
         for (String[] p : STREAMING_PLATFORMS) {
+            String resolved = MaterialThemeHelper.resolveInstalledPackage(activity, p[0]);
             try {
-                pm.getPackageInfo(p[0], 0);
-                installed.add(p);
+                pm.getPackageInfo(resolved, 0);
+                installed.add(new String[]{resolved, p[1], p[2], p[3]});
             } catch (Throwable ignored) {
             }
         }
@@ -963,14 +964,16 @@ public final class SmartTvFeatures {
     }
 
     public static void showCompanionQrDialog(Activity activity) {
-        Dialog dialog = createGlassDialog(activity, 0.72f);
+        Dialog dialog = createGlassDialog(activity, 0.76f);
         LinearLayout root = createDialogContainer(activity);
 
         String ip = getLocalIpv4Address();
-        String url = "http://" + ip + ":" + PhoneCompanionServer.PORT;
+        String token = PhoneCompanionServer.getOrCreateToken(activity);
+        String url = "http://" + ip + ":" + PhoneCompanionServer.PORT + "/?token=" + token;
+        String shortUrl = "http://" + ip + ":" + PhoneCompanionServer.PORT;
 
-        addDialogHeader(activity, root, "📲 CONECTAR MANDO MÓVIL · ESCANEA EL CÓDIGO QR",
-                "Escanea con la cámara de tu móvil para abrir el Mando Web Instantáneo o usa la app Gathin TV Remote",
+        addDialogHeader(activity, root, "📲 CONECTAR TV AURA (APP MÓVIL Y PANEL WEB ON-AIR)",
+                "Escanea con la cámara para abrir TV Aura Web al instante o abre la app TV Aura en tu Android (mDNS automático)",
                 dialog::dismiss);
 
         LinearLayout body = new LinearLayout(activity);
@@ -989,14 +992,29 @@ public final class SmartTvFeatures {
         LinearLayout infoCol = new LinearLayout(activity);
         infoCol.setOrientation(LinearLayout.VERTICAL);
 
-        addInfoLine(activity, infoCol, "🌐 Dirección directa del televisor:", url, 0xFF80D5C8, 18f);
-        addInfoLine(activity, infoCol, "📺 Modelo detectado:", Build.MODEL + " (Android TV " + Build.VERSION.RELEASE + ")", 0xFFFFFFFF, 14.5f);
-        addInfoLine(activity, infoCol, "✨ Funciones incluidas:",
-                "• Trackpad táctil por gestos y D-Pad completo\n"
-                        + "• Cambio instantáneo de temas Material 3 y Modo Noche\n"
-                        + "• Liberación de RAM, Temporizador Sleep y Modo Solo Audio\n"
-                        + "• Buscador de YouTube y apertura de cualquier app de la TV",
-                0xCCF3EDF7, 13.5f);
+        addInfoLine(activity, infoCol, "🌐 Dirección directa TV Aura (puerto 8765):", shortUrl + "  ·  PIN/Token: " + token, 0xFF80D5C8, 16.5f);
+        addInfoLine(activity, infoCol, "📺 Modelo y descubrimiento mDNS:", Build.MODEL + " (Android TV " + Build.VERSION.RELEASE + ") · _tvaura._tcp activo", 0xFFFFFFFF, 14f);
+        addInfoLine(activity, infoCol, "✨ Funciones incluidas en TV Aura:",
+                "• Trackpad táctil, D-Pad y atajos de teclado desde PC/Mac\n"
+                        + "• Look Sheet remoto (subir foto fondo, columnas 4-8, estilos y festivales)\n"
+                        + "• Auditoría real de paquetes, NetCheck de trackers y Backup/Restore JSON\n"
+                        + "• Lanzador dinámico de todas las apps instaladas en tu televisor",
+                0xCCF3EDF7, 13f);
+
+        boolean locked = PhoneCompanionServer.isTokenRequired(activity);
+        final TextView btnLock = createActionPill(activity,
+                "🔒 Acceso exclusivo con Token QR: " + (locked ? "ACTIVADO" : "Desactivado (LAN abierta)"),
+                null);
+        btnLock.setOnClickListener(v -> {
+            boolean next = !PhoneCompanionServer.isTokenRequired(activity);
+            PhoneCompanionServer.setTokenRequired(activity, next);
+            btnLock.setText("🔒 Acceso exclusivo con Token QR: " + (next ? "ACTIVADO" : "Desactivado (LAN abierta)"));
+            Toast.makeText(activity, next ? "🔒 Solo dispositivos con el QR/Token pueden enviar comandos"
+                    : "🌐 Modo LAN estándar activo", Toast.LENGTH_SHORT).show();
+        });
+        LinearLayout.LayoutParams lockLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(activity, 38));
+        lockLp.topMargin = dp(activity, 10);
+        infoCol.addView(btnLock, lockLp);
 
         body.addView(infoCol);
         root.addView(body);
@@ -1272,12 +1290,74 @@ public final class SmartTvFeatures {
                         + "  ·  IP: " + getLocalIpv4Address(),
                 0xFFE6E0E9, 14f);
 
+        // Privacy, Real Bloat Audit & ADB Security Traffic Light (from cleanyourtv-website audit)
+        TvPrivacyAudit.FullAudit audit = TvPrivacyAudit.auditPackages(activity);
+        String bloatLine = audit.hasPostOtaAlert()
+                ? "🟡 Atención post-OTA: " + audit.reactivatedBloat.size() + " paquete(s) de telemetría/anuncios activos"
+                : "🟢 Limpieza verificada: 0 paquetes de anuncios/telemetría activos · " + audit.userAppsCount + " apps de usuario";
+        addInfoLine(activity, infoCard, "🧹 Auditoría Real de Paquetes (Plan First):", bloatLine,
+                audit.hasPostOtaAlert() ? 0xFFFFD88D : 0xFF80D5C8, 13.5f);
+
+        final TextView adbStatusTv = new TextView(activity);
+        adbStatusTv.setText("⏳ Comprobando seguridad ADB (:5555)...");
+        adbStatusTv.setTextColor(0xFFE6E0E9);
+        adbStatusTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+        adbStatusTv.setPadding(0, dp(activity, 6), 0, dp(activity, 4));
+        infoCard.addView(adbStatusTv);
+
+        IO_POOL.execute(() -> {
+            TvPrivacyAudit.AdbSecurityStatus adb = TvPrivacyAudit.inspectAdbSecurity(activity);
+            MAIN_HANDLER.post(() -> {
+                if (dialog.isShowing()) adbStatusTv.setText("🔐 Seguridad ADB: " + adb.describeSpanish());
+            });
+        });
+
+        final TextView netCheckTv = new TextView(activity);
+        netCheckTv.setText("🛡️ NetCheck DNS: Pulsa el botón inferior para verificar el bloqueo real de trackers");
+        netCheckTv.setTextColor(0xFFD0BCFF);
+        netCheckTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
+        netCheckTv.setPadding(0, dp(activity, 4), 0, dp(activity, 8));
+        infoCard.addView(netCheckTv);
+
+        LinearLayout actionsRow = new LinearLayout(activity);
+        actionsRow.setOrientation(LinearLayout.HORIZONTAL);
+        TextView btnNetCheck = createActionPill(activity, "🛡️ Probar Bloqueo DNS (NetCheck)", v -> {
+            netCheckTv.setText("⏳ Probando servidores de control y trackers (Alphonso, Xiaomi, Google Ads)...");
+            IO_POOL.execute(() -> {
+                TvPrivacyAudit.NetCheckReport rep = TvPrivacyAudit.runNetCheck();
+                StringBuilder sb = new StringBuilder(rep.summarySpanish()).append("\n");
+                for (TvPrivacyAudit.NetHostResult h : rep.hosts) {
+                    String icon = "blocked".equals(h.status) ? "✅" : ("reachable".equals(h.status) ? "⚠️" : "⏳");
+                    sb.append(icon).append(" ").append(h.name).append(" (").append(h.status).append(")   ");
+                }
+                MAIN_HANDLER.post(() -> {
+                    if (dialog.isShowing()) netCheckTv.setText(sb.toString().trim());
+                });
+            });
+        });
+        LinearLayout.LayoutParams ncLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(activity, 38));
+        ncLp.rightMargin = dp(activity, 10);
+        actionsRow.addView(btnNetCheck, ncLp);
+
+        TextView btnPrivacyAds = createActionPill(activity, "🔒 Ajustes Privacidad / ID Anuncios", v -> {
+            try {
+                activity.startActivity(new Intent(Settings.ACTION_PRIVACY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            } catch (Throwable t) {
+                try {
+                    activity.startActivity(new Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                } catch (Throwable ignored) {
+                }
+            }
+        });
+        actionsRow.addView(btnPrivacyAds, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(activity, 38)));
+        infoCard.addView(actionsRow);
+
         final TextView keyTesterTv = new TextView(activity);
         keyTesterTv.setText("🎮 PROBADOR DE MANDO: Pulsa cualquier botón de tu mando a distancia para ver su código (BACK para salir)");
         keyTesterTv.setTextColor(0xFFFFB4A8);
-        keyTesterTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
+        keyTesterTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
         keyTesterTv.setTypeface(Typeface.DEFAULT_BOLD);
-        keyTesterTv.setPadding(0, dp(activity, 12), 0, dp(activity, 4));
+        keyTesterTv.setPadding(0, dp(activity, 10), 0, dp(activity, 4));
         infoCard.addView(keyTesterTv);
 
         root.addView(infoCard);
@@ -1295,8 +1375,10 @@ public final class SmartTvFeatures {
             return false;
         });
 
-        dialog.setContentView(root);
+        ScrollView sv = wrapInScroll(activity, root);
+        dialog.setContentView(sv);
         dialog.show();
+        btnNetCheck.requestFocus();
     }
 
     // =============================================================================================

@@ -1,4 +1,4 @@
-# 🎮 Manual de Usuario y Controles del Mando (`Gathin TV Home v2.5.0`)
+# 🎮 Manual de Usuario y Controles del Mando (`Gathin TV Home v2.6.0` + `TV Aura`)
 
 Todo el control del launcher, la cartelera de tendencias `Free My TV`, las funciones Smart TV de `tvOS-Launcher`, la **Galería de 6 Salvapantallas**, el panel meteorológico de **5 Días con Selector de Ciudad**, el **Filtro Nocturno Cálido**, el **Quiet Guard Bluetooth**, el **Escudo AdGuard DNS en 1 Clic** y todas las mejoras de **`CleanYourTV v3.5`** están diseñados para manejarse **exclusivamente con el mando a distancia del televisor** (o desde tu móvil por Wi-Fi).
 
@@ -63,18 +63,15 @@ Al mantener pulsado el botón central **OK** sobre cualquier tarjeta se desplieg
 - **Exportar / Importar Copia de Seguridad (`BackupManager`)**
 ---
 
-## 5. 📱 App para Teléfono Android (`GathinTVPhone-v2.5.0.apk`) y Control Web Wi-Fi
+## 5. 📱 App Móvil **TV Aura** (`TVAura-v2.6.0.apk`) y Panel Web *On-Air* (`:8765`)
 
-1. **Instalar la App en tu móvil Android o escanear el QR desde la TV:**
-   - Descarga e instala [`backup/GathinTVPhone-v2.5.0.apk`](../backup/GathinTVPhone-v2.5.0.apk) (o desde *Releases* de GitHub: `GathinTVPhone-release.apk`), o pulsa **`📲 QR Móvil`** en el Centro TV para abrir el mando web directamente con la cámara del teléfono.
-2. **Conectar a tus televisores Xiaomi (`MiTV-MSSP2` o `MiTV-MSSP3`):**
-   - Abre **Gathin TV Phone** en tu móvil conectado al mismo Wi-Fi.
-   - Pulsa **`📺 TV #1 (.65)`**, **`📺 TV #2 (.73)`** o **`🔍 Escanear Wi-Fi`** para detectar automáticamente el televisor encendido.
-3. **Funciones desde el teléfono:**
-   - **Analizar y Limpiar (`Make it clean`):** Revisa el estado del bloqueo de anuncios/telemetría, la memoria RAM libre y pulsa **`✨ Limpiar y Optimizar TV`** para liberar RAM al instante.
-   - **Mando a Distancia Táctil:** Controla el cursor, `OK`, `Atrás`, `Home` y el volumen con respuesta háptica.
-   - **Hoja de Aspecto (`Look Sheet`) y Modo Noche:** Cambia el tema Material Design 3 de la TV, activa el **Filtro Nocturno Cálido** o abre el emparejamiento de **Auriculares Bluetooth**.
-   - **Lanzador de Streaming en 1 Toque:** Abre directamente **Movistar Plus+**, **Netflix**, **Max**, **Prime Video**, **SkyShowtime**, **Disney+**, **DAZN**, **RTVE Play** o **YouTube** en la TV desde tu móvil.
-4. **Alternativa desde navegador (Android / iPhone / Tablet):**
-   - Abre `http://<IP-DE-LA-TV>:8765` en cualquier navegador web dentro de tu red Wi-Fi.
+1. **Instalar TV Aura en tu móvil Android o escanear el QR desde la TV:**
+   - Descarga e instala [`backup/TVAura-v2.6.0.apk`](../backup/TVAura-v2.6.0.apk) (o desde *Releases* de GitHub: `TVAura-release.apk`), o pulsa **`📲 QR Móvil`** en el Centro TV para abrir **TV Aura Web (*On-Air*)** directamente con la cámara del teléfono (incluyendo token de seguridad opcional).
+2. **Conexión Automática Zero-Config (`mDNS / NSD`):**
+   - Al abrir **TV Aura** conectado al mismo Wi-Fi, detecta tus televisores Xiaomi al instante mediante `_tvaura._tcp.` (o con **`🔍 Escanear Wi-Fi`**).
+3. **Funciones desde TV Aura (App Android y Web `:8765` en móvil o PC/Mac):**
+   - **Mando Táctil, Trackpad de Gestos y Teclado PC:** Controla la TV deslizando en el trackpad o con las flechas/Enter/Esc desde cualquier navegador de escritorio.
+   - **Auditoría Real + NetCheck DNS:** Verifica qué paquetes de anuncios/telemetría están desactivados (o si una OTA reactivó alguno), ejecuta **NetCheck** contra trackers reales y comprueba el semáforo de seguridad **ADB `:5555`**.
+   - **Look Sheet Remoto + Foto de Fondo + Watchdog 90s:** Cambia columnas (`4–8`), estilo de cristal (`glass`/`rim`/`halo`), Dock, festivales y **sube cualquier foto del móvil como fondo de pantalla de la TV** con confirmación en 90 segundos.
+   - **Backup / Restore JSON (*Save a copy*) y Apps Reales:** Exporta/restaura tu configuración en 1 toque y lanza cualquiera de las apps realmente instaladas en tu televisor.
 

@@ -1,0 +1,28 @@
+# Gathin TV Home v2.6.0 & TV Aura Companion
+
+> Ad-free, Material Design 3 + CleanYourTV v3.5 + tvOS-Launcher Android TV launcher and companion suite tuned for Xiaomi TVs (`MiTV-MSSP2` 720p / `volver` and `MiTV-MSSP3` 1080p / `machuca`).
+
+## Core Artifacts
+- TV Launcher APK: `backup/GathinTVHome-v2.6.0.apk` (`com.gathin.tvhome`, ~670 KB, Java 17, Android API 26–34)
+- Mobile Companion APK ("TV Aura"): `backup/TVAura-v2.6.0.apk` (`com.gathin.tvcompanion`, ~28 KB, mDNS `_tvaura._tcp.` + HTTP `:8765`)
+- Embedded On-Air Web PWA: `http://<TV-IP>:8765` (`launcher/app/src/main/assets/companion.html`)
+- Deployment script: `build-and-install.ps1` (supports `-TvIp`, `-DebloatXiaomi`, `-DisablePrivateDns`, `-CheckAdbSecurity`)
+- Rollback script: `restore.ps1` (device-aware backup detection + safe `private_dns_mode opportunistic` rollback)
+
+## Key Capabilities (v2.6.0)
+- **Mali GPU & 10-Foot UI Polish:** RenderNode `GlassView` (`LAYER_TYPE_NONE`), `SkyView` GONE when unused, RGB_565 cached wallpapers, proportional D-Pad mapping (`2.1:1:1`) with column memory, dynamic Material You tab tinting, 36dp popup rows.
+- **Smart TV Suite (`SmartTvFeatures.java`):** Visual Recent Apps killer (`DPAD_UP`), Continue Watching hub, Audio-Only Blackout mode, Universal Voice/Text Search + "¿Dónde ver?", native ISO QR Code (`io.nayuki.qrcodegen`), 1x/2x/3x Xiaomi Mi button mapper, 4 instant User Profiles, 5-day Weather + City Switcher, 60s Sleep Warning (`+15 min`), Bluetooth Quiet Guard, World Clock, File/USB Manager.
+- **6-Mode Multi-Screensaver Gallery (`ClockActivity` + `ScreensaverCanvasView`):** Classic M3 Clock, Matrix Digital Rain, Synthwave 80s, Koi Pond, Live Spanish News RSS, Photo Prints (Ken Burns) — switchable with DPAD_LEFT/RIGHT and Night Mode aware.
+- **Privacy, Real Package Audit & NetCheck (`TvPrivacyAudit.java`):** Real `PackageManager` bloat/telemetry audit (detects post-OTA reactivations), control-validated active tracker DNS test (`NetCheck`), ADB `:5555` / `ro.adb.secure` security indicator, safe `opportunistic` Private DNS rollback.
+- **TV Aura Companion (`PhoneMainActivity` + `PhoneCompanionServer`):** Zero-config mDNS (`_tvaura._tcp.`), Remote Look Sheet (columns 4–8, glass/rim/halo, dock style, festivals, custom wallpaper upload, 90s watchdog confirm), Dynamic Installed Apps, 1-tap JSON Backup/Restore, optional QR token lock, PC/Mac keyboard shortcuts.
+
+## Documentation
+- `README.md` — Project overview and setup
+- `CHANGELOG.md` — Full version history (v1.0.0 – v2.6.0)
+- `docs/VERSION_2.0_DOCUMENTATION.md` — Complete v2.x feature documentation
+- `docs/USER_GUIDE.md` — Remote control & TV Aura user guide
+- `docs/ARCHITECTURE.md` — Component diagram & Mali GPU architecture
+- `docs/TV_OPTIMIZATION_GUIDE.md` — Xiaomi TV debloat, privacy, Advertising ID, Tailscale & DNS guide
+- `docs/index.html` — Static On-Air project showcase (Before/After slider + searchable Themes/Add-ons)
+- `themes/README.md` — 29 official CleanYourTV themes
+- `addons/README.md` — 36 modular Android TV add-ons

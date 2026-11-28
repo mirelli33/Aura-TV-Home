@@ -1,6 +1,6 @@
-# 📗 Documentación Completa — Versiones 2.0 a 2.5.0 (`CleanYourTV v3.5` + `tvOS-Launcher Suite` + `6 Salvapantallas` + `Free My TV` + `Material Design 3`)
+# 📗 Documentación Completa — Versiones 2.0 a 2.6.0 (`Gathin TV Home` + `TV Aura` + `NetCheck` + `Look Sheet Remoto`)
 
-Este documento detalla todas las novedades visuales, funcionales y técnicas introducidas desde **`v2.0.0`** hasta **`v2.5.0`** de **Gathin TV Home**, que fusionan el motor completo de **`CleanYourTV v3.5`** (**74+ clases Java**, **29 temas**, **36 add-ons**) con las capacidades de **`tvOS-Launcher`**, el diseño de **`free-my-tv`** y el motor **Material Design 3 (Material You)**, aplicando las skills de **Apple Design (`apple-design`)**, **Emil Kowalski Design Engineering (`emil-design-eng`)**, **Animation Performance (`animation-performance`)**, **`impeccable`** y **`ui-ux-pro-max`**, con soporte dual para televisores Xiaomi (**`MiTV-MSSP2`** y **`MiTV-MSSP3`**).
+Este documento detalla todas las novedades visuales, funcionales y técnicas introducidas desde **`v2.0.0`** hasta **`v2.6.0`** de **Gathin TV Home** y su app móvil **TV Aura**, fusionando **`CleanYourTV v3.5`**, **`tvOS-Launcher`**, **`free-my-tv`** y **Material Design 3** para televisores Xiaomi (**`MiTV-MSSP2`** y **`MiTV-MSSP3`**).
 
 ---
 
@@ -12,7 +12,12 @@ Este documento detalla todas las novedades visuales, funcionales y técnicas int
 
 ---
 
-## ✨ Novedades Principales de las Versiones 2.0 a 2.5.0
+## ✨ Novedades Principales de las Versiones 2.0 a 2.6.0
+
+### 00. 📱 `TV Aura`, Auditoría Real, `NetCheck`, Look Sheet Remoto y Web PWA *"On-Air"* (`v2.6.0`)
+- **App Móvil Rebrandeada a `TV Aura` (`TVAura-v2.6.0.apk`) + Web PWA [`companion.html`](../launcher/app/src/main/assets/companion.html):** Descubrimiento zero-config **mDNS/NSD (`_tvaura._tcp.`)**, Look Sheet remoto (columnas `4–8`, `glass`/`rim`/`halo`, Dock, Festivales, subida de foto wallpaper y **Watchdog de 90s**), apps reales dinámicas (`/api/apps`), **Backup/Restore JSON** (*Save a copy*), diagnóstico sanitizado (`/api/diagnostics`), atajos de teclado PC/Mac y **Token QR** opcional.
+- **Privacidad y Seguridad Real ([`TvPrivacyAudit.java`](../launcher/app/src/main/java/com/gathin/tvhome/TvPrivacyAudit.java)):** Auditoría real de paquetes post-OTA vía `PackageManager`, test activo **`NetCheck`** contra trackers TV con servidores de control, semáforo **ADB `:5555` / `ro.adb.secure`**, rollback seguro de Private DNS a `opportunistic` y lectura real de overrides `SharedPreferences` en `Config.java`.
+- **Scripts y Showcase Web:** `build-and-install.ps1` (`-DebloatXiaomi`, `-CheckAdbSecurity`, `-DisablePrivateDns`, subred dinámica), `restore.ps1` por dispositivo, [`docs/index.html`](index.html) (slider Before/After) y [`llms.txt`](../llms.txt).
 
 ### 0. 🌟 Suite Smart TV `v2.5.0` (`SmartTvFeatures`, `ScreensaverCanvasView`, `QrCode` y Optimización GPU Mali)
 - **Optimización UI/UX y GPU Mali:** Eliminado el título duplicado en la Tarjeta Hero (`pickCard0`), `GlassView` en `LAYER_TYPE_NONE` (sin realojos de FBO), `SkyView` en `View.GONE` cuando `sky_intensity == 0`, caché de fondo en `MaterialThemeHelper`, fundido ambiental `transitionAmbient`, micro-interacciones homogéneas en modales (`1.045f` / `0.97f`), mapeo D-Pad proporcional (`2.1 : 1.0 : 1.0`) con memoria de columna, filas de popup ampliadas a `36dp / 14.5sp` y tinte dinámico Material You en pestañas.

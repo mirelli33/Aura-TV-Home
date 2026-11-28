@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gathin TV Home v2.6.0 + TV Aura — Launcher sin anuncios para Xiaomi TV</title>
+<meta name="description" content="Launcher minimalista Material Design 3 + CleanYourTV v3.5 + TV Aura para Xiaomi TV (MiTV-MSSP2 y MiTV-MSSP3): sin anuncios, 6 salvapantallas, NetCheck DNS y mando móvil Wi-Fi.">
+<style>
+:root{--bg:#050505;--card:#0e1016;--card2:#151923;--line:rgba(255,255,255,.12);--text:#f3f5f8;--sub:#9ca7ba;--mint:#cfffcf;--green:#4be08a;--amber:#ffdc96;--blue:#7ab0ff;--accent:#d0bcff;}
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;}
+body{background:var(--bg);color:var(--text);line-height:1.55;}
+.stripe{height:6px;background:linear-gradient(90deg,#e5e5e5 0 14.28%,#ffe64d 14.28% 28.56%,#4de6ff 28.56% 42.84%,#52e677 42.84% 57.12%,#e652d8 57.12% 71.4%,#ff5252 71.4% 85.68%,#4b6bff 85.68% 100%);}
+.wrap{max-width:1040px;margin:0 auto;padding:28px 20px 64px;}
+.live{display:inline-flex;align-items:center;gap:8px;background:#12241a;color:var(--mint);border:1px solid rgba(75,224,138,.35);padding:5px 12px;border-radius:999px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green);}
+h1{font-size:clamp(28px,5vw,48px);line-height:1.08;letter-spacing:-.03em;margin:14px 0 10px;}
+.lead{color:var(--sub);font-size:17px;max-width:740px;margin-bottom:22px;}
+.cta{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:30px;}
+.btn{display:inline-flex;align-items:center;gap:8px;background:var(--card2);color:var(--text);text-decoration:none;border:1px solid var(--line);padding:11px 16px;border-radius:12px;font-weight:700;font-size:14px;cursor:pointer;}
+.btn.primary{background:#153b28;border-color:rgba(75,224,138,.5);color:var(--mint);}
+.btn.blue{background:#1d3054;border-color:rgba(122,176,255,.45);}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:34px;}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;position:relative;overflow:hidden;}
+.stat::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:var(--bar,var(--accent));}
+.stat b{display:block;font-size:26px;margin-top:4px;}
+.stat span{font-size:12px;color:var(--sub);text-transform:uppercase;letter-spacing:.06em;}
+h2{font-size:22px;margin:34px 0 12px;letter-spacing:-.02em;}
+/* Interactive Before / After Slider */
+.ba{position:relative;width:100%;aspect-ratio:16/9;border-radius:18px;overflow:hidden;border:1px solid var(--line);background:#000;--pos:50%;}
+.ba img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;}
+.ba .after{clip-path:inset(0 calc(100% - var(--pos)) 0 0);}
+.ba .divider{position:absolute;top:0;bottom:0;left:var(--pos);width:2px;background:#fff;box-shadow:0 0 12px rgba(0,0,0,.9);pointer-events:none;}
+.ba .tag{position:absolute;top:14px;padding:5px 10px;border-radius:999px;background:rgba(5,5,5,.78);border:1px solid var(--line);font-size:12px;font-weight:700;pointer-events:none;}
+.ba .tag.l{left:14px;color:var(--mint);}
+.ba .tag.r{right:14px;color:var(--amber);}
+.ba input[type=range]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0;}
+/* Searchable Catalog Tabs */
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;}
+.tab{background:var(--card);border:1px solid var(--line);color:var(--sub);padding:9px 14px;border-radius:10px;font-weight:700;font-size:13px;cursor:pointer;}
+.tab.active{background:var(--card2);color:var(--text);border-color:var(--accent);}
+.search{width:100%;background:var(--card);border:1px solid var(--line);color:var(--text);padding:11px 14px;border-radius:12px;font-size:14px;margin-bottom:14px;}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;}
+.item{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;justify-content:space-between;gap:8px;}
+.item h3{font-size:15px;color:#fff;}
+.item p{font-size:12.5px;color:var(--sub);}
+.chip{display:inline-block;font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;background:var(--card2);color:var(--accent);border:1px solid var(--line);}
+.copy{background:transparent;border:1px solid var(--line);color:var(--mint);border-radius:8px;padding:6px 10px;font-size:12px;font-weight:600;cursor:pointer;align-self:flex-start;}
+.copy:hover{background:#12241a;}
+footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--line);color:var(--sub);font-size:13px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;}
+footer a{color:var(--blue);text-decoration:none;}
+</style>
+</head>
+<body>
+<div class="stripe"></div>
+<div class="wrap">
+  <span class="live"><span class="dot"></span>ON AIR · GATHIN TV HOME v2.6.0 + TV AURA</span>
+  <h1>Tu Xiaomi TV sin anuncios, a 60 FPS y controlada con TV Aura.</h1>
+  <p class="lead">Fusiona <strong>CleanYourTV v3.5</strong>, <strong>Material Design 3</strong>, la suite <strong>tvOS-Launcher</strong>, <strong>6 salvapantallas animados</strong>, auditoría real de privacidad (<strong>NetCheck</strong>) y la app móvil <strong>TV Aura</strong> con Look Sheet remoto, mDNS automático y copias JSON.</p>
+
+  <div class="cta">
+    <a class="btn primary" href="../backup/GathinTVHome-v2.6.0.apk">📺 Descargar Launcher TV (v2.6.0)</a>
+    <a class="btn blue" href="../backup/TVAura-v2.6.0.apk">📱 Descargar App Móvil TV Aura</a>
+    <a class="btn" href="USER_GUIDE.md">🎮 Manual del Mando</a>
+    <a class="btn" href="../llms.txt">🤖 llms.txt</a>
+  </div>
+
+  <div class="stats">
+    <div class="stat" style="--bar:var(--green)"><span>Tamaño APK TV</span><b>~670 KB</b></div>
+    <div class="stat" style="--bar:var(--accent)"><span>Temas &amp; Add-ons</span><b>29 + 36</b></div>
+    <div class="stat" style="--bar:var(--amber)"><span>Salvapantallas</span><b>6 modos</b></div>
+    <div class="stat" style="--bar:var(--blue)"><span>App Móvil</span><b>TV Aura</b></div>
+  </div>
+
+  <h2>Comparativa Interactiva (Desliza para comparar)</h2>
+  <div class="ba" id="baBox">
+    <img src="../backup/screen_m3_home.png" alt="Vista clásica M3 v1.0">
+    <img class="after" src="../backup/screen_v2_fmtv_home.png" alt="Gathin TV Home v2.6.0">
+    <div class="divider"></div>
+    <span class="tag l">✨ Gathin TV Home v2.6.0</span>
+    <span class="tag r">Vista Clásica M3 v1.0</span>
+    <input type="range" min="0" max="100" value="56" aria-label="Comparar antes y después" oninput="document.getElementById('baBox').style.setProperty('--pos',this.value+'%')">
+  </div>
+
+  <h2>Explorador de Funciones, Salvapantallas, Temas y Add-ons</h2>
+  <div class="tabs">
+    <button class="tab active" onclick="setCat('screensavers',this)">🖼️ 6 Salvapantallas</button>
+    <button class="tab" onclick="setCat('smart',this)">🚀 Suite Smart TV &amp; TV Aura</button>
+    <button class="tab" onclick="setCat('themes',this)">🎨 29 Temas CleanYourTV</button>
+    <button class="tab" onclick="setCat('addons',this)">🧩 Add-ons Destacados</button>
+  </div>
+  <input class="search" id="filterInp" placeholder="Filtrar por nombre, permiso o función (ej. Matrix, NetCheck, AdGuard, OLED, Halloween)..." oninput="render()">
+  <div class="grid" id="catalogGrid"></div>
+
+  <footer>
+    <span>Gathin TV Home v2.6.0 · Optimizado para Xiaomi MiTV-MSSP2 (720p) y MiTV-MSSP3 (1080p)</span>
+    <span><a href="../README.md">README</a> · <a href="../CHANGELOG.md">Changelog</a> · <a href="TV_OPTIMIZATION_GUIDE.md">Guía Privacidad</a></span>
+  </footer>
+</div>
+
+<script>
+const DATA = {
+  screensavers: [
+    {t:"🕒 Reloj Material 3 Clásico", d:"Reloj fino M3, hora hablada en español, clima en vivo y desplazamiento anti-quemado OLED.", c:"ClockScene · 0% extra", cmd:".\\build-and-install.ps1"},
+    {t:"💻 Lluvia Matrix (Digital Rain)", d:"Columnas neón cayendo a 22 FPS optimizadas para GPU Mali.", c:"◀ / ▶ en ClockActivity", cmd:""},
+    {t:"🌆 Synthwave 80s (Neon Dream)", d:"Sol retro estriado, cielo estrellado y rejilla perspectiva neón.", c:"Respeta Modo Noche", cmd:""},
+    {t:"🐟 Estanque de Peces Koi", d:"Peces Koi nadando suavemente con ondas relajantes sobre estanque oscuro.", c:"Canvas ligero Mali", cmd:""},
+    {t:"📰 Noticias y Clima en Vivo", d:"Titulares RSS en español en directo (RTVE / El País) sobre barra de cristal.", c:"Internet · RSS", cmd:""},
+    {t:"🖼️ Marco de Fotos (Photo Prints)", d:"Efecto Ken Burns sobre tus fotos en Pictures/Wallpapers o marcos ambientales.", c:"Storage opcional", cmd:""}
+  ],
+  smart: [
+    {t:"📱 App Móvil TV Aura + Panel Web :8765", d:"Descubrimiento automático mDNS (_tvaura._tcp), trackpad, atajos PC, Look Sheet remoto y carga de fotos.", c:"TV Aura v2.6.0", cmd:".\\build-and-install.ps1"},
+    {t:"🛡️ Auditoría Real + NetCheck DNS", d:"Verifica paquetes reales post-OTA, bloquea trackers (Alphonso, Xiaomi, Google Ads) y audita ADB :5555.", c:"Privacidad verificada", cmd:".\\build-and-install.ps1 -DebloatXiaomi -CheckAdbSecurity"},
+    {t:"🗂️ Recientes + Seguir Viendo", d:"Cierra apps individuales pulsando ▲ Arriba y retoma tus plataformas ordenadas por última sesión.", c:"Botón Mi 2x", cmd:""},
+    {t:"🌑 Solo Audio (Blackout)", d:"Apaga visualmente el panel (#000000) manteniendo música, YouTube o barra de sonido.", c:"Botón Mi 3x", cmd:""},
+    {t:"📲 Código QR ISO + Token + Backup JSON", d:"Conecta el móvil apuntando con la cámara y exporta/restaura tu configuración en 1 clic.", c:"Watchdog 90s", cmd:""},
+    {t:"🎧 Bluetooth + Quiet Guard Nocturno", d:"Muestra batería % de auriculares y silencia la TV automáticamente si se desconectan de noche.", c:"Filtro Noche 0–65%", cmd:""}
+  ],
+  themes: [
+    {t:"default", d:"Material Design 3 equilibrado con dock tonal.", c:"Oficial", cmd:".\\tools\\theme.ps1 default"},
+    {t:"dock-glass", d:"Dock translúcido de cristal esmerilado.", c:"Glass", cmd:".\\tools\\theme.ps1 dock-glass"},
+    {t:"cinematic", d:"Estante cinematográfico con arte difuminado.", c:"Cinematic", cmd:".\\tools\\theme.ps1 cinematic"},
+    {t:"aurora", d:"Tonos esmeralda y degradados nórdicos.", c:"Color", cmd:".\\tools\\theme.ps1 aurora"},
+    {t:"halloween", d:"Murciélagos animados, calabaza e iconos encantados.", c:"Festival", cmd:".\\tools\\theme.ps1 halloween"},
+    {t:"diwali", d:"Lámpara Diya animada y lluvia de pétalos dorados.", c:"Festival", cmd:".\\tools\\theme.ps1 diwali"},
+    {t:"dussehra", d:"Campana festiva y guirnalda de caléndulas.", c:"Festival", cmd:".\\tools\\theme.ps1 dussehra"},
+    {t:"six-columns", d:"Rejilla compacta de 6 columnas en pantalla.", c:"Layout", cmd:".\\tools\\theme.ps1 six-columns"},
+    {t:"minimal", d:"Minimalismo extremo sin elementos superfluos.", c:"Minimal", cmd:".\\tools\\theme.ps1 minimal"},
+    {t:"scenes", d:"Rotación automática de fondos según la hora del sol.", c:"Solar", cmd:".\\tools\\theme.ps1 scenes"},
+    {t:"retro / twilight / aerial / sweden / stockholm / red-rain", d:"Incluidos los 29 temas completos en themes/README.md.", c:"29 temas", cmd:"Get-ChildItem .\\themes"}
+  ],
+  addons: [
+    {t:"ad-blocking (AdGuard DNS 1-Clic)", d:"Bloqueo DNS nativo con rollback seguro a opportunistic.", c:"Integrado", cmd:".\\build-and-install.ps1"},
+    {t:"brightness / quiet-hours", d:"Filtro nocturno ámbar 0–65% y tope de volumen nocturno.", c:"Integrado", cmd:""},
+    {t:"headphones (BT + Quiet Guard)", d:"Selector rápido de auriculares con batería % y silencio nocturno.", c:"Integrado", cmd:""},
+    {t:"weather (Previsión 5 Días)", d:"Open-Meteo sin API key con selector de 8 ciudades españolas.", c:"Integrado", cmd:""},
+    {t:"tv-inspector", d:"Resolución, Hz, HDR/Dolby, AV1/HEVC, NetCheck DNS y probador de mando.", c:"Integrado", cmd:""},
+    {t:"sleep-timer (Aviso 60s +15 min)", d:"Aviso flotante 1 minuto antes de apagar la TV.", c:"Integrado", cmd:""},
+    {t:"haunted / digital-rain / neon-dream / koi-pond", d:"Integrados en la Galería de 6 Salvapantallas de ClockActivity.", c:"Integrado", cmd:""},
+    {t:"36 Add-ons completos en addons/", d:"SmartTube, Jellyfin, Kodi, Tailscale, Moonlight, Stremio, RetroArch y más.", c:"addons/README.md", cmd:"Get-ChildItem .\\addons"}
+  ]
+};
+let curCat = 'screensavers';
+function setCat(c, btn){
+  curCat = c;
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  render();
+}
+function copyCmd(txt, btn){
+  navigator.clipboard.writeText(txt);
+  const old = btn.textContent; btn.textContent = '✓ Copiado';
+  setTimeout(()=>btn.textContent = old, 1400);
+}
+function render(){
+  const q = document.getElementById('filterInp').value.trim().toLowerCase();
+  const list = (DATA[curCat]||[]).filter(x => !q || (x.t+' '+x.d+' '+x.c).toLowerCase().includes(q));
+  document.getElementById('catalogGrid').innerHTML = list.map(x => `
+    <div class="item">
+      <div><span class="chip">${x.c}</span><h3 style="margin-top:6px">${x.t}</h3><p style="margin-top:4px">${x.d}</p></div>
+      ${x.cmd ? `<button class="copy" onclick="copyCmd('${x.cmd.replace(/\\/g,'\\\\')}',this)">📋 Copiar comando</button>` : ''}
+    </div>`).join('');
+}
+render();
+</script>
+</body>
+</html>

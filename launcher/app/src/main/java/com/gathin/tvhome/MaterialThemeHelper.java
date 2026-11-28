@@ -666,12 +666,53 @@ public final class MaterialThemeHelper {
         }
     }
 
+    public static String resolveInstalledPackage(Context ctx, String requestedPkg) {
+        if (requestedPkg == null || requestedPkg.isEmpty()) return requestedPkg;
+        PackageManager pm = ctx.getPackageManager();
+        if (isPkgLaunchable(pm, requestedPkg)) return requestedPkg;
+        String[][] aliases = {
+                {"es.plus.yomvi", "com.movistarplus.androidtv"},
+                {"com.wbd.stream", "com.hbo_android_tv", "com.hbo.hbonow"},
+                {"com.rtve.androidtv", "com.rtve.play"},
+                {"com.google.android.youtube.tv", "com.teamsmart.videomanager.tv", "org.smarttube.stable"}
+        };
+        for (String[] group : aliases) {
+            boolean matchesGroup = false;
+            for (String p : group) {
+                if (p.equals(requestedPkg)) {
+                    matchesGroup = true;
+                    break;
+                }
+            }
+            if (matchesGroup) {
+                for (String alt : group) {
+                    if (isPkgLaunchable(pm, alt)) return alt;
+                }
+            }
+        }
+        return requestedPkg;
+    }
+
+    private static boolean isPkgLaunchable(PackageManager pm, String pkg) {
+        try {
+            return pm.getLeanbackLaunchIntentForPackage(pkg) != null || pm.getLaunchIntentForPackage(pkg) != null;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    public static void invalidateWallpaperCache() {
+        cachedWallpaper = null;
+        cachedWallpaperKey = null;
+    }
+
     public static String toggleAdGuardDns(Context ctx) {
         boolean currentlyOn = isAdGuardDnsActive(ctx);
         try {
             if (currentlyOn) {
-                Settings.Global.putString(ctx.getContentResolver(), "private_dns_mode", "off");
-                return "🌐 AdGuard DNS desactivado (DNS estándar de red)";
+                // Safe rollback to opportunistic (never "off" — avoids Android TV "No internet" lockouts)
+                Settings.Global.putString(ctx.getContentResolver(), "private_dns_mode", "opportunistic");
+                return "🌐 AdGuard DNS desactivado (modo seguro opportunistic)";
             } else {
                 Settings.Global.putString(ctx.getContentResolver(), "private_dns_mode", "hostname");
                 Settings.Global.putString(ctx.getContentResolver(), "private_dns_specifier", "dns.adguard-dns.com");
@@ -738,7 +779,7 @@ public final class MaterialThemeHelper {
             sb.append("Apagado en ").append(sleepRem).append(" min");
         }
         if (sb.length() > 0) sb.append("  ·  ");
-        sb.append("v2.5 CleanYourTV");
+        sb.append("v2.6 CleanYourTV");
         return sb.toString();
     }
 

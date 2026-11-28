@@ -2,6 +2,8 @@ package com.gathin.tvcompanion;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -9,6 +11,9 @@ import android.graphics.drawable.ClipDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.LayerDrawable;
+import android.net.Uri;
+import android.net.nsd.NsdManager;
+import android.net.nsd.NsdServiceInfo;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -33,7 +38,10 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.Inet4Address;
 import java.net.InetAddress;
@@ -53,15 +61,20 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
 /**
- * Gathin TV Companion Phone App (v2.4.0)
- * Native Android phone app modelled after CleanYourTV's mobile companion (/app/android)
- * and tailored for Xiaomi TVs (MiTV-MSSP2 & MiTV-MSSP3) running Gathin TV Home v2.4.0.
+ * TV Aura (v2.6.0)
+ * Native Android Phone Companion for Gathin TV Home v2.6.0 (Xiaomi TV MiTV-MSSP2 & MiTV-MSSP3).
+ * Features: Zero-config mDNS/NSD discovery, Tactile D-Pad + Gesture Trackpad, Real Package Audit,
+ * Active DNS/Tracker NetCheck, ADB Security status, Remote Look Sheet + Wallpaper Upload,
+ * 90s Watchdog Confirm, 1-Tap Backup/Restore, and Dynamic Installed Apps Launcher.
  */
 public class PhoneMainActivity extends Activity {
 
-    private static final String PREFS = "gathin_phone_companion";
+    private static final String PREFS = "tvaura_companion";
     private static final String KEY_HOST = "tv_host";
+    private static final String KEY_BACKUP_SNAPSHOT = "tv_backup_json";
     private static final int PORT = 8765;
+    private static final int REQ_PICK_WALLPAPER = 401;
+    private static final String NSD_TYPE = "_tvaura._tcp.";
 
     private static final String[] KNOWN_TV_IPS = {
             "192.168.68.71",
@@ -83,11 +96,18 @@ public class PhoneMainActivity extends Activity {
     private TextView tvHeadline;
     private TextView tvSubline;
     private TextView tvDiagnostics;
+    private TextView netCheckResultTv;
+    private TextView watchdogConfirmBtn;
     private ProgressBar ramProgressBar;
     private LinearLayout quickRow;
     private LinearLayout planContainer;
+    private GridLayout dynamicAppsGrid;
     private TextView trackpadLabel;
     private final Map<String, String> discoveredTvs = new LinkedHashMap<>();
+    private NsdManager nsdManager;
+    private NsdManager.DiscoveryListener nsdDiscoveryListener;
+    private boolean nsdActive = false;
+    private boolean appsLoadedForHost = false;
 
     private final Runnable autoRefreshTick = new Runnable() {
         @Override
@@ -121,28 +141,41 @@ public class PhoneMainActivity extends Activity {
         root.setPadding(pad, dp(20), pad, dp(32));
         scroll.addView(root);
 
+        // Top On-Air SMPTE calibration stripe
+        LinearLayout smpteBar = new LinearLayout(this);
+        smpteBar.setOrientation(LinearLayout.HORIZONTAL);
+        int[] smpteColors = {0xFFE5E5E5, 0xFFFFE64D, 0xFF4DE6FF, 0xFF52E677, 0xFFE652D8, 0xFFFF5252, 0xFF4B6BFF};
+        for (int col : smpteColors) {
+            View seg = new View(this);
+            seg.setBackgroundColor(col);
+            smpteBar.addView(seg, new LinearLayout.LayoutParams(0, dp(4), 1f));
+        }
+        LinearLayout.LayoutParams barTopLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(4));
+        barTopLp.bottomMargin = dp(12);
+        root.addView(smpteBar, barTopLp);
+
         // Top badge & Hero
         statusBadge = new TextView(this);
-        statusBadge.setText("● PASO 1 · CONECTAR POR WI-FI");
-        statusBadge.setTextColor(0xFF6DD58C);
+        statusBadge.setText("● ON AIR · TV AURA (mDNS + WI-FI)");
+        statusBadge.setTextColor(0xFFCFFFCF);
         statusBadge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
         statusBadge.setTypeface(Typeface.DEFAULT_BOLD);
         statusBadge.setPadding(dp(12), dp(5), dp(12), dp(5));
-        statusBadge.setBackground(roundRect(0xFF17332A, 0xFF2E6B52, 99));
+        statusBadge.setBackground(roundRect(0xFF12241A, 0xFF2E6B52, 99));
         LinearLayout.LayoutParams badgeLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         badgeLp.bottomMargin = dp(10);
         root.addView(statusBadge, badgeLp);
 
         tvHeadline = new TextView(this);
-        tvHeadline.setText("Gathin TV Phone v2.5.0");
+        tvHeadline.setText("TV Aura v2.6.0");
         tvHeadline.setTextColor(0xFFECF0F8);
         tvHeadline.setTextSize(TypedValue.COMPLEX_UNIT_SP, 24f);
         tvHeadline.setTypeface(Typeface.DEFAULT_BOLD);
         root.addView(tvHeadline);
 
         tvSubline = new TextView(this);
-        tvSubline.setText("Controla, navega con gestos, analiza y limpia tus televisores Xiaomi por Wi-Fi.");
+        tvSubline.setText("Mando táctil, Look Sheet, NetCheck de trackers y auditoría real para tus Xiaomi TV.");
         tvSubline.setTextColor(0xFFA4B0C6);
         tvSubline.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
         LinearLayout.LayoutParams subLp = new LinearLayout.LayoutParams(
@@ -353,22 +386,86 @@ public class PhoneMainActivity extends Activity {
         searchRow.addView(searchBtn);
         billboardCard.addView(searchRow, sRowLp);
 
-        // Card 4: Analyse & Make it clean (CleanYourTV /app/android Plan View)
-        LinearLayout planCard = createCard(root, "4 · Analizar y Limpiar (Clean Your TV Plan)");
+        // Card 4: Real Package Audit + Active NetCheck + Backup/Restore
+        LinearLayout planCard = createCard(root, "4 · Auditoría Real, NetCheck DNS y Copias");
         planContainer = new LinearLayout(this);
         planContainer.setOrientation(LinearLayout.VERTICAL);
         planCard.addView(planContainer);
         populateDefaultPlan();
 
-        TextView cleanBtn = createActionButton("✨ Limpiar y Optimizar TV (Make it clean)",
+        TextView cleanBtn = createActionButton("✨ Liberar RAM y Optimizar TV",
                 0xFF1B4D3E, 0xFF85F5A8, v -> sendAction("cmd=boost", true));
         LinearLayout.LayoutParams cleanLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        cleanLp.topMargin = dp(12);
+        cleanLp.topMargin = dp(10);
         planCard.addView(cleanBtn, cleanLp);
 
-        // Card 5: Look Sheet, Night Mode & Bluetooth Audio
-        LinearLayout lookCard = createCard(root, "5 · Aspecto M3, Filtro Noche y Audio BT");
+        netCheckResultTv = new TextView(this);
+        netCheckResultTv.setText("🛡️ NetCheck: Comprueba en vivo si el DNS de tu TV bloquea trackers (Alphonso, Xiaomi, Google Ads).");
+        netCheckResultTv.setTextColor(0xFFA4B0C6);
+        netCheckResultTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+        LinearLayout.LayoutParams ncTvLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        ncTvLp.topMargin = dp(10);
+        planCard.addView(netCheckResultTv, ncTvLp);
+
+        GridLayout privacyToolsGrid = new GridLayout(this);
+        privacyToolsGrid.setColumnCount(2);
+        TextView btnNetCheck = createActionButton("🛡️ Ejecutar NetCheck", 0xFF233858, 0xFFA8C7FA, v -> runTvNetCheck());
+        TextView btnBackup = createActionButton("💾 Guardar Copia JSON", 0xFF33260F, 0xFFFFDC96, v -> exportTvBackup());
+        TextView btnRestore = createActionButton("♻️ Restaurar Copia", 0xFF202B42, 0xFFD3E3FD, v -> restoreTvBackup());
+        TextView btnDiag = createActionButton("📋 Compartir Diagnóstico", 0xFF202B42, 0xFFD3E3FD, v -> shareSanitizedDiagnostics());
+        TextView[] pBtns = {btnNetCheck, btnBackup, btnRestore, btnDiag};
+        for (TextView b : pBtns) {
+            GridLayout.LayoutParams glp = new GridLayout.LayoutParams();
+            glp.width = 0;
+            glp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+            glp.columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f);
+            glp.setMargins(dp(4), dp(6), dp(4), dp(2));
+            privacyToolsGrid.addView(b, glp);
+        }
+        planCard.addView(privacyToolsGrid);
+
+        // Card 5: Remote Look Sheet (Columns, Glass, Dock, Festivals, Wallpaper Upload + 90s Watchdog)
+        LinearLayout lookCard = createCard(root, "5 · Look Sheet Remoto, Foto de Fondo y Temas M3");
+
+        watchdogConfirmBtn = createActionButton("⏱️ Prueba 90s activa · PULSA PARA CONFIRMAR CAMBIOS",
+                0xFF33260F, 0xFFFFDC96, v -> confirmLookSheetChanges());
+        watchdogConfirmBtn.setVisibility(View.GONE);
+        LinearLayout.LayoutParams wdLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        wdLp.bottomMargin = dp(8);
+        lookCard.addView(watchdogConfirmBtn, wdLp);
+
+        HorizontalScrollView colScroll = new HorizontalScrollView(this);
+        colScroll.setHorizontalScrollBarEnabled(false);
+        LinearLayout colRow = new LinearLayout(this);
+        colRow.setOrientation(LinearLayout.HORIZONTAL);
+        for (int c = 4; c <= 8; c++) {
+            final int cols = c;
+            colRow.addView(createChipButton("⊞ " + cols + " cols", false,
+                    v -> sendConfigUpdate("columns=" + cols + "&trial=1")));
+        }
+        colRow.addView(createChipButton("✨ Cristal", false, v -> sendConfigUpdate("glass_style=glass&trial=1")));
+        colRow.addView(createChipButton("▫️ Rim", false, v -> sendConfigUpdate("glass_style=rim&trial=1")));
+        colRow.addView(createChipButton("💫 Halo", false, v -> sendConfigUpdate("glass_style=halo&trial=1")));
+        colRow.addView(createChipButton("🍎 1 Fila", false, v -> sendConfigUpdate("single_row=true&dock_glass=true&trial=1")));
+        colRow.addView(createChipButton("🎃 Halloween", false, v -> sendConfigUpdate("festival=halloween&trial=1")));
+        colRow.addView(createChipButton("🪔 Diwali", false, v -> sendConfigUpdate("festival=diwali&trial=1")));
+        colRow.addView(createChipButton("✨ Sin festival", false, v -> sendConfigUpdate("festival=&trial=0")));
+        colScroll.addView(colRow);
+        LinearLayout.LayoutParams csLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        csLp.bottomMargin = dp(10);
+        lookCard.addView(colScroll, csLp);
+
+        TextView btnUploadWp = createActionButton("🖼️ Subir Foto del Móvil como Fondo de Pantalla en la TV",
+                0xFF273A62, 0xFFFFFFFF, v -> openWallpaperPicker());
+        LinearLayout.LayoutParams wpLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        wpLp.bottomMargin = dp(8);
+        lookCard.addView(btnUploadWp, wpLp);
+
         GridLayout lookGrid = new GridLayout(this);
         lookGrid.setColumnCount(2);
         Object[][] lookActions = {
@@ -396,10 +493,21 @@ public class PhoneMainActivity extends Activity {
         }
         lookCard.addView(lookGrid);
 
-        // Card 6: 1-Tap Streaming App Launcher
-        LinearLayout appsCard = createCard(root, "6 · Abrir Streaming en la TV en 1 Toque");
-        GridLayout appsGrid = new GridLayout(this);
-        appsGrid.setColumnCount(2);
+        // Card 6: Dynamic Installed TV Apps Launcher (fetches real apps from /api/apps)
+        LinearLayout appsCard = createCard(root, "6 · Apps Instaladas en tu TV (1 Toque)");
+        dynamicAppsGrid = new GridLayout(this);
+        dynamicAppsGrid.setColumnCount(2);
+        populateDefaultStreamingApps();
+        appsCard.addView(dynamicAppsGrid);
+
+        setContentView(scroll);
+        startNsdDiscovery();
+        scanNetworkForTvs(false);
+    }
+
+    private void populateDefaultStreamingApps() {
+        if (dynamicAppsGrid == null) return;
+        dynamicAppsGrid.removeAllViews();
         String[][] streamingApps = {
                 {"▶ Movistar Plus+", "es.plus.yomvi"},
                 {"▶ Netflix", "com.netflix.ninja"},
@@ -415,23 +523,316 @@ public class PhoneMainActivity extends Activity {
                 {"▶ Stremio", "com.stremio.one"}
         };
         for (String[] app : streamingApps) {
-            final String pkg = app[1];
-            TextView btn = createActionButton(app[0], 0xFF1D293E, 0xFFECF0F8, v -> {
-                try {
-                    sendAction("cmd=launch&pkg=" + URLEncoder.encode(pkg, "UTF-8"), false);
-                } catch (Throwable ignored) {}
-            });
-            GridLayout.LayoutParams glp = new GridLayout.LayoutParams();
-            glp.width = 0;
-            glp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
-            glp.columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f);
-            glp.setMargins(dp(4), dp(4), dp(4), dp(4));
-            appsGrid.addView(btn, glp);
+            addDynamicAppButton(app[0], app[1]);
         }
-        appsCard.addView(appsGrid);
+    }
 
-        setContentView(scroll);
-        scanNetworkForTvs(false);
+    private void addDynamicAppButton(String label, final String pkg) {
+        TextView btn = createActionButton(label, 0xFF1D293E, 0xFFECF0F8, v -> {
+            try {
+                sendAction("cmd=launch&pkg=" + URLEncoder.encode(pkg, "UTF-8"), false);
+            } catch (Throwable ignored) {}
+        });
+        GridLayout.LayoutParams glp = new GridLayout.LayoutParams();
+        glp.width = 0;
+        glp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+        glp.columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f);
+        glp.setMargins(dp(4), dp(4), dp(4), dp(4));
+        dynamicAppsGrid.addView(btn, glp);
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        stopNsdDiscovery();
+    }
+
+    private void startNsdDiscovery() {
+        if (nsdActive) return;
+        try {
+            nsdManager = (NsdManager) getSystemService(Context.NSD_SERVICE);
+            if (nsdManager == null) return;
+            nsdDiscoveryListener = new NsdManager.DiscoveryListener() {
+                @Override public void onStartDiscoveryFailed(String t, int err) { nsdActive = false; }
+                @Override public void onStopDiscoveryFailed(String t, int err) { nsdActive = false; }
+                @Override public void onDiscoveryStarted(String t) { nsdActive = true; }
+                @Override public void onDiscoveryStopped(String t) { nsdActive = false; }
+                @Override public void onServiceLost(NsdServiceInfo info) {}
+                @Override
+                public void onServiceFound(NsdServiceInfo serviceInfo) {
+                    try {
+                        nsdManager.resolveService(serviceInfo, new NsdManager.ResolveListener() {
+                            @Override public void onResolveFailed(NsdServiceInfo s, int err) {}
+                            @Override
+                            public void onServiceResolved(NsdServiceInfo s) {
+                                InetAddress host = s.getHost();
+                                if (host != null && host.getHostAddress() != null) {
+                                    final String ip = host.getHostAddress();
+                                    final String name = s.getServiceName() != null ? s.getServiceName().replace("TVAura-", "") : "Xiaomi TV";
+                                    uiHandler.post(() -> {
+                                        String shortIp = ip.contains(".") ? ip.substring(ip.lastIndexOf('.')) : ip;
+                                        discoveredTvs.put(ip, name + " (" + shortIp + ")");
+                                        rebuildTvChips();
+                                    });
+                                }
+                            }
+                        });
+                    } catch (Throwable ignored) {}
+                }
+            };
+            nsdManager.discoverServices(NSD_TYPE, NsdManager.PROTOCOL_DNS_SD, nsdDiscoveryListener);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private void stopNsdDiscovery() {
+        if (nsdManager != null && nsdDiscoveryListener != null && nsdActive) {
+            try { nsdManager.stopServiceDiscovery(nsdDiscoveryListener); } catch (Throwable ignored) {}
+            nsdActive = false;
+        }
+    }
+
+    private void openWallpaperPicker() {
+        try {
+            Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            pick.addCategory(Intent.CATEGORY_OPENABLE);
+            pick.setType("image/*");
+            startActivityForResult(pick, REQ_PICK_WALLPAPER);
+        } catch (Throwable t) {
+            Toast.makeText(this, "No se pudo abrir el selector de fotos", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_PICK_WALLPAPER && resultCode == RESULT_OK && data != null && data.getData() != null) {
+            uploadWallpaperUri(data.getData());
+        }
+    }
+
+    private void uploadWallpaperUri(final Uri uri) {
+        Toast.makeText(this, "⏳ Enviando imagen a la TV...", Toast.LENGTH_SHORT).show();
+        final String host = currentHost;
+        netPool.execute(() -> {
+            try (InputStream is = getContentResolver().openInputStream(uri)) {
+                if (is == null) return;
+                ByteArrayOutputStream bos = new ByteArrayOutputStream();
+                byte[] buf = new byte[8192];
+                int n;
+                while ((n = is.read(buf)) != -1 && bos.size() < 3_800_000) bos.write(buf, 0, n);
+                byte[] bytes = bos.toByteArray();
+
+                URL url = new URL("http://" + host + ":" + PORT + "/api/wallpaper");
+                HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+                conn.setConnectTimeout(3000);
+                conn.setReadTimeout(6000);
+                conn.setRequestMethod("POST");
+                conn.setDoOutput(true);
+                conn.setRequestProperty("Content-Type", "application/octet-stream");
+                conn.setFixedLengthStreamingMode(bytes.length);
+                try (OutputStream os = conn.getOutputStream()) {
+                    os.write(bytes);
+                }
+                int code = conn.getResponseCode();
+                uiHandler.post(() -> Toast.makeText(this,
+                        code == 200 ? "🖼️ Fondo personalizado aplicado en la TV" : "Error al subir fondo (" + code + ")",
+                        Toast.LENGTH_LONG).show());
+            } catch (Throwable t) {
+                uiHandler.post(() -> Toast.makeText(this, "Error subiendo imagen: " + t.getMessage(), Toast.LENGTH_LONG).show());
+            }
+        });
+    }
+
+    private void sendConfigUpdate(final String query) {
+        final String host = currentHost;
+        netPool.execute(() -> {
+            try {
+                URL url = new URL("http://" + host + ":" + PORT + "/api/config?" + query);
+                HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+                conn.setConnectTimeout(2000);
+                conn.setReadTimeout(3000);
+                conn.setRequestMethod("POST");
+                if (conn.getResponseCode() == 200) {
+                    StringBuilder sb = new StringBuilder();
+                    try (BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
+                        String l; while ((l = br.readLine()) != null) sb.append(l);
+                    }
+                    final JSONObject res = new JSONObject(sb.toString());
+                    uiHandler.post(() -> {
+                        Toast.makeText(this, res.optString("msg", "Aplicado"), Toast.LENGTH_SHORT).show();
+                        if (watchdogConfirmBtn != null && query.contains("trial=1")) {
+                            watchdogConfirmBtn.setVisibility(View.VISIBLE);
+                        }
+                        fetchStatus(false);
+                    });
+                }
+            } catch (Throwable ignored) {}
+        });
+    }
+
+    private void confirmLookSheetChanges() {
+        final String host = currentHost;
+        netPool.execute(() -> {
+            try {
+                URL url = new URL("http://" + host + ":" + PORT + "/api/confirm");
+                HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+                conn.setRequestMethod("POST");
+                conn.getResponseCode();
+                uiHandler.post(() -> {
+                    if (watchdogConfirmBtn != null) watchdogConfirmBtn.setVisibility(View.GONE);
+                    Toast.makeText(this, "✓ Cambios Look Sheet confirmados", Toast.LENGTH_SHORT).show();
+                });
+            } catch (Throwable ignored) {}
+        });
+    }
+
+    private void runTvNetCheck() {
+        if (netCheckResultTv != null) netCheckResultTv.setText("⏳ Ejecutando NetCheck en la TV (control + trackers)...");
+        final String host = currentHost;
+        netPool.execute(() -> {
+            try {
+                URL url = new URL("http://" + host + ":" + PORT + "/api/netcheck");
+                HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+                conn.setConnectTimeout(2500);
+                conn.setReadTimeout(12000);
+                if (conn.getResponseCode() == 200) {
+                    StringBuilder sb = new StringBuilder();
+                    try (BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
+                        String l; while ((l = br.readLine()) != null) sb.append(l);
+                    }
+                    JSONObject j = new JSONObject(sb.toString());
+                    StringBuilder out = new StringBuilder(j.optString("summary", "")).append("\n");
+                    JSONArray arr = j.optJSONArray("hosts");
+                    if (arr != null) {
+                        for (int i = 0; i < arr.length(); i++) {
+                            JSONObject h = arr.optJSONObject(i);
+                            if (h == null) continue;
+                            String st = h.optString("status", "");
+                            String icon = "blocked".equals(st) ? "✅" : ("reachable".equals(st) ? "⚠️" : "⏳");
+                            out.append(icon).append(" ").append(h.optString("name", "")).append(" (").append(st).append(")  ");
+                        }
+                    }
+                    final String text = out.toString().trim();
+                    uiHandler.post(() -> {
+                        if (netCheckResultTv != null) netCheckResultTv.setText(text);
+                    });
+                }
+            } catch (Throwable t) {
+                uiHandler.post(() -> {
+                    if (netCheckResultTv != null) netCheckResultTv.setText("⚠️ No se pudo ejecutar NetCheck en " + host);
+                });
+            }
+        });
+    }
+
+    private void exportTvBackup() {
+        final String host = currentHost;
+        netPool.execute(() -> {
+            try {
+                URL url = new URL("http://" + host + ":" + PORT + "/api/backup");
+                HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+                conn.setConnectTimeout(2000);
+                conn.setReadTimeout(3000);
+                if (conn.getResponseCode() == 200) {
+                    StringBuilder sb = new StringBuilder();
+                    try (BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
+                        String l; while ((l = br.readLine()) != null) sb.append(l);
+                    }
+                    final String json = sb.toString();
+                    getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(KEY_BACKUP_SNAPSHOT, json).apply();
+                    uiHandler.post(() -> {
+                        Toast.makeText(this, "💾 Copia guardada en TV Aura y lista para compartir", Toast.LENGTH_SHORT).show();
+                        Intent share = new Intent(Intent.ACTION_SEND);
+                        share.setType("text/plain");
+                        share.putExtra(Intent.EXTRA_SUBJECT, "TV Aura Backup JSON");
+                        share.putExtra(Intent.EXTRA_TEXT, json);
+                        startActivity(Intent.createChooser(share, "Guardar copia de TV Aura"));
+                    });
+                }
+            } catch (Throwable ignored) {}
+        });
+    }
+
+    private void restoreTvBackup() {
+        final String saved = getSharedPreferences(PREFS, MODE_PRIVATE).getString(KEY_BACKUP_SNAPSHOT, "");
+        if (saved == null || saved.isEmpty()) {
+            Toast.makeText(this, "Primero pulsa 'Guardar Copia JSON' para crear un punto de restauración", Toast.LENGTH_LONG).show();
+            return;
+        }
+        final String host = currentHost;
+        netPool.execute(() -> {
+            try {
+                byte[] bytes = saved.getBytes(StandardCharsets.UTF_8);
+                URL url = new URL("http://" + host + ":" + PORT + "/api/restore");
+                HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+                conn.setRequestMethod("POST");
+                conn.setDoOutput(true);
+                conn.setRequestProperty("Content-Type", "application/json");
+                try (OutputStream os = conn.getOutputStream()) { os.write(bytes); }
+                int code = conn.getResponseCode();
+                uiHandler.post(() -> {
+                    Toast.makeText(this, code == 200 ? "♻️ Copia restaurada en la TV" : "Error al restaurar", Toast.LENGTH_LONG).show();
+                    fetchStatus(false);
+                });
+            } catch (Throwable ignored) {}
+        });
+    }
+
+    private void shareSanitizedDiagnostics() {
+        final String host = currentHost;
+        netPool.execute(() -> {
+            try {
+                URL url = new URL("http://" + host + ":" + PORT + "/api/diagnostics");
+                HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+                if (conn.getResponseCode() == 200) {
+                    StringBuilder sb = new StringBuilder();
+                    try (BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
+                        String l; while ((l = br.readLine()) != null) sb.append(l);
+                    }
+                    final String diagJson = sb.toString();
+                    uiHandler.post(() -> {
+                        Intent share = new Intent(Intent.ACTION_SEND);
+                        share.setType("text/plain");
+                        share.putExtra(Intent.EXTRA_SUBJECT, "Diagnóstico sanitizado TV Aura");
+                        share.putExtra(Intent.EXTRA_TEXT, diagJson);
+                        startActivity(Intent.createChooser(share, "Compartir diagnóstico (sin IPs ni claves)"));
+                    });
+                }
+            } catch (Throwable ignored) {}
+        });
+    }
+
+    private void fetchDynamicApps() {
+        final String host = currentHost;
+        netPool.execute(() -> {
+            try {
+                URL url = new URL("http://" + host + ":" + PORT + "/api/apps");
+                HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+                conn.setConnectTimeout(1800);
+                conn.setReadTimeout(2500);
+                if (conn.getResponseCode() == 200) {
+                    StringBuilder sb = new StringBuilder();
+                    try (BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
+                        String l; while ((l = br.readLine()) != null) sb.append(l);
+                    }
+                    JSONArray arr = new JSONObject(sb.toString()).optJSONArray("apps");
+                    if (arr != null && arr.length() > 0) {
+                        uiHandler.post(() -> {
+                            dynamicAppsGrid.removeAllViews();
+                            int max = Math.min(18, arr.length());
+                            for (int i = 0; i < max; i++) {
+                                JSONObject a = arr.optJSONObject(i);
+                                if (a != null) {
+                                    addDynamicAppButton("▶ " + a.optString("label", "App"), a.optString("pkg", ""));
+                                }
+                            }
+                            appsLoadedForHost = true;
+                        });
+                    }
+                }
+            } catch (Throwable ignored) {}
+        });
     }
 
     @Override
@@ -556,6 +957,7 @@ public class PhoneMainActivity extends Activity {
 
     private void selectHost(String host) {
         currentHost = host.contains(":") ? host.substring(0, host.indexOf(':')) : host;
+        appsLoadedForHost = false;
         if (ipInput != null) ipInput.setText(currentHost);
         getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(KEY_HOST, currentHost).apply();
         rebuildTvChips();
@@ -632,7 +1034,7 @@ public class PhoneMainActivity extends Activity {
 
     private void bindStatusJson(String host, JSONObject d) {
         String model = d.optString("model", "Xiaomi TV");
-        String ver = d.optString("version", "2.5.0");
+        String ver = d.optString("version", "2.6.0");
         int temp = d.optInt("weatherTemp", 21);
         String city = d.optString("weatherCity", "Adra, Almería");
         String desc = d.optString("weatherDesc", "Despejado");
@@ -644,6 +1046,9 @@ public class PhoneMainActivity extends Activity {
         String activeProfile = d.optString("activeProfile", "");
         String freeGb = d.optString("storageFreeGb", "0.0");
         boolean dns = d.optBoolean("dnsActive", true);
+        boolean adbPortOpen = d.optBoolean("adbPortOpen", false);
+        boolean postOtaAlert = d.optBoolean("postOtaAlert", false);
+        int reactivatedCount = d.optInt("reactivatedCount", 0);
         String bt = d.optString("btStatus", "Altavoz TV");
         String nightLabel = d.optString("nightLabel", "Desactivado");
         int sleepMin = d.optInt("sleepRemainingMin", 0);
@@ -653,9 +1058,10 @@ public class PhoneMainActivity extends Activity {
         String shortIp = host.contains(".") ? host.substring(host.lastIndexOf('.')) : host;
         discoveredTvs.put(host, model + " (" + shortIp + ")");
         rebuildTvChips();
+        if (!appsLoadedForHost) fetchDynamicApps();
 
-        statusBadge.setText("● CONECTADO EN VIVO · " + host);
-        statusBadge.setTextColor(0xFF6DD58C);
+        statusBadge.setText("● ON AIR · TV AURA · " + host);
+        statusBadge.setTextColor(0xFFCFFFCF);
         tvHeadline.setText(model + " · v" + ver);
         tvSubline.setText("🌤️ " + city + " " + temp + "°C (" + desc + ") · " + spoken);
 
@@ -671,12 +1077,16 @@ public class PhoneMainActivity extends Activity {
         if (!cpuSummary.isEmpty()) diag.append("  ·  ⚙️ ").append(cpuSummary);
         diag.append("\n");
         diag.append("💾 Espacio libre: ").append(freeGb).append(" GB · ")
-                .append(dns ? "🛡️ AdGuard DNS Activo" : "⚠️ DNS Estándar").append("\n");
+                .append(dns ? "🛡️ AdGuard DNS" : "⚠️ DNS Estándar")
+                .append(" · ").append(adbPortOpen ? "⚠️ ADB :5555 abierto" : "🔐 ADB seguro").append("\n");
         diag.append("🌙 Noche: ").append(nightLabel)
                 .append(" · ⏱️ Sleep: ").append(sleepMin > 0 ? (sleepMin + " min") : "Off");
         if (!activeProfile.isEmpty()) diag.append(" · ").append(activeProfile);
         diag.append("\n");
         diag.append("🎧 Audio: ").append(bt);
+        if (postOtaAlert) {
+            diag.append("\n🟡 Post-OTA: ").append(reactivatedCount).append(" paquete(s) de bloatware activos");
+        }
         if (!score.isEmpty()) {
             diag.append("\n📊 Streaming: ").append(score);
         }
@@ -688,8 +1098,12 @@ public class PhoneMainActivity extends Activity {
             for (int i = 0; i < plan.length(); i++) {
                 JSONObject p = plan.optJSONObject(i);
                 if (p != null) {
-                    boolean off = "off".equalsIgnoreCase(p.optString("status", "off"));
-                    addPlanRow(p.optString("label", ""), off ? "DESACTIVADO" : "ACTIVO", off);
+                    String st = p.optString("status", "off");
+                    boolean off = "off".equalsIgnoreCase(st);
+                    String labelRight = off ? "DESACTIVADO"
+                            : ("stay".equalsIgnoreCase(st) ? (p.optInt("count", 0) + " APPS")
+                            : (p.optInt("enabled", 0) + " ACTIVOS"));
+                    addPlanRow(p.optString("label", ""), labelRight, off);
                 }
             }
         }

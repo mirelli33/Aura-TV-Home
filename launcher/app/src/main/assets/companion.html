@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#050505">
+<title>TV Aura — Control & Look Sheet (On-Air)</title>
+<style>
+:root{
+  --bg:#050505;--card:#0e0f14;--card2:#151822;--line:rgba(255,255,255,.11);
+  --text:#f3f5f8;--sub:#9aa5b8;--mint:#cfffcf;--green:#4be08a;
+  --amber:#ffdc96;--blue:#7ab0ff;--red:#ff8b8b;--accent:#d0bcff;
+}
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;}
+body{background:var(--bg);color:var(--text);min-height:100vh;padding-bottom:44px;}
+/* SMPTE On-Air calibration stripe */
+.stripe{height:5px;width:100%;background:linear-gradient(90deg,#e5e5e5 0 14.28%,#ffe64d 14.28% 28.56%,#4de6ff 28.56% 42.84%,#52e677 42.84% 57.12%,#e652d8 57.12% 71.4%,#ff5252 71.4% 85.68%,#4b6bff 85.68% 100%);}
+.wrap{max-width:780px;margin:0 auto;padding:16px;}
+.hdr{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px;flex-wrap:wrap;}
+.live{display:inline-flex;align-items:center;gap:7px;background:#12241a;color:var(--mint);border:1px solid rgba(75,224,138,.35);padding:4px 11px;border-radius:999px;font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;}
+.live-dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);}
+h1{font-size:22px;font-weight:700;margin-top:6px;letter-spacing:-.02em;}
+.sub{color:var(--sub);font-size:12.5px;margin-top:2px;}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
+.chip{font-size:11.5px;font-weight:600;padding:4px 9px;border-radius:999px;background:var(--card2);border:1px solid var(--line);color:var(--sub);}
+.chip.ok{background:#12241a;color:var(--mint);border-color:rgba(75,224,138,.32);}
+.chip.warn{background:#2a2211;color:var(--amber);border-color:rgba(255,220,150,.35);}
+.chip.bad{background:#2d1414;color:var(--red);border-color:rgba(255,139,139,.35);}
+/* Telemetry 2x2 Grid (.stats) */
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:14px;}
+@media(min-width:640px){.stats{grid-template-columns:repeat(4,1fr);}}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 12px;position:relative;overflow:hidden;}
+.stat::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:var(--bar,var(--blue));}
+.stat-k{font-size:11px;color:var(--sub);text-transform:uppercase;letter-spacing:.06em;}
+.stat-v{font-size:17px;font-weight:700;margin-top:4px;}
+.stat-s{font-size:11.5px;color:var(--sub);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+/* Segmented Tabs */
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:5px;margin-bottom:14px;}
+.tab{background:transparent;border:0;color:var(--sub);font-size:13px;font-weight:700;padding:10px 6px;border-radius:10px;cursor:pointer;transition:.15s;}
+.tab[aria-selected="true"]{background:var(--card2);color:var(--text);box-shadow:inset 0 0 0 1px rgba(208,188,255,.35);}
+.panel{display:none;}
+.panel.active{display:block;}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px;}
+.card h2{font-size:13px;color:var(--accent);text-transform:uppercase;letter-spacing:.07em;margin-bottom:10px;}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+.grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;}
+.btn{background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:11px 10px;font-size:13px;font-weight:600;cursor:pointer;text-align:center;user-select:none;}
+.btn:active{transform:scale(.96);background:#242b3d;}
+.btn-primary{background:#273a62;border-color:rgba(122,176,255,.45);color:#fff;}
+.btn-green{background:#143827;border-color:rgba(75,224,138,.45);color:var(--mint);}
+.btn-amber{background:#33260f;border-color:rgba(255,220,150,.4);color:var(--amber);}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.06);font-size:13px;}
+.row:last-child{border-bottom:0;}
+.pad{margin-top:10px;border:1px dashed rgba(122,176,255,.42);background:#0c1220;border-radius:14px;height:96px;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--blue);font-size:12.5px;padding:10px;touch-action:none;user-select:none;}
+.inp{flex:1;background:#0a0d14;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:13px;}
+.toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#171c28;color:#fff;border:1px solid rgba(208,188,255,.4);padding:10px 16px;border-radius:999px;font-size:13px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:.2s;z-index:99;max-width:92vw;text-align:center;}
+.toast.show{opacity:1;}
+/* Look Sheet 16:9 TV Preview */
+.preview{width:100%;aspect-ratio:16/9;border-radius:14px;border:1px solid var(--line);background:linear-gradient(135deg,#181426,#102338);padding:12px;display:flex;flex-direction:column;justify-content:space-between;margin-bottom:12px;position:relative;overflow:hidden;}
+.prev-top{display:flex;justify-content:space-between;font-size:11px;color:#e6e0e9;opacity:.9;}
+.prev-dock{display:grid;gap:6px;padding:7px;border-radius:10px;background:rgba(255,255,255,.1);}
+.prev-tile{height:24px;border-radius:6px;background:rgba(208,188,255,.22);border:1px solid rgba(255,255,255,.14);}
+.watchdog{display:none;background:#33260f;border:1px solid rgba(255,220,150,.5);color:var(--amber);border-radius:14px;padding:12px;margin-bottom:12px;align-items:center;justify-content:space-between;gap:10px;}
+.watchdog.show{display:flex;}
+label.lbl{display:block;font-size:12px;color:var(--sub);margin:8px 0 4px;}
+select.inp,input[type=range]{width:100%;}
+.apps-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;}
+@media(min-width:600px){.apps-grid{grid-template-columns:repeat(3,1fr);}}
+</style>
+</head>
+<body>
+<div class="stripe"></div>
+<div class="wrap">
+  <div class="hdr">
+    <div>
+      <span class="live"><span class="live-dot"></span>ON AIR · TV AURA v2.6</span>
+      <h1 id="tvTitle">TV Aura Companion</h1>
+      <p class="sub" id="tvSub">Conectando con tu Xiaomi TV por Wi-Fi...</p>
+      <div class="chips" id="hdrChips"></div>
+    </div>
+  </div>
+
+  <div class="watchdog" id="watchdogBar">
+    <span>⏱️ Cambios en modo prueba (90s). ¿Se ve bien la TV?</span>
+    <button class="btn btn-green" onclick="confirmConfig()">✓ Confirmar</button>
+  </div>
+
+  <div class="stats">
+    <div class="stat" style="--bar:var(--green)"><div class="stat-k">RAM libre</div><div class="stat-v" id="stRam">--</div><div class="stat-s" id="stRamS">--</div></div>
+    <div class="stat" style="--bar:var(--amber)"><div class="stat-k">CPU / Temp</div><div class="stat-v" id="stCpu">--</div><div class="stat-s" id="stProf">--</div></div>
+    <div class="stat" style="--bar:var(--blue)"><div class="stat-k">Almacenamiento</div><div class="stat-v" id="stDisk">--</div><div class="stat-s" id="stWx">--</div></div>
+    <div class="stat" style="--bar:var(--accent)"><div class="stat-k">Privacidad DNS</div><div class="stat-v" id="stDns">--</div><div class="stat-s" id="stAdb">--</div></div>
+  </div>
+
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" aria-selected="true" onclick="showTab(0,this)">🎮 Mando</button>
+    <button class="tab" role="tab" aria-selected="false" onclick="showTab(1,this)">🛡️ Estado &amp; NetCheck</button>
+    <button class="tab" role="tab" aria-selected="false" onclick="showTab(2,this)">🎨 Look Sheet &amp; Apps</button>
+  </div>
+
+  <!-- TAB 0: REMOTE & GESTURES -->
+  <section class="panel active" id="tab0">
+    <div class="card">
+      <h2>Mando Táctil y Atajos de Teclado (Flechas + Enter + Esc en PC)</h2>
+      <div class="grid3">
+        <button class="btn" onclick="key('BACK')">⬅ Atrás</button>
+        <button class="btn" onclick="key('UP')">▲ Arriba</button>
+        <button class="btn" onclick="key('HOME')">🏠 Home</button>
+        <button class="btn" onclick="key('LEFT')">◀ Izq</button>
+        <button class="btn btn-primary" onclick="key('OK')">● OK</button>
+        <button class="btn" onclick="key('RIGHT')">▶ Der</button>
+        <button class="btn" onclick="key('VOL_DOWN')">🔉 Vol -</button>
+        <button class="btn" onclick="key('DOWN')">▼ Abajo</button>
+        <button class="btn" onclick="key('VOL_UP')">🔊 Vol +</button>
+      </div>
+      <div class="pad" id="pad">👆 Trackpad de Gestos · Desliza ◀ ▶ ▲ ▼ · Toca = OK · Mantén = Menú</div>
+      <div class="grid3" style="margin-top:10px">
+        <button class="btn" onclick="act('drawer')">✨ Centro TV</button>
+        <button class="btn" onclick="act('recents')">🗂️ Recientes</button>
+        <button class="btn" onclick="act('continue')">🎬 Seguir</button>
+        <button class="btn" onclick="act('blackout')">🌑 Solo Audio</button>
+        <button class="btn" onclick="act('library')">⊞ Cajón</button>
+        <button class="btn" onclick="act('inputs')">🔌 HDMI</button>
+        <button class="btn" onclick="act('sleep_cycle')">⏱️ Sleep</button>
+        <button class="btn" onclick="act('night_cycle')">🌙 Noche</button>
+        <button class="btn" onclick="key('MUTE')">🔇 Mute</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Cartelera y Buscador YouTube TV</h2>
+      <div class="grid2">
+        <button class="btn" onclick="flt('explore')">🎬 Explorar</button>
+        <button class="btn" onclick="flt('movies')">🍿 Películas</button>
+        <button class="btn" onclick="flt('shows')">📺 Series</button>
+        <button class="btn" onclick="flt('live')">🔴 En Directo</button>
+      </div>
+      <button class="btn" style="width:100%;margin-top:8px" onclick="flt('rotate')">↻ Rotar Recomendaciones</button>
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <input id="qBox" class="inp" placeholder="Buscar en YouTube TV...">
+        <button class="btn btn-primary" onclick="srch()">🔎 Buscar</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 1: REAL AUDIT, NETCHECK, ADB & BACKUP -->
+  <section class="panel" id="tab1">
+    <div class="card">
+      <h2>Auditoría Real de Paquetes (Plan First + Detector Post-OTA)</h2>
+      <div id="planBox"><div class="row"><span>Analizando paquetes reales de la TV...</span></div></div>
+      <div class="grid2" style="margin-top:10px">
+        <button class="btn btn-green" onclick="act('boost')">✨ Liberar RAM</button>
+        <button class="btn" onclick="act('adguard_toggle')">🛡️ Alternar AdGuard DNS</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>NetCheck · Test Activo de Bloqueo de Trackers en la TV</h2>
+      <p class="sub" id="netSummary" style="margin-bottom:8px">Verifica servidores de control (Cloudflare/Wikipedia) y trackers TV reales.</p>
+      <div id="netHosts"></div>
+      <button class="btn btn-primary" style="width:100%;margin-top:8px" onclick="runNetCheck()">🛡️ Ejecutar NetCheck en la TV</button>
+    </div>
+
+    <div class="card">
+      <h2>Seguridad ADB, Copias de Seguridad (Save a Copy) y Diagnóstico</h2>
+      <p class="sub" id="adbDetail" style="margin-bottom:10px">Comprobando puerto ADB :5555...</p>
+      <div class="grid2">
+        <button class="btn btn-amber" onclick="downloadBackup()">💾 Guardar Copia (JSON)</button>
+        <label class="btn" style="cursor:pointer">♻️ Restaurar JSON<input type="file" accept=".json" style="display:none" onchange="restoreBackup(this)"></label>
+        <button class="btn" onclick="act('inspector')">🔍 Inspector TV</button>
+        <button class="btn" onclick="act('screensaver')">🕒 6 Salvapantallas</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: LOOK SHEET & DYNAMIC APPS -->
+  <section class="panel" id="tab2">
+    <div class="card">
+      <h2>Look Sheet Remoto · Vista Previa 16:9 en Vivo</h2>
+      <div class="preview" id="tvPreview">
+        <div class="prev-top"><span id="prevTitle">Gathin TV Home</span><span id="prevMeta">5 columnas · glass</span></div>
+        <div class="prev-dock" id="prevDock"></div>
+      </div>
+      <div class="grid2">
+        <div>
+          <label class="lbl">Columnas del Dock: <b id="colVal">5</b></label>
+          <input type="range" id="cfgCols" min="4" max="8" value="5" oninput="renderPreview()">
+        </div>
+        <div>
+          <label class="lbl">Tema Material 3</label>
+          <select id="cfgTheme" class="inp" onchange="renderPreview()">
+            <option value="preset:solar">☀️ Ciclo Solar</option>
+            <option value="preset:indigo">💜 Lavanda M3</option>
+            <option value="preset:aurora">💚 Aurora Esmeralda</option>
+            <option value="preset:ocean">🌊 Océano Azul</option>
+            <option value="preset:sunset">🌇 Atardecer Cálido</option>
+            <option value="preset:forest">🌲 Bosque Profundo</option>
+            <option value="preset:amoled">🖤 Negro Puro OLED</option>
+          </select>
+        </div>
+        <div>
+          <label class="lbl">Estilo de Anillo (GlassView)</label>
+          <select id="cfgGlass" class="inp" onchange="renderPreview()">
+            <option value="glass">Cristal M3 (glass)</option>
+            <option value="rim">Borde Fino (rim)</option>
+            <option value="halo">Halo Luminoso (halo)</option>
+          </select>
+        </div>
+        <div>
+          <label class="lbl">Bandeja del Dock</label>
+          <select id="cfgDock" class="inp" onchange="renderPreview()">
+            <option value="glass">Dock Cristal Esmerilado</option>
+            <option value="solid">Dock Sólido Minimalista</option>
+            <option value="single">1 Sola Fila (Apple TV)</option>
+          </select>
+        </div>
+        <div>
+          <label class="lbl">Cielo Astronómico (SkyView)</label>
+          <select id="cfgSky" class="inp" onchange="renderPreview()">
+            <option value="0">Desactivado (0% GPU)</option>
+            <option value="35">Sutil (35%)</option>
+            <option value="70">Inmersivo (70%)</option>
+          </select>
+        </div>
+        <div>
+          <label class="lbl">Festival Animado</label>
+          <select id="cfgFest" class="inp" onchange="renderPreview()">
+            <option value="">Estándar (Sin festival)</option>
+            <option value="halloween">🎃 Halloween</option>
+            <option value="diwali">🪔 Diwali</option>
+            <option value="dussehra">🌼 Dussehra</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid2" style="margin-top:12px">
+        <button class="btn btn-green" onclick="applyLookSheet(true)">✨ Aplicar en TV (Prueba 90s)</button>
+        <label class="btn btn-primary" style="cursor:pointer">🖼️ Subir Foto de Fondo<input type="file" accept="image/*" style="display:none" onchange="uploadWallpaper(this)"></label>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Apps Reales Instaladas en tu Televisor</h2>
+      <div class="apps-grid" id="appsBox"><button class="btn">Cargando apps...</button></div>
+    </div>
+  </section>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const urlTok = new URLSearchParams(location.search).get('token');
+if (urlTok) localStorage.setItem('aura_token', urlTok);
+let token = localStorage.getItem('aura_token') || '';
+let lookLoaded = false;
+
+function hdrs(extra){
+  const h = Object.assign({}, extra || {});
+  if (token) h['X-Aura-Token'] = token;
+  return h;
+}
+function toast(msg){
+  if (!msg) return;
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(window._tt);
+  window._tt = setTimeout(()=>el.classList.remove('show'), 2800);
+}
+function showTab(idx, btn){
+  document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected','false'));
+  btn.setAttribute('aria-selected','true');
+  document.querySelectorAll('.panel').forEach((p,i)=>p.classList.toggle('active', i===idx));
+  if (idx === 2) loadApps();
+}
+async function loadStatus(){
+  try{
+    const r = await fetch('/api/status', {headers: hdrs()});
+    const d = await r.json();
+    document.getElementById('tvTitle').textContent = (d.model||'Xiaomi TV') + ' · v' + (d.version||'2.6.0');
+    document.getElementById('tvSub').textContent = (d.weatherCity||'Adra') + ' ' + d.weatherTemp + '°C (' + (d.weatherDesc||'') + ') · ' + (d.spokenTime||'');
+    const freePct = Math.max(0, 100 - (d.ramUsedPct||0));
+    document.getElementById('stRam').textContent = d.ramFreeMb + ' MB';
+    document.getElementById('stRamS').textContent = freePct + '% libre de ' + d.ramTotalMb + ' MB';
+    document.getElementById('stCpu').textContent = d.cpuSummary || 'CPU OK';
+    document.getElementById('stProf').textContent = d.activeProfile || 'Salón';
+    document.getElementById('stDisk').textContent = d.storageFreeGb + ' GB';
+    document.getElementById('stWx').textContent = '🌙 ' + (d.nightLabel||'Off');
+    document.getElementById('stDns').textContent = d.dnsActive ? 'AdGuard ON' : 'Estándar';
+    document.getElementById('stAdb').textContent = d.adbPortOpen ? '⚠️ ADB :5555 abierto' : '🟢 ADB cerrado';
+    document.getElementById('adbDetail').textContent = d.adbSummary || '';
+
+    const chips = [];
+    chips.push(`<span class="chip ${d.dnsActive?'ok':'warn'}">${d.dnsActive?'🛡️ AdGuard DNS':'🌐 DNS estándar'}</span>`);
+    chips.push(`<span class="chip ${d.adbPortOpen?'warn':'ok'}">${d.adbPortOpen?'⚠️ ADB :5555':'🔐 ADB Seguro'}</span>`);
+    if (d.postOtaAlert) chips.push(`<span class="chip bad">⚠️ ${d.reactivatedCount} paquete(s) bloat activos</span>`);
+    else chips.push(`<span class="chip ok">✓ Limpieza verificada</span>`);
+    document.getElementById('hdrChips').innerHTML = chips.join('');
+
+    let h = '';
+    (d.plan||[]).forEach(p=>{
+      const st = p.status==='off' ? 'DESACTIVADO' : (p.status==='stay' ? (p.count+' APPS') : (p.enabled+' ACTIVOS'));
+      const col = p.status==='off' ? '#4be08a' : (p.status==='stay' ? '#7ab0ff' : '#ffdc96');
+      h += `<div class="row"><span>${p.label}</span><b style="color:${col}">${st}</b></div>`;
+    });
+    document.getElementById('planBox').innerHTML = h;
+
+    if (!lookLoaded && d.columns) {
+      lookLoaded = true;
+      document.getElementById('cfgCols').value = d.columns;
+      document.getElementById('cfgTheme').value = d.theme || 'preset:indigo';
+      document.getElementById('cfgGlass').value = d.glassStyle || 'glass';
+      document.getElementById('cfgDock').value = d.singleRow ? 'single' : (d.dockGlass ? 'glass' : 'solid');
+      document.getElementById('cfgSky').value = String(d.skyIntensity > 50 ? 70 : (d.skyIntensity > 0 ? 35 : 0));
+      document.getElementById('cfgFest').value = d.festival || '';
+      renderPreview();
+    }
+  }catch(e){}
+}
+async function act(c){
+  const r = await fetch('/api/action?cmd='+encodeURIComponent(c), {method:'POST', headers:hdrs()});
+  const d = await r.json(); toast(d.msg); loadStatus();
+}
+async function key(k){
+  const r = await fetch('/api/action?cmd=key&code='+encodeURIComponent(k), {method:'POST', headers:hdrs()});
+  const d = await r.json(); if (!d.ok) toast(d.msg);
+}
+async function flt(v){
+  const r = await fetch('/api/action?cmd=filter&value='+encodeURIComponent(v), {method:'POST', headers:hdrs()});
+  const d = await r.json(); toast(d.msg);
+}
+async function srch(){
+  const q = document.getElementById('qBox').value.trim(); if(!q) return;
+  const r = await fetch('/api/action?cmd=search&query='+encodeURIComponent(q), {method:'POST', headers:hdrs()});
+  const d = await r.json(); toast(d.msg);
+}
+async function launch(p){
+  const r = await fetch('/api/action?cmd=launch&pkg='+encodeURIComponent(p), {method:'POST', headers:hdrs()});
+  const d = await r.json(); toast(d.msg);
+}
+async function runNetCheck(){
+  document.getElementById('netSummary').textContent = '⏳ Probando servidores de control y trackers desde la TV...';
+  const r = await fetch('/api/netcheck', {headers: hdrs()});
+  const d = await r.json();
+  document.getElementById('netSummary').textContent = d.summary || 'Completado';
+  let h = '';
+  (d.hosts||[]).forEach(x=>{
+    const col = x.status==='blocked'?'#4be08a':(x.status==='reachable'?'#ff8b8b':'#ffdc96');
+    const lbl = x.status==='blocked'?'BLOQUEADO':(x.status==='reachable'?'ACCESIBLE':x.status.toUpperCase());
+    h += `<div class="row"><span>${x.name}</span><b style="color:${col}">${lbl}</b></div>`;
+  });
+  document.getElementById('netHosts').innerHTML = h;
+}
+async function loadApps(){
+  const r = await fetch('/api/apps', {headers: hdrs()});
+  const d = await r.json();
+  let h = '';
+  (d.apps||[]).forEach(a=>{
+    h += `<button class="btn" onclick="launch('${a.pkg.replace(/'/g,"")}')">▶ ${a.label}</button>`;
+  });
+  document.getElementById('appsBox').innerHTML = h || '<span class="sub">Sin apps detectadas</span>';
+}
+function renderPreview(){
+  const cols = Number(document.getElementById('cfgCols').value);
+  const glass = document.getElementById('cfgGlass').value;
+  const dock = document.getElementById('cfgDock').value;
+  const theme = document.getElementById('cfgTheme').value;
+  const fest = document.getElementById('cfgFest').value;
+  document.getElementById('colVal').textContent = cols;
+  document.getElementById('prevMeta').textContent = cols + ' cols · ' + glass + (fest ? ' · ' + fest : '');
+  const bgMap = {'preset:amoled':'#000','preset:aurora':'linear-gradient(135deg,#0c1513,#126e62)','preset:ocean':'linear-gradient(135deg,#0c131b,#15588d)','preset:sunset':'linear-gradient(135deg,#18100e,#8c382b)','preset:forest':'linear-gradient(135deg,#0f1510,#2e6036)'};
+  document.getElementById('tvPreview').style.background = bgMap[theme] || 'linear-gradient(135deg,#121017,#452e7a)';
+  const dk = document.getElementById('prevDock');
+  dk.style.gridTemplateColumns = `repeat(${cols},1fr)`;
+  dk.style.background = dock==='solid' ? 'rgba(18,18,22,.85)' : 'rgba(255,255,255,.12)';
+  dk.innerHTML = Array.from({length:cols},()=>'<div class="prev-tile"></div>').join('');
+}
+async function applyLookSheet(trial){
+  const dock = document.getElementById('cfgDock').value;
+  const body = new URLSearchParams({
+    columns: document.getElementById('cfgCols').value,
+    theme: document.getElementById('cfgTheme').value,
+    glass_style: document.getElementById('cfgGlass').value,
+    dock_glass: dock==='solid' ? 'false' : 'true',
+    single_row: dock==='single' ? 'true' : 'false',
+    sky_intensity: document.getElementById('cfgSky').value,
+    festival: document.getElementById('cfgFest').value,
+    trial: trial ? '1' : '0'
+  });
+  const r = await fetch('/api/config?' + body.toString(), {method:'POST', headers:hdrs()});
+  const d = await r.json();
+  toast(d.msg);
+  if (d.ok && trial) document.getElementById('watchdogBar').classList.add('show');
+  loadStatus();
+}
+async function confirmConfig(){
+  const r = await fetch('/api/confirm', {method:'POST', headers:hdrs()});
+  const d = await r.json();
+  document.getElementById('watchdogBar').classList.remove('show');
+  toast(d.msg || 'Configuración confirmada');
+}
+async function uploadWallpaper(input){
+  const f = input.files && input.files[0]; if(!f) return;
+  toast('⏳ Subiendo imagen al televisor...');
+  const buf = await f.arrayBuffer();
+  const r = await fetch('/api/wallpaper', {method:'POST', headers:hdrs({'Content-Type':'application/octet-stream'}), body:buf});
+  const d = await r.json();
+  toast(d.msg);
+  loadStatus();
+}
+async function downloadBackup(){
+  const r = await fetch('/api/backup', {headers: hdrs()});
+  const txt = await r.text();
+  const blob = new Blob([txt], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'tvaura-backup.json';
+  a.click();
+  toast('💾 Copia guardada (tvaura-backup.json)');
+}
+async function restoreBackup(input){
+  const f = input.files && input.files[0]; if(!f) return;
+  const txt = await f.text();
+  const r = await fetch('/api/restore', {method:'POST', headers:hdrs({'Content-Type':'application/json'}), body:txt});
+  const d = await r.json();
+  toast(d.msg);
+  loadStatus();
+}
+// Touchpad Swipe
+(function(){
+  const pad = document.getElementById('pad');
+  let sx=0, sy=0, lt=null, longFired=false;
+  pad.addEventListener('pointerdown', e=>{
+    sx=e.clientX; sy=e.clientY; longFired=false;
+    lt=setTimeout(()=>{longFired=true; key('LONG_OK'); toast('☰ Menú enviado');}, 520);
+  });
+  pad.addEventListener('pointerup', e=>{
+    clearTimeout(lt); if(longFired) return;
+    const dx=e.clientX-sx, dy=e.clientY-sy;
+    if(Math.abs(dx)<24 && Math.abs(dy)<24){ key('OK'); }
+    else if(Math.abs(dx)>Math.abs(dy)){ key(dx>0?'RIGHT':'LEFT'); }
+    else { key(dy>0?'DOWN':'UP'); }
+  });
+})();
+// PC/Mac Keyboard Remote Support
+document.addEventListener('keydown', e=>{
+  if (document.activeElement && (document.activeElement.tagName==='INPUT' || document.activeElement.tagName==='SELECT')) return;
+  const map = {ArrowUp:'UP',ArrowDown:'DOWN',ArrowLeft:'LEFT',ArrowRight:'RIGHT',Enter:'OK',Escape:'BACK',Backspace:'BACK'};
+  if (map[e.key]) { e.preventDefault(); key(map[e.key]); }
+});
+loadStatus();
+setInterval(loadStatus, 6000);
+</script>
+</body>
+</html>

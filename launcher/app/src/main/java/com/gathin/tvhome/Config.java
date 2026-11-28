@@ -677,11 +677,24 @@ final class Config {
         // Unmounted storage looks like a theme reset; compare only once the file is readable.
         if (mounted) syncThemeChoices(choices, dir, file);
         int chosenColumns = choices.getInt("columns", columns);
-        if (chosenColumns >= 4 && chosenColumns <= 7) columns = chosenColumns;
+        if (chosenColumns >= 4 && chosenColumns <= 8) columns = chosenColumns;
         int chosenRows = choices.getInt(ROWS_BELOW_DOCK_KEY, rowsBelow);
         if (chosenRows >= 0 && chosenRows <= 3) rowsBelow = chosenRows;
         animations = choices.getBoolean("animations", animations);
         advancedEffects = choices.getBoolean("advanced_effects", advancedEffects);
+        if (choices.contains("glass_style")) {
+            String gs = choices.getString("glass_style", glassStyle);
+            if ("glass".equals(gs) || GLASS_RIM.equals(gs) || GLASS_HALO.equals(gs)) glassStyle = gs;
+        }
+        if (choices.contains("dock_glass")) {
+            dockGlass = choices.getBoolean("dock_glass", dockGlass);
+        }
+        if (choices.contains("single_row")) {
+            singleRow = choices.getBoolean("single_row", singleRow);
+        }
+        if (choices.contains("sky_intensity")) {
+            skyIntensity = Math.max(0, Math.min(100, choices.getInt("sky_intensity", skyIntensity)));
+        }
         File wallpaper = dir != null ? new File(dir, WALLPAPER_NAME) : null;
         if (wallpaper != null && !(wallpaper.isFile() && wallpaper.length() > 0)) wallpaper = null;
         // A theme can also switch the wallpaper off while the file is still there.
@@ -712,10 +725,15 @@ final class Config {
             wallpaper = chosen.isEmpty() ? null : chosen.get(0);
             wallpaperEnabled = !chosen.isEmpty();
         }
-        // A festive skin comes only from a theme; config.xml has no festival. seasonal_skin names one the same way
-        // but launchers before it ignore the key, so a theme can carry it without older ones showing the diya skin.
+        // A festive skin comes from a theme or an explicit on-TV/companion override in SharedPreferences.
         Festival festival = json == null ? Festival.NONE : Festival.parse(festivalName(json),
                 string(json, "festival_until", ""), string(json, "greeting", ""), string(json, "accent_color", ""));
+        if (choices.contains("festival")) {
+            String chosenFestival = choices.getString("festival", "").trim();
+            festival = chosenFestival.isEmpty()
+                    ? Festival.NONE
+                    : Festival.parse(chosenFestival, "", "", "");
+        }
 
         return new Config(dock, fillDock, hidden, libraryApps, libraryExcludedApps, liveTv, liveTvAction, liveTvInputId, packageMap(launchActions), packageMap(appLabels),
                 packageMap(appBanners), panelService, panelAction, panelExtra, coocaaSources, inputAction, inputSources, inputUriScheme, Math.max(1, columns),
@@ -781,7 +799,9 @@ final class Config {
         } else if (!seen.equals(signature)) {
             choices.edit().remove("columns").remove("animations").remove("advanced_effects")
                     .remove(ROWS_BELOW_DOCK_KEY).remove(WALLPAPER_CHOICE_KEY).remove(DOCK_OPACITY_KEY)
-                    .remove(CLOCK_FORMAT_KEY).putString(THEME_SIGNATURE_KEY, signature).commit();
+                    .remove(CLOCK_FORMAT_KEY).remove("glass_style").remove("dock_glass")
+                    .remove("single_row").remove("sky_intensity").remove("festival")
+                    .putString(THEME_SIGNATURE_KEY, signature).commit();
         }
     }
 
