@@ -811,12 +811,16 @@ public final class FreeMyTvRepository {
     }
 
     public void refreshIfNeeded() {
+        refreshIfNeeded(false);
+    }
+
+    public void refreshIfNeeded(boolean force) {
         long now = System.currentTimeMillis();
-        if (!fetchingWeather && (now - lastWeatherFetch > 25 * 60_000L || !weather.valid)) {
+        if (!fetchingWeather && (force || now - lastWeatherFetch > 25 * 60_000L || !weather.valid)) {
             fetchingWeather = true;
             executor.execute(this::fetchWeatherSync);
         }
-        if (!fetchingPicks && (now - lastPicksFetch > 2 * 3600_000L)) {
+        if (!fetchingPicks && (force || now - lastPicksFetch > 2 * 3600_000L)) {
             fetchingPicks = true;
             executor.execute(this::fetchLivePicksSync);
         }
@@ -825,9 +829,9 @@ public final class FreeMyTvRepository {
     private void fetchWeatherSync() {
         try {
             SharedPreferences settings = context.getSharedPreferences(Config.SETTINGS_NAME, Context.MODE_PRIVATE);
-            String city = settings.getString(KEY_CITY_NAME, DEFAULT_CITY);
-            String lat = settings.getString(KEY_CITY_LAT, DEFAULT_LAT);
-            String lon = settings.getString(KEY_CITY_LON, DEFAULT_LON);
+            String city = cache.getString(KEY_CITY_NAME, settings.getString(KEY_CITY_NAME, DEFAULT_CITY));
+            String lat = cache.getString(KEY_CITY_LAT, settings.getString(KEY_CITY_LAT, DEFAULT_LAT));
+            String lon = cache.getString(KEY_CITY_LON, settings.getString(KEY_CITY_LON, DEFAULT_LON));
 
             String url = "https://api.open-meteo.com/v1/forecast?latitude=" + lat + "&longitude=" + lon
                     + "&current=temperature_2m,weather_code,is_day"

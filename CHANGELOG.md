@@ -4,6 +4,50 @@ Registro completo de versiones, cambios arquitectónicos, mejoras de diseño y s
 
 ---
 
+## 🚀 Versión 2.5.0 (`v2.5.0`) — Suite Smart TV (tvOS-Launcher + CleanYourTV v3.5), Galería Multi-Salvapantallas y Optimización GPU Mali
+**Fecha:** 28 de noviembre de 2026
+
+### 1. 🎨 Diseño UI/UX, Micro-interacciones y Rendimiento GPU Mali (`GlassView`, `MaterialThemeHelper`, `MainActivity`)
+- **Eliminación de título duplicado en la Tarjeta Hero (`pickCard0`):** El título principal se muestra únicamente dentro del renderizado editorial de doble capa; debajo aparece un subtítulo limpio y la pista contextual (`"Pulsa OK para ficha y tráiler · Mantén OK para abrir en [Plataforma]"`).
+- **Optimización de Overdraw y FBO en GPUs Mali (`MiTV-MSSP2` 720p y `MiTV-MSSP3` 1080p):**
+  - `GlassView` pasa de `LAYER_TYPE_HARDWARE` fijo a `LAYER_TYPE_NONE` (aceleración nativa por `RenderNode` sin realojos de FBO).
+  - `SkyView` se oculta con `View.GONE` (y omite `sky.update()`) cuando `sky_intensity == 0`.
+  - Caché en memoria de fondo renderizado en `MaterialThemeHelper.renderWallpaperBitmap()` para evitar regeneraciones en cada refresco.
+- **Transiciones Atmosféricas y Micro-interacciones Homogéneas:**
+  - Al enfocar `pickCard0..2`, el fondo ambiental usa `transitionAmbient(accentColor)` con fundido suave en lugar de salto brusco.
+  - Todos los botones y tarjetas interactivas de `dialog_fmtv_drawer.xml` y `dialog_pick_details.xml` incorporan `springScale(1.045f)` al enfocar y compresión táctil `0.97f` al pulsar `OK`.
+- **Mapeo D-Pad Proporcional (`2.1 : 1.0 : 1.0`) con Memoria de Columna (`lastBillboardDockCol`):** Subir desde el Dock (5 columnas) hacia la Cartelera y volver a bajar regresa exactamente a la columna original esperada.
+- **Legibilidad 10-Foot UI y Tinte Dinámico Material You:** Filas de menús emergentes ampliadas de `28dp / 13.5sp` a `36dp / 14.5sp`; las pestañas y píldoras de cabecera se tiñen dinámicamente con `palette.primaryAccent` del tema activo.
+
+### 2. 🚀 Funciones Estrella Portadas de `tvOS-Launcher` (`SmartTvFeatures.java`, `io.nayuki.qrcodegen`)
+- **🗂️ Selector Visual de Apps Recientes y Cierre Real (`showRecentAppsDialog`):** Mazo horizontal de tarjetas con indicador de RAM y CPU/Temperatura en vivo; pulsar `▲ Arriba` desliza y cierra el proceso individualmente (`killSingleApp`) o **"Cerrar todas y liberar RAM"**.
+- **🎬 Hub *"Seguir Viendo"* (`showContinueWatchingDialog`):** Acceso directo en 1 clic a tus plataformas activas (Netflix, Movistar Plus+, Max, Prime Video, Disney+, SkyShowtime, YouTube, DAZN, RTVE Play, Stremio, Kodi) ordenadas por última sesión.
+- **🌑 Modo *"Pantalla Negra / Solo Audio"* (`showBlackoutOverlay`):** Apaga visualmente el panel (`#000000` puro + brillo mínimo) sin cortar el sonido de música/YouTube/HDMI-CEC; cualquier tecla despierta al instante.
+- **🔎 Buscador Universal con Voz y *"¿Dónde ver?"* (`showUniversalSearchDialog`):** Filtra apps instaladas en tiempo real, consulta catálogo online en español (películas/series) y permite dictado por voz o búsqueda en YouTube TV.
+- **📲 Código QR Nativo en Pantalla (`QrCode` + `showCompanionQrDialog`):** Genera nativamente el código QR ISO de `http://<IP-TV>:8765` sin dependencias externas ni internet para emparejar el mando móvil al instante.
+- **🎮 Remapeador Multi-Pulsación del Botón Mi (`1x / 2x / 3x`) (`handleMultiTapMiKey` + `showButtonMapperDialog`):** Configura 3 acciones distintas para 1, 2 o 3 pulsaciones seguidas del botón **Mi (`keyCode 192`)** (por defecto: `1x` Movistar Plus+, `2x` Apps Recientes, `3x` Pantalla Negra Solo Audio).
+- **👤 Perfiles de Usuario Instantáneos (`showProfileSwitcherDialog`):** 4 perfiles rápidos (*Salón Principal*, *Cine Noche*, *Deportes y Directo*, *Infantil y Series*) que adaptan al instante el tema Material 3, el filtro nocturno y la pestaña de Cartelera.
+
+### 3. 🧩 Código Oculto Activado + Integración Nativa de Add-ons (`ScreensaverCanvasView.java`, `ClockActivity.java`, `MainActivity.java`)
+- **🌡️ Monitor de CPU % y Temperatura Térmica °C en Vivo (`MaterialThemeHelper.getCpuAndTempSummary()`):** Visible en la cabecera, Centro TV, Recientes, Inspector TV y App Móvil (`PhoneCompanionServer` + `PhoneMainActivity`).
+- **🎨 Estudio Visual de Temas, Dock, Cristal, Cielo Astronómico y Festivales (`showThemeAndFestivalDialog`):** Selector integrado de anillo de enfoque (`glass` / `rim` / `halo`), Dock (`dock_glass` / sólido / `single_row` estilo Apple TV), Cielo Solar en tiempo real (`SkyView`) y skins festivos animados (**Halloween**, **Diwali**, **Dussehra**).
+- **🖼️ Galería Multi-Salvapantallas en `ClockActivity` (`ScreensaverCanvasView.java`):** Cambia en vivo con `◀ Izq` / `▶ Der` entre **6 modos** respetando el filtro de Modo Noche:
+  1. `🕒 Reloj Material 3 Clásico`
+  2. `💻 Lluvia Matrix (Digital Rain)`
+  3. `🌆 Synthwave 80s (Neon Dream)`
+  4. `🐟 Estanque de Peces Koi`
+  5. `📰 Noticias y Clima en Vivo` (RSS en español)
+  6. `🖼️ Marco de Fotos (Photo Prints)` (efecto Ken Burns sobre tus fotos/fondos)
+- **🔍 Inspector de Hardware, Códecs y Probador de Mando (`showTvInspectorDialog`):** Muestra resolución real, Hz, HDR/Dolby Vision, decodificadores hardware (**HEVC 10-bit, VP9, AV1, Dolby AC3/E-AC3**), temperatura CPU y probador en vivo de `keyCode`/`scanCode`.
+- **🛡️ Tarjetas Interactivas en el Centro TV (`dialog_fmtv_drawer.xml`):**
+  - **AdGuard DNS en 1 Clic:** Pulsa `OK` en la línea DNS para activar/desactivar `dns.adguard-dns.com` al instante (con concesión automática de `WRITE_SECURE_SETTINGS` en `build-and-install.ps1`).
+  - **Previsión Meteorológica de 5 Días + Selector de Ciudad (`showWeatherForecastDialog`):** Pulsa `OK` en la tarjeta del clima para ver 5 días y cambiar entre Adra, Almería, Granada, Málaga, Madrid, Barcelona, Sevilla o Valencia.
+  - **Aviso Flotante de 60s antes de Apagar (`showSleepWarningDialog`):** 1 minuto antes de expirar el temporizador Sleep aparece un aviso con botones **`+15 min`** y **`Cancelar`**.
+  - **Auriculares Bluetooth con Batería % + *Quiet Guard Nocturno* (`showBluetoothQuickDialog` + `btQuietReceiver`):** Lista dispositivos emparejados con nivel de batería y silencia automáticamente el altavoz de la TV si se desconectan los auriculares de noche.
+  - **Reloj Mundial y Gestor de Archivos/USB (`showWorldClockDialog`, `openFileManager`)** + **App Móvil Companion `v2.5.0`** (`GathinTVPhone-v2.5.0.apk` + panel web `:8765`) actualizada con controles remotos para Recientes, Seguir Viendo, Solo Audio, Perfiles, AdGuard DNS, Inspector TV y telemetría CPU/Temperatura.
+
+---
+
 ## 🚀 Versión 2.4.0 (`v2.4.0`) — Fusión Integral CleanYourTV v3.5 + 36 Add-ons + 29 Temas + Funciones Avanzadas de Sala de Estar
 **Fecha:** 15 de noviembre de 2026
 

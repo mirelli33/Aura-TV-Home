@@ -1,63 +1,60 @@
-# 🏗️ Arquitectura Técnica y Motor Material Design 3 + CleanYourTV v3.5 + Free My TV (`com.gathin.tvhome` v2.4.0)
+# 🏗️ Arquitectura Técnica y Motor Material Design 3 + CleanYourTV v3.5 + tvOS-Launcher Suite (`com.gathin.tvhome` v2.5.0)
 
-Este documento detalla la arquitectura interna de **Gathin TV Home v2.4.0**, que combina el motor gráfico **Material Design 3 (Material You)**, la cartelera de tendencias con renderizado doble capa estilo Apple TV+ y el motor meteorológico/solar de **`free-my-tv`** con las **68 clases Java del motor `CleanYourTV v3.5`** y sus add-ons integrados, optimizado específicamente para procesadores Amlogic / MediaTek de televisores Xiaomi (`MiTV-MSSP2` y `MiTV-MSSP3`, 1.5 GB – 2 GB de RAM).
+Este documento detalla la arquitectura interna de **Gathin TV Home v2.5.0**, que combina el motor gráfico **Material Design 3 (Material You)**, la suite Smart TV (`SmartTvFeatures.java`, generador ISO QR `io.nayuki.qrcodegen` y galería de 6 salvapantallas `ScreensaverCanvasView.java`), la cartelera de tendencias con renderizado doble capa estilo Apple TV+ y el motor meteorológico/solar de **`free-my-tv`** con el motor **`CleanYourTV v3.5`**, optimizado específicamente para GPUs Mali en televisores Xiaomi (`MiTV-MSSP2` 720p y `MiTV-MSSP3` 1080p, 1.5 GB – 2 GB de RAM).
 
 ---
 
-## 1. Diagrama de Componentes (`v2.4.0`)
+## 1. Diagrama de Componentes (`v2.5.0`)
 
 ```mermaid
 flowchart TD
     subgraph UI["Capa de Interfaz (Material Design 3 + Free My TV + CleanYourTV v3.5)"]
-        MA["MainActivity.java\n• Cabecera + Clima + Reloj/Calendario Secundario\n• Cartelera Tendencias Apple TV+ (4 pestañas)\n• Centro TV (RAM, Clima, Filtro Noche, Audio BT, Scoreboard)\n• Estante Dock + Rejilla + Modo Juego HDMI\n• Overlay Filtro Nocturno (nightModeOverlay)"]
-        AA["AppAdapter.java\n(Grid & Dock RecyclerView + Curva EASE_OUT_EMIL + Badges)"]
-        DD["DockDecoration.java\n(Superficie Tonal M3 Surface Container + GameDay)"]
-        GV["GlassView.java\n(Anillo de Foco M3 + Halo Tonal / Neón GameDay)"]
-        CA["ClockActivity.java + ClockDream.java + ClockScene.java\n(Reloj Pantalla Completa + Salvapantallas M3 + Audio Ambiental)"]
-        LSA["LauncherSettingsActivity.java\n(Ajustes en TV + Selector de Tema M3)"]
+        MA["MainActivity.java\n• Cabecera + Clima + CPU/Temp + Mapeo D-Pad Proporcional\n• Cartelera Tendencias Apple TV+ (sin título duplicado)\n• Centro TV Interactivo (AdGuard 1-Clic, 5-Días, Quiet Guard)\n• Estante Dock + Overlay Filtro Nocturno + Quiet Guard Receiver"]
+        STV["SmartTvFeatures.java\n• Recientes + Seguir Viendo + Solo Audio (Blackout)\n• Buscador Universal + QR Nativo + Botón Mi 1x/2x/3x\n• Perfiles + Estudio Estilo/Festivales + Inspector TV\n• Clima 5 Días + BT Batería/Quiet Guard + Aviso Sleep 60s"]
+        AA["AppAdapter.java\n(Grid & Dock RecyclerView + Curva EASE_OUT_EMIL)"]
+        DD["DockDecoration.java\n(Superficie Tonal M3 Surface Container)"]
+        GV["GlassView.java\n(Anillo de Foco M3 · LAYER_TYPE_NONE RenderNode Mali)"]
+        CA["ClockActivity.java + ClockScene.java + ScreensaverCanvasView.java\n(Galería 6 Salvapantallas: Reloj M3, Matrix, Synthwave, Koi, Noticias, Fotos)"]
+        PCS["PhoneCompanionServer.java + PhoneMainActivity.java\n(Servidor HTTP :8765 + App Móvil Android + Web Controller)"]
     end
 
-    subgraph Engine["Motores Material You, Clima, Tendencias y CleanYourTV v3.5"]
-        FMTV["FreeMyTvRepository.java\n• Clima en vivo Adra, Almería (Open-Meteo)\n• Top Cine España (iTunes ES) + Series (TVMaze)\n• Renderizador Doble Capa Apple TV+ (RGB_565)"]
-        MTH["MaterialThemeHelper.java\n• 7 Paletas M3 (incl. Ciclo Solar Automático)\n• Filtro Nocturno Ámbar (4 niveles + Horario Silencioso)\n• Panel Rápido Bluetooth Audio & Salida Sonido\n• Marcador de Uso Streaming (Scoreboard)\n• Reloj hablado en español + Optimizador RAM"]
-        CYTV["Módulos CleanYourTV v3.5\n• WallpaperMood / MoviePoster / AmbientSound / SoundEffects\n• GameDay / Inputs /HdmiSwitchService / CecMonitor\n• PinLock / BackupManager / CacheCleaner / SpeedTest\n• SecondaryCalendar / LunarCalendar / UiFont / ClockFormat"]
+    subgraph Engine["Motores Material You, Clima, QR y CleanYourTV v3.5"]
+        FMTV["FreeMyTvRepository.java\n• Clima 5 días y selector ciudad (Open-Meteo)\n• Top Cine España (iTunes ES) + Series (TVMaze)\n• Renderizador Doble Capa Apple TV+ (RGB_565)"]
+        MTH["MaterialThemeHelper.java\n• 7 Paletas M3 + Caché de Fondo RGB_565\n• CPU % + Sensor Térmico °C + AdGuard DNS 1-Clic\n• Filtro Nocturno Ámbar + Audio BT + Scoreboard + RAM"]
+        QR["io.nayuki.qrcodegen\n(QrCode / QrSegment / BitBuffer — QR ISO nativo sin deps)"]
         CFG["Config.java\n(Preferencias y Configuración XML completa v3.5)"]
     end
 
-    subgraph Services["Servicios de Sistema y Mando Xiaomi"]
-        HKS["HomeKeyService.java\n(AccessibilityService: Botón Home, Botón Mi keyCode 192, Long-Press Inputs)"]
-        IKS["InputKeyService.java\n(AccessibilityService: Selector HDMI Directo)"]
-        BR["BootReceiver.java\n(Auto-arranque en el encendido del TV)"]
-    end
-
+    MA --> STV
     MA --> AA
     MA --> DD
     MA --> GV
     MA --> CA
+    MA --> PCS
     MA --> MTH
     MA --> FMTV
-    MA --> CYTV
-    MTH --> FMTV
-    LSA --> MTH
-    HKS --> MTH
+    STV --> QR
+    STV --> MTH
+    STV --> FMTV
+    PCS --> STV
+    PCS --> MTH
     AA --> CFG
 ```
 
 ---
 
-## 2. Módulos Principales en `app/src/main/java/com/gathin/tvhome/` (68 Clases Java)
+## 2. Módulos Principales en `app/src/main/java/com/gathin/tvhome/` (`v2.5.0`)
 
 | Archivo / Familia | Responsabilidad Principal |
 | :--- | :--- |
-| [`MainActivity.java`](../launcher/app/src/main/java/com/gathin/tvhome/MainActivity.java) | Actividad principal (`HOME`). Gestiona la cabecera, la **Cartelera de Tendencias Apple TV+** (`Explorar`, `Películas`, `Series`, `En directo`), el **Centro de Control y Clima (`dialog_fmtv_drawer.xml`)**, el **Filtro Nocturno (`nightModeOverlay`)**, el **Modo Juego HDMI (`GameDay`)**, el estante *Dock* M3 y todos los menús contextuales. |
-| [`FreeMyTvRepository.java`](../launcher/app/src/main/java/com/gathin/tvhome/FreeMyTvRepository.java) | Motor asíncrono sin claves API externas: descarga y cachea el clima y ciclo solar de **Adra, Almería** (`Open-Meteo`), combina el Top Películas de España (`iTunes ES`) y Series (`TVMaze`) con las plataformas instaladas y renderiza las tarjetas de doble capa en `Bitmap.Config.RGB_565`. |
-| [`MaterialThemeHelper.java`](../launcher/app/src/main/java/com/gathin/tvhome/MaterialThemeHelper.java) | Motor de temas Material Design 3 (`preset:solar` de ciclo solar automático), renderizador `RGB_565`, reloj hablado en español, **Filtro Nocturno Ámbar + Horario Silencioso**, **Panel Rápido Bluetooth Audio**, **Marcador de Uso de Streaming (`Scoreboard`)**, optimizador de memoria RAM y mapeo del botón **Mi**. |
-| [`AppAdapter.java`](../launcher/app/src/main/java/com/gathin/tvhome/AppAdapter.java) | Adaptador del `RecyclerView` con caché estático en memoria (`ConcurrentHashMap`), curva `EASE_OUT_EMIL`, insignias de notificaciones (`NotifListener`), etiquetas de estado y resaltado de la última app abierta. |
-| [`ClockActivity.java`](../launcher/app/src/main/java/com/gathin/tvhome/ClockActivity.java), [`ClockDream.java`](../launcher/app/src/main/java/com/gathin/tvhome/ClockDream.java), [`ClockScene.java`](../launcher/app/src/main/java/com/gathin/tvhome/ClockScene.java) | Reloj ambiental a pantalla completa (lanzado con `Atrás` en Home o tras inactividad) y `DreamService` oficial con píldora tonal M3, reloj hablado en español, clima de Adra y desplazamiento anti-quemado. |
-| [`GameDay.java`](../launcher/app/src/main/java/com/gathin/tvhome/GameDay.java), [`Inputs.java`](../launcher/app/src/main/java/com/gathin/tvhome/Inputs.java), [`HdmiSwitchService.java`](../launcher/app/src/main/java/com/gathin/tvhome/HdmiSwitchService.java) | Detección de entradas HDMI y consolas de videojuegos, halo de enfoque neón `GameDay` y conmutación directa de puertos HDMI/CEC. |
-| [`WallpaperMood.java`](../launcher/app/src/main/java/com/gathin/tvhome/WallpaperMood.java), [`MoviePoster.java`](../launcher/app/src/main/java/com/gathin/tvhome/MoviePoster.java), [`AmbientSound.java`](../launcher/app/src/main/java/com/gathin/tvhome/AmbientSound.java), [`SoundEffects.java`](../launcher/app/src/main/java/com/gathin/tvhome/SoundEffects.java) | Tinte de fondo según el clima en vivo, pósters de cine TMDB como fondo de pantalla, audio ambiental relajante y efectos acústicos D-Pad por `AudioTrack`. |
-| [`PinLock.java`](../launcher/app/src/main/java/com/gathin/tvhome/PinLock.java), [`BackupManager.java`](../launcher/app/src/main/java/com/gathin/tvhome/BackupManager.java), [`CacheCleaner.java`](../launcher/app/src/main/java/com/gathin/tvhome/CacheCleaner.java), [`SpeedTest.java`](../launcher/app/src/main/java/com/gathin/tvhome/SpeedTest.java) | Control parental por PIN de 4 dígitos, exportación/importación completa de ajustes en JSON, limpieza de caché y medidor de velocidad de red. |
-| [`HomeKeyService.java`](../launcher/app/src/main/java/com/gathin/tvhome/HomeKeyService.java) | Servicio de accesibilidad ligero que intercepta el botón `Home`, la pulsación larga para entradas HDMI y el botón físico **Mi / PatchWall (`keyCode 192`)** del mando Xiaomi. |
+| [`MainActivity.java`](../launcher/app/src/main/java/com/gathin/tvhome/MainActivity.java) | Actividad principal (`HOME`). Gestiona la cabecera, Cartelera Apple TV+ con mapeo D-Pad proporcional (`2.1:1:1`) y memoria de columna, Centro TV interactivo, tinte Material You dinámico en pestañas, `Quiet Guard` Bluetooth receiver, aviso Sleep 60s y delegación multi-pulsación del botón Mi (`1x/2x/3x`). |
+| [`SmartTvFeatures.java`](../launcher/app/src/main/java/com/gathin/tvhome/SmartTvFeatures.java) | Suite completa de funciones Smart TV: Recientes (`DPAD_UP` kill), Seguir Viendo, Pantalla Negra Solo Audio, Buscador Universal voz/catálogo, Modal QR nativo, Remapeador Botón Mi `1x/2x/3x`, Perfiles de usuario, Estudio Visual (Glass/Dock/Sky/Festivales), Inspector de Hardware/Códecs/Mando, Clima 5 días + ciudades, Audio BT + Quiet Guard, Reloj Mundial y Archivos/USB. |
+| [`ScreensaverCanvasView.java`](../launcher/app/src/main/java/com/gathin/tvhome/ScreensaverCanvasView.java) & [`ClockActivity.java`](../launcher/app/src/main/java/com/gathin/tvhome/ClockActivity.java) | Galería de 6 salvapantallas a ~22 FPS optimizados para GPU Mali (Reloj M3, Lluvia Matrix, Synthwave 80s, Estanque de Peces Koi, Noticias RSS en español y Marco de Fotos Ken Burns) conmutables con `◀` / `▶` y compatibles con el filtro nocturno. |
+| [`io.nayuki.qrcodegen`](../launcher/app/src/main/java/io/nayuki/qrcodegen/QrCode.java) | Motor puro Java de generación de códigos QR ISO/IEC 18004 sin dependencias externas para el emparejamiento móvil instantáneo. |
+| [`FreeMyTvRepository.java`](../launcher/app/src/main/java/com/gathin/tvhome/FreeMyTvRepository.java) | Motor asíncrono sin claves API externas: clima en vivo con ciudad configurable (`Open-Meteo`), Top Películas España (`iTunes ES`), Series (`TVMaze`) y renderizador doble capa `RGB_565`. |
+| [`MaterialThemeHelper.java`](../launcher/app/src/main/java/com/gathin/tvhome/MaterialThemeHelper.java) | Motor Material Design 3 con caché de bitmap `RGB_565`, lectura en vivo de **CPU % y temperatura °C**, conmutador **AdGuard DNS en 1 clic**, Filtro Nocturno Ámbar, Audio Bluetooth, Scoreboard y optimizador RAM. |
+| [`GlassView.java`](../launcher/app/src/main/java/com/gathin/tvhome/GlassView.java) | Anillo de foco M3 (`glass`, `rim`, `halo`) con `LAYER_TYPE_NONE` (aceleración nativa por `RenderNode` sin realojos FBO en GPUs Mali). |
+| [`PhoneCompanionServer.java`](../launcher/app/src/main/java/com/gathin/tvhome/PhoneCompanionServer.java) & [`PhoneMainActivity.java`](../launcher/phone/src/main/java/com/gathin/tvcompanion/PhoneMainActivity.java) | Servidor HTTP local (`:8765`), interfaz Web móvil y app Android nativa `GathinTVPhone-v2.5.0.apk` con telemetría CPU/Temperatura/RAM y control remoto total. |
 
 ---
 

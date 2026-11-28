@@ -180,7 +180,7 @@ public final class PhoneCompanionServer {
         try {
             obj.put("ok", true);
             obj.put("app", "Gathin TV Home");
-            obj.put("version", "2.4.0");
+            obj.put("version", "2.5.0");
             obj.put("model", Build.MODEL != null ? Build.MODEL : "Android TV");
             obj.put("device", Build.DEVICE != null ? Build.DEVICE : "tv");
             obj.put("ip", getLocalIpAddress());
@@ -199,17 +199,22 @@ public final class PhoneCompanionServer {
                         / (1024.0 * 1024.0 * 1024.0);
 
                 String dnsHost = Settings.Global.getString(ctx.getContentResolver(), "private_dns_specifier");
-                boolean dnsActive = dnsHost != null && dnsHost.contains("adguard");
+                boolean dnsActive = MaterialThemeHelper.isAdGuardDnsActive(ctx);
 
-                SharedPreferences wPrefs = ctx.getSharedPreferences("fmtv_m3_cache", Context.MODE_PRIVATE);
-                int temp = wPrefs.getInt("temp", 21);
-                String desc = wPrefs.getString("desc", "Despejado");
-                int maxT = wPrefs.getInt("max", 23);
-                int minT = wPrefs.getInt("min", 15);
+                FreeMyTvRepository.WeatherInfo wx = FreeMyTvRepository.get(ctx).getWeather();
+                String city = (wx != null && wx.city != null) ? wx.city : "Adra, Almería";
+                int temp = wx != null ? wx.tempC : 21;
+                String desc = wx != null ? wx.conditionSpanish() : "Despejado";
+                int maxT = wx != null ? wx.maxC : 23;
+                int minT = wx != null ? wx.minC : 15;
 
                 obj.put("ramFreeMb", freeMb);
                 obj.put("ramTotalMb", totalMb);
                 obj.put("ramUsedPct", usedPct);
+                obj.put("cpuPct", MaterialThemeHelper.readCpuPercent());
+                obj.put("cpuTempC", MaterialThemeHelper.readCpuTempCelsius());
+                obj.put("cpuSummary", MaterialThemeHelper.getCpuAndTempSummary());
+                obj.put("activeProfile", SmartTvFeatures.getActiveProfileLabel(ctx));
                 obj.put("storageFreeGb", String.format(Locale.US, "%.1f", freeGb));
                 obj.put("dnsActive", dnsActive);
                 obj.put("dnsHost", dnsHost != null ? dnsHost : "dns.adguard-dns.com");
@@ -220,7 +225,7 @@ public final class PhoneCompanionServer {
                 obj.put("btStatus", MaterialThemeHelper.getBluetoothAudioStatus(ctx));
                 obj.put("scoreboard", MaterialThemeHelper.getStreamingScoreboardSummary(ctx));
                 obj.put("spokenTime", MaterialThemeHelper.getSpanishSpokenTime());
-                obj.put("weatherCity", "Adra, Almería");
+                obj.put("weatherCity", city);
                 obj.put("weatherTemp", temp);
                 obj.put("weatherDesc", desc);
                 obj.put("weatherMax", maxT);
@@ -388,6 +393,55 @@ public final class PhoneCompanionServer {
                     res.put("msg", "Buscando en TV: " + q);
                     break;
                 }
+                case "recents": {
+                    if (act != null) mainHandler.post(act::openCompanionRecents);
+                    res.put("ok", true);
+                    res.put("msg", "Selector de Apps Recientes abierto en TV");
+                    break;
+                }
+                case "continue": {
+                    if (act != null) mainHandler.post(act::openCompanionContinue);
+                    res.put("ok", true);
+                    res.put("msg", "Hub Seguir Viendo abierto en TV");
+                    break;
+                }
+                case "blackout": {
+                    if (act != null) mainHandler.post(act::openCompanionBlackout);
+                    res.put("ok", true);
+                    res.put("msg", "Modo Solo Audio (Pantalla Negra) activado");
+                    break;
+                }
+                case "universal_search": {
+                    if (act != null) mainHandler.post(act::openCompanionUniversalSearch);
+                    res.put("ok", true);
+                    res.put("msg", "Buscador Universal abierto en TV");
+                    break;
+                }
+                case "qr": {
+                    if (act != null) mainHandler.post(act::openCompanionQr);
+                    res.put("ok", true);
+                    res.put("msg", "Código QR de conexión mostrado en TV");
+                    break;
+                }
+                case "profile_cycle": {
+                    if (act != null) mainHandler.post(act::cycleCompanionProfile);
+                    res.put("ok", true);
+                    res.put("msg", "Perfil de usuario cambiado en TV");
+                    break;
+                }
+                case "inspector": {
+                    if (act != null) mainHandler.post(act::openCompanionInspector);
+                    res.put("ok", true);
+                    res.put("msg", "Inspector de Hardware y Códecs abierto");
+                    break;
+                }
+                case "adguard_toggle": {
+                    String msg = MaterialThemeHelper.toggleAdGuardDns(ctx);
+                    if (act != null) mainHandler.post(act::refreshCompanionUi);
+                    res.put("ok", true);
+                    res.put("msg", msg);
+                    break;
+                }
                 default:
                     res.put("ok", false);
                     res.put("msg", "Comando desconocido: " + cmd);
@@ -448,7 +502,7 @@ public final class PhoneCompanionServer {
     private static String buildWebAppHtml() {
         return "<!DOCTYPE html><html lang='es'><head><meta charset='utf-8'>"
                 + "<meta name='viewport' content='width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no'>"
-                + "<title>Gathin TV Phone Companion v2.4.0</title>"
+                + "<title>Gathin TV Phone Companion v2.5.0</title>"
                 + "<style>"
                 + ":root{--bg:#0E131F;--card:#182032;--accent:#A8C7FA;--green:#6DD58C;--text:#ECF0F8;--sub:#A4B0C6;}"
                 + "*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,sans-serif;}"
@@ -502,11 +556,17 @@ public final class PhoneCompanionServer {
                 + "<input id='qBox' placeholder='Buscar en YouTube TV...' style='flex:1;background:#101726;color:#fff;border:1px solid #2D3C59;border-radius:10px;padding:10px;font-size:13px'>"
                 + "<button class='btn' onclick=\"srch()\">🔎 Buscar</button>"
                 + "</div></div>"
-                + "<div class='card'><h2>4 · Confort Nocturno, Audio y Temas M3</h2>"
+                + "<div class='card'><h2>4 · Smart TV, Confort Nocturno y Temas M3</h2>"
                 + "<div class='grid2'>"
+                + "<button class='btn' onclick=\"act('recents')\">🗂️ Recientes</button>"
+                + "<button class='btn' onclick=\"act('continue')\">🎬 Seguir Viendo</button>"
+                + "<button class='btn' onclick=\"act('blackout')\">🌑 Solo Audio</button>"
+                + "<button class='btn' onclick=\"act('profile_cycle')\">👤 Cambiar Perfil</button>"
+                + "<button class='btn' onclick=\"act('adguard_toggle')\">🛡️ AdGuard DNS</button>"
+                + "<button class='btn' onclick=\"act('inspector')\">🔍 Inspector TV</button>"
                 + "<button class='btn' onclick=\"act('night_cycle')\">🌙 Filtro Noche</button>"
                 + "<button class='btn' onclick=\"act('bluetooth')\">🎧 Audio BT</button>"
-                + "<button class='btn' onclick=\"act('screensaver')\">🕒 Reloj M3</button>"
+                + "<button class='btn' onclick=\"act('screensaver')\">🕒 Galería Reloj</button>"
                 + "<button class='btn' onclick=\"theme('preset:solar')\">☀️ Ciclo Solar</button>"
                 + "<button class='btn' onclick=\"theme('preset:indigo')\">💜 Lavanda M3</button>"
                 + "<button class='btn' onclick=\"theme('preset:amoled')\">🖤 Negro OLED</button>"
@@ -523,7 +583,7 @@ public final class PhoneCompanionServer {
                 + "<script>"
                 + "async function load(){try{const r=await fetch('/api/status');const d=await r.json();"
                 + "document.getElementById('tvTitle').textContent=d.model+' · v'+d.version;"
-                + "document.getElementById('tvSub').textContent='🌤️ '+d.weatherCity+' '+d.weatherTemp+'°C · RAM libre: '+d.ramFreeMb+' MB ('+(100-d.ramUsedPct)+'%)';"
+                + "document.getElementById('tvSub').textContent='🌤️ '+d.weatherCity+' '+d.weatherTemp+'°C · RAM: '+d.ramFreeMb+' MB ('+(100-d.ramUsedPct)+'%) · '+(d.cpuSummary||'');"
                 + "let h='';(d.plan||[]).forEach(p=>{h+=`<div class='row'><span>${p.label}</span><b style='color:${p.status==='off'?'#6DD58C':'#A8C7FA'}'>${p.status==='off'?'DESACTIVADO':'ACTIVO'}</b></div>`;});"
                 + "document.getElementById('planBox').innerHTML=h;}catch(e){}}"
                 + "async function act(c){await fetch('/api/action?cmd='+c,{method:'POST'});load();}"

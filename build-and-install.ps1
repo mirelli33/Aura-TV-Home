@@ -22,10 +22,10 @@ try {
 $apk = "$PSScriptRoot\launcher\app\build\outputs\apk\release\app-release.apk"
 $phoneApk = "$PSScriptRoot\launcher\phone\build\outputs\apk\release\phone-release.apk"
 if (Test-Path $apk) {
-    Copy-Item -Force $apk "$PSScriptRoot\backup\GathinTVHome-v2.4.0.apk"
+    Copy-Item -Force $apk "$PSScriptRoot\backup\GathinTVHome-v2.5.0.apk"
 }
 if (Test-Path $phoneApk) {
-    Copy-Item -Force $phoneApk "$PSScriptRoot\backup\GathinTVPhone-v2.4.0.apk"
+    Copy-Item -Force $phoneApk "$PSScriptRoot\backup\GathinTVPhone-v2.5.0.apk"
 }
 
 # Si no se especificó IP, descubrir los televisores Xiaomi por ARP (MAC) y puerto Companion 8765 sin bloquear adbd (5555)
@@ -83,6 +83,7 @@ foreach ($ip in $targetIps) {
         "pm uninstall com.spauldhaliwal.dispatch >/dev/null 2>&1 || true",
         "pm grant com.gathin.tvhome android.permission.ACCESS_FINE_LOCATION 2>/dev/null || true",
         "pm grant com.gathin.tvhome android.permission.READ_EXTERNAL_STORAGE 2>/dev/null || true",
+        "pm grant com.gathin.tvhome android.permission.WRITE_SECURE_SETTINGS 2>/dev/null || true",
         "appops set com.gathin.tvhome GET_USAGE_STATS allow 2>/dev/null || true",
         "am force-stop com.techgenius.tvoslauncher 2>/dev/null || true",
         "pm disable-user --user 0 com.techgenius.tvoslauncher 2>/dev/null || true",

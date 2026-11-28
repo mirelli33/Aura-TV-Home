@@ -53,6 +53,13 @@ public final class MaterialThemeHelper {
     private static long sleepDeadlineElapsed = 0L;
     private static int sleepDurationMinutes = 0;
 
+    private static Bitmap cachedWallpaper;
+    private static String cachedWallpaperKey;
+
+    private static long prevCpuTotal = -1L;
+    private static long prevCpuIdle = -1L;
+    private static int lastCpuPct = -1;
+
     private MaterialThemeHelper() {
     }
 
@@ -335,12 +342,20 @@ public final class MaterialThemeHelper {
     public static Bitmap renderWallpaperBitmap(Context ctx, int screenW, int screenH) {
         String preset = getCurrentPreset(ctx);
         int dim = getDimPercent(ctx);
+        Palette p = getPaletteForPreset(preset);
+        String cacheKey = preset + "|" + p.id + "|" + dim + "|" + screenW + "x" + screenH;
+        if (cachedWallpaper != null && !cachedWallpaper.isRecycled() && cacheKey.equals(cachedWallpaperKey)) {
+            return cachedWallpaper;
+        }
         if (preset != null && preset.startsWith("file:")) {
             File f = new File(preset.substring(5));
             Bitmap custom = decodeCustomWallpaper(f, screenW, screenH, dim);
-            if (custom != null) return custom;
+            if (custom != null) {
+                cachedWallpaper = custom;
+                cachedWallpaperKey = cacheKey;
+                return custom;
+            }
         }
-        Palette p = getPaletteForPreset(preset);
         int w = 480, h = 270;
         Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.RGB_565);
         Canvas c = new Canvas(bmp);
@@ -374,6 +389,8 @@ public final class MaterialThemeHelper {
             dimPaint.setColor(((dim * 255 / 100) << 24));
             c.drawRect(0, 0, w, h, dimPaint);
         }
+        cachedWallpaper = bmp;
+        cachedWallpaperKey = cacheKey;
         return bmp;
     }
 
@@ -557,12 +574,125 @@ public final class MaterialThemeHelper {
         return next;
     }
 
+    // ---- Live CPU %, Thermal Sensor & AdGuard DNS 1-Click Toggle --------------------------------
+
+    public static int readCpuPercent() {
+        try (java.io.BufferedReader br = new java.io.BufferedReader(new java.io.FileReader("/proc/stat"))) {
+            String line = br.readLine();
+            if (line != null && line.startsWith("cpu")) {
+                String[] t = line.trim().split("\\s+");
+                if (t.length >= 5) {
+                    long user = Long.parseLong(t[1]);
+                    long nice = Long.parseLong(t[2]);
+                    long sys = Long.parseLong(t[3]);
+                    long idle = Long.parseLong(t[4]);
+                    long iowait = t.length > 5 ? Long.parseLong(t[5]) : 0;
+                    long irq = t.length > 6 ? Long.parseLong(t[6]) : 0;
+                    long soft = t.length > 7 ? Long.parseLong(t[7]) : 0;
+                    long total = user + nice + sys + idle + iowait + irq + soft;
+                    long idleAll = idle + iowait;
+                    if (prevCpuTotal >= 0 && total > prevCpuTotal) {
+                        long dt = total - prevCpuTotal;
+                        long di = idleAll - prevCpuIdle;
+                        lastCpuPct = Math.max(0, Math.min(100, (int) Math.round((dt - di) * 100.0 / dt)));
+                    }
+                    prevCpuTotal = total;
+                    prevCpuIdle = idleAll;
+                    if (lastCpuPct >= 0) return lastCpuPct;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        // Fallback: estimate load from /proc/loadavg
+        try (java.io.BufferedReader br = new java.io.BufferedReader(new java.io.FileReader("/proc/loadavg"))) {
+            String line = br.readLine();
+            if (line != null) {
+                String[] parts = line.trim().split("\\s+");
+                if (parts.length > 0) {
+                    float load1 = Float.parseFloat(parts[0]);
+                    int cores = Math.max(1, Runtime.getRuntime().availableProcessors());
+                    return Math.max(2, Math.min(100, Math.round((load1 / cores) * 100f)));
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return -1;
+    }
+
+    public static int readCpuTempCelsius() {
+        String[] paths = {
+                "/sys/class/thermal/thermal_zone0/temp",
+                "/sys/class/thermal/thermal_zone1/temp",
+                "/sys/class/thermal/thermal_zone2/temp",
+                "/sys/devices/virtual/thermal/thermal_zone0/temp"
+        };
+        for (String path : paths) {
+            try (java.io.BufferedReader br = new java.io.BufferedReader(new java.io.FileReader(path))) {
+                String line = br.readLine();
+                if (line != null && !line.trim().isEmpty()) {
+                    long raw = Long.parseLong(line.trim());
+                    int c = raw > 1000 ? (int) Math.round(raw / 1000.0)
+                            : (raw > 150 ? (int) Math.round(raw / 10.0) : (int) raw);
+                    if (c >= 15 && c <= 115) return c;
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        return -1;
+    }
+
+    public static String getCpuAndTempSummary() {
+        int cpu = readCpuPercent();
+        int temp = readCpuTempCelsius();
+        StringBuilder sb = new StringBuilder();
+        if (cpu >= 0) sb.append("CPU ").append(cpu).append("%");
+        if (temp >= 0) {
+            if (sb.length() > 0) sb.append(" · ");
+            sb.append("🌡️ ").append(temp).append("°C");
+        }
+        if (sb.length() == 0) {
+            sb.append("CPU ").append(Runtime.getRuntime().availableProcessors()).append(" núcleos");
+        }
+        return sb.toString();
+    }
+
+    public static boolean isAdGuardDnsActive(Context ctx) {
+        try {
+            String dnsMode = Settings.Global.getString(ctx.getContentResolver(), "private_dns_mode");
+            String dnsHost = Settings.Global.getString(ctx.getContentResolver(), "private_dns_specifier");
+            return "hostname".equals(dnsMode) && dnsHost != null && dnsHost.contains("adguard");
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    public static String toggleAdGuardDns(Context ctx) {
+        boolean currentlyOn = isAdGuardDnsActive(ctx);
+        try {
+            if (currentlyOn) {
+                Settings.Global.putString(ctx.getContentResolver(), "private_dns_mode", "off");
+                return "🌐 AdGuard DNS desactivado (DNS estándar de red)";
+            } else {
+                Settings.Global.putString(ctx.getContentResolver(), "private_dns_mode", "hostname");
+                Settings.Global.putString(ctx.getContentResolver(), "private_dns_specifier", "dns.adguard-dns.com");
+                return "🛡️ Escudo AdGuard DNS activado (dns.adguard-dns.com)";
+            }
+        } catch (SecurityException se) {
+            return "⚠️ Sin permiso WRITE_SECURE_SETTINGS: actívalo por ADB o en Ajustes de Red";
+        } catch (Throwable t) {
+            return "⚠️ No se pudo cambiar DNS privado en este dispositivo";
+        }
+    }
+
     public static String buildM3StatusSummary(Context ctx) {
         StringBuilder sb = new StringBuilder();
         try {
             FreeMyTvRepository.WeatherInfo wx = FreeMyTvRepository.get(ctx).getWeather();
             if (wx != null) {
-                sb.append(wx.emoji()).append(" Adra ")
+                String shortCity = wx.city != null && wx.city.contains(",")
+                        ? wx.city.substring(0, wx.city.indexOf(',')).trim()
+                        : (wx.city != null ? wx.city : "Adra");
+                sb.append(wx.emoji()).append(" ").append(shortCity).append(" ")
                         .append(wx.tempC).append("°C (").append(wx.maxC).append("°/").append(wx.minC).append("°) · ")
                         .append(wx.conditionSpanish());
             }
@@ -576,16 +706,21 @@ public final class MaterialThemeHelper {
             long totalMb = Math.max(1L, mi.totalMem / (1024L * 1024L));
             int freePct = (int) Math.round((freeMb * 100.0) / totalMb);
             if (sb.length() > 0) sb.append("  ·  ");
-            sb.append("RAM ").append(freeMb).append(" MB libres (").append(freePct).append("%)");
+            sb.append("RAM ").append(freeMb).append(" MB (").append(freePct).append("%)");
         }
-        try {
-            String dnsMode = Settings.Global.getString(ctx.getContentResolver(), "private_dns_mode");
-            String dnsHost = Settings.Global.getString(ctx.getContentResolver(), "private_dns_specifier");
-            if ("hostname".equals(dnsMode) && dnsHost != null && dnsHost.contains("adguard")) {
-                if (sb.length() > 0) sb.append("  ·  ");
-                sb.append("AdGuard DNS activo");
+        int cpu = readCpuPercent();
+        int temp = readCpuTempCelsius();
+        if (cpu >= 0 || temp >= 0) {
+            if (sb.length() > 0) sb.append("  ·  ");
+            if (cpu >= 0) sb.append("CPU ").append(cpu).append("%");
+            if (temp >= 0) {
+                if (cpu >= 0) sb.append(" ");
+                sb.append(temp).append("°C");
             }
-        } catch (Throwable ignored) {
+        }
+        if (isAdGuardDnsActive(ctx)) {
+            if (sb.length() > 0) sb.append("  ·  ");
+            sb.append("AdGuard DNS");
         }
         int night = getNightModeLevel(ctx);
         if (night > 0) {
@@ -603,7 +738,7 @@ public final class MaterialThemeHelper {
             sb.append("Apagado en ").append(sleepRem).append(" min");
         }
         if (sb.length() > 0) sb.append("  ·  ");
-        sb.append("v2.4 CleanYourTV");
+        sb.append("v2.5 CleanYourTV");
         return sb.toString();
     }
 

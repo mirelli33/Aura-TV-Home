@@ -13,6 +13,14 @@
         android:scaleType="centerCrop"
         android:importantForAccessibility="no" />
 
+    <!-- Multi-Screensaver Gallery Canvas (Matrix, Synthwave, Koi Pond, Live News, Photo Prints) -->
+    <com.gathin.tvhome.ScreensaverCanvasView
+        android:id="@+id/screensaverCanvas"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone"
+        android:importantForAccessibility="no" />
+
     <LinearLayout
         android:id="@+id/dreamContent"
         android:layout_width="wrap_content"
@@ -87,4 +95,29 @@
             android:textSize="14sp"
             android:fontFamily="@font/outfit_medium" />
     </LinearLayout>
+
+    <!-- Auto-fading Mode Selector HUD Pill (◀ / ▶ switches between 6 screensavers) -->
+    <TextView
+        android:id="@+id/screensaverModeBadge"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|center_horizontal"
+        android:layout_marginTop="24dp"
+        android:background="@drawable/glass_panel"
+        android:paddingStart="20dp"
+        android:paddingEnd="20dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="8dp"
+        android:textColor="#FFFFFFFF"
+        android:textSize="13.5sp"
+        android:fontFamily="@font/outfit_medium"
+        android:visibility="gone" />
+
+    <!-- Night Mode Warm Eye-Comfort Overlay (respects user's Night Mode setting inside screensaver) -->
+    <View
+        android:id="@+id/dreamNightOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone"
+        android:importantForAccessibility="no" />
 </FrameLayout>

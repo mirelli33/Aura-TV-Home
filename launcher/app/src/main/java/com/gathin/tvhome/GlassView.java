@@ -11,7 +11,8 @@ import android.view.View;
 
 /**
  * Material Design 3 Focus Ring & Tonal Halo indicator, with CleanYourTV v3.5 glass_style support
- * (glass, rim, halo). Uses a single hardware texture layer and 3 clean GPU draw calls.
+ * (glass, rim, halo). Uses native RenderNode hardware acceleration (LAYER_TYPE_NONE) to avoid
+ * offscreen FBO reallocations on Mali GPUs during smooth focus glides.
  */
 public class GlassView extends View {
 
@@ -36,7 +37,7 @@ public class GlassView extends View {
         halo.setStyle(Paint.Style.STROKE);
         halo.setStrokeWidth(5.5f * density);
         halo.setColor(0x44D0BCFF);
-        setLayerType(LAYER_TYPE_HARDWARE, null);
+        setLayerType(LAYER_TYPE_NONE, null);
     }
 
     public void setDefaultAccent(int argb) {

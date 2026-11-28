@@ -1,6 +1,6 @@
-# 📗 Documentación Completa — Versiones 2.0 a 2.4.0 (`CleanYourTV v3.5` + `36 Add-ons` + `Free My TV` + `Material Design 3` + `Apple TV+ Artwork` + `ui-ux-pro-max`)
+# 📗 Documentación Completa — Versiones 2.0 a 2.5.0 (`CleanYourTV v3.5` + `tvOS-Launcher Suite` + `6 Salvapantallas` + `Free My TV` + `Material Design 3`)
 
-Este documento detalla todas las novedades visuales, funcionales y técnicas introducidas desde **`v2.0.0`** hasta **`v2.4.0`** de **Gathin TV Home**, que fusionan el motor completo de **`CleanYourTV v3.5`** (**68 clases Java**, **29 temas**, **36 add-ons**) con el diseño del proyecto **`free-my-tv`** y el motor **Material Design 3 (Material You)**, aplicando las skills de **Apple Design (`apple-design`)**, **Emil Kowalski Design Engineering (`emil-design-eng`)**, **Animation Performance (`animation-performance`)**, **`impeccable`** y **`ui-ux-pro-max`**, con soporte dual para televisores Xiaomi (**`MiTV-MSSP2`** y **`MiTV-MSSP3`**).
+Este documento detalla todas las novedades visuales, funcionales y técnicas introducidas desde **`v2.0.0`** hasta **`v2.5.0`** de **Gathin TV Home**, que fusionan el motor completo de **`CleanYourTV v3.5`** (**74+ clases Java**, **29 temas**, **36 add-ons**) con las capacidades de **`tvOS-Launcher`**, el diseño de **`free-my-tv`** y el motor **Material Design 3 (Material You)**, aplicando las skills de **Apple Design (`apple-design`)**, **Emil Kowalski Design Engineering (`emil-design-eng`)**, **Animation Performance (`animation-performance`)**, **`impeccable`** y **`ui-ux-pro-max`**, con soporte dual para televisores Xiaomi (**`MiTV-MSSP2`** y **`MiTV-MSSP3`**).
 
 ---
 
@@ -12,7 +12,13 @@ Este documento detalla todas las novedades visuales, funcionales y técnicas int
 
 ---
 
-## ✨ Novedades Principales de las Versiones 2.0 a 2.4.0
+## ✨ Novedades Principales de las Versiones 2.0 a 2.5.0
+
+### 0. 🌟 Suite Smart TV `v2.5.0` (`SmartTvFeatures`, `ScreensaverCanvasView`, `QrCode` y Optimización GPU Mali)
+- **Optimización UI/UX y GPU Mali:** Eliminado el título duplicado en la Tarjeta Hero (`pickCard0`), `GlassView` en `LAYER_TYPE_NONE` (sin realojos de FBO), `SkyView` en `View.GONE` cuando `sky_intensity == 0`, caché de fondo en `MaterialThemeHelper`, fundido ambiental `transitionAmbient`, micro-interacciones homogéneas en modales (`1.045f` / `0.97f`), mapeo D-Pad proporcional (`2.1 : 1.0 : 1.0`) con memoria de columna, filas de popup ampliadas a `36dp / 14.5sp` y tinte dinámico Material You en pestañas.
+- **Suite de Funciones `tvOS-Launcher`:** Selector Visual de Apps Recientes (cierre individual con `▲ Arriba`), Hub *"Seguir Viendo"*, Modo *"Pantalla Negra / Solo Audio"*, Buscador Universal con voz y catálogo *"¿Dónde ver?"*, Código QR ISO nativo para conectar el móvil (`http://<IP-TV>:8765`), Botón Mi multi-pulsación (`1x / 2x / 3x`) y 4 Perfiles de Usuario instantáneos.
+- **Galería de 6 Salvapantallas (`ClockActivity` + `ScreensaverCanvasView`):** Navegable con `◀ Izq` / `▶ Der` (*Reloj M3*, *Lluvia Matrix*, *Synthwave 80s*, *Estanque Koi*, *Noticias RSS y Clima en Vivo* y *Marco de Fotos*) respetando el filtro de Modo Noche.
+- **Centro TV Interactivo y Telemetría:** CPU % + Temperatura °C en vivo, AdGuard DNS en 1 Clic, Previsión de 5 días + Selector de Ciudad, Aviso de 60s antes del apagado Sleep (`+15 min`), Selector Bluetooth con batería % + *Quiet Guard Nocturno*, Estudio Visual de Dock/Cristal/Cielo/Festivales, Inspector de Hardware/Códecs/Mando, Reloj Mundial y Gestor de Archivos/USB.
 
 ### 0A. 🚀 Fusión Integral con `CleanYourTV v3.5`, 36 Add-ons y 29 Temas (`v2.4.0`)
 - **68 Clases Java Nativas en `com.gathin.tvhome`:**

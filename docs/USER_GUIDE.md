@@ -1,6 +1,6 @@
-# 🎮 Manual de Usuario y Controles del Mando (`Gathin TV Home v2.4.0`)
+# 🎮 Manual de Usuario y Controles del Mando (`Gathin TV Home v2.5.0`)
 
-Todo el control del launcher, la cartelera de tendencias `Free My TV`, el panel meteorológico de **Adra (Almería)**, el **Filtro Nocturno Cálido**, el **Panel de Auriculares Bluetooth**, el **Marcador de Uso de Streaming** y todas las mejoras de **`CleanYourTV v3.5`** están diseñados para manejarse **exclusivamente con el mando a distancia del televisor**.
+Todo el control del launcher, la cartelera de tendencias `Free My TV`, las funciones Smart TV de `tvOS-Launcher`, la **Galería de 6 Salvapantallas**, el panel meteorológico de **5 Días con Selector de Ciudad**, el **Filtro Nocturno Cálido**, el **Quiet Guard Bluetooth**, el **Escudo AdGuard DNS en 1 Clic** y todas las mejoras de **`CleanYourTV v3.5`** están diseñados para manejarse **exclusivamente con el mando a distancia del televisor** (o desde tu móvil por Wi-Fi).
 
 ---
 
@@ -8,27 +8,24 @@ Todo el control del launcher, la cartelera de tendencias `Free My TV`, el panel 
 
 | Botón del Mando | Acción |
 | :--- | :--- |
-| **Cruceta (Arriba / Abajo / Izquierda / Derecha)** | Se desplaza suavemente entre el **Estante de Aplicaciones (Dock)**, las **3 Tarjetas de Tendencias**, las **Pestañas (`Explorar`, `Películas`, `Series`, `En directo`)**, el botón **`🌤️ Clima y Centro TV`** y las píldoras superiores. |
-| **Pulsación corta en `OK` (Centro)** | • Sobre una **App del Dock**: abre la aplicación y registra la sesión en el marcador de streaming.<br>• Sobre una **Tarjeta de Tendencias**: abre la **Ficha Interactiva** con póster 2:3 completo, sinopsis en español, botón de **Tráiler** y **Abrir en plataforma**.<br>• Sobre **`🌤️ Clima y Centro TV`**: abre el Centro de Control y Clima de Adra. |
-| **Mantener pulsado `OK` (2 segundos)** | • Sobre una **Tarjeta de Tendencias**: abre directamente su plataforma de streaming en un solo paso.<br>• Sobre cualquier **App o espacio del launcher**: abre el **Menú Contextual Material 3 + CleanYourTV v3.5**. |
-| **Botón `Home` (Casita)** | Vuelve inmediatamente al launcher (respuesta instantánea `<22ms`). Mantenerlo pulsado abre el selector rápido de entradas HDMI. |
-| **Botón `Mi` (PatchWall)** | Abre directamente **Movistar Plus+** (o la aplicación que hayas asignado desde el menú del launcher). |
-| **Botón `Atrás` (`Back`)** | • Si hay un menú, panel o modo de reordenación activo: lo cierra.<br>• En la pantalla de inicio limpia: lanza el **Reloj Ambiental a Pantalla Completa (`ClockActivity`)**. |
+| **Cruceta (Arriba / Abajo / Izquierda / Derecha)** | Se desplaza suavemente con mapeo proporcional (`2.1 : 1.0 : 1.0`) y memoria de columna entre el **Estante de Aplicaciones (Dock)**, las **3 Tarjetas de Tendencias**, las **Pestañas (`Explorar`, `Películas`, `Series`, `En directo`)**, el botón **`🌤️ Clima y Centro TV`** y las píldoras superiores. |
+| **Pulsación corta en `OK` (Centro)** | • Sobre una **App del Dock**: abre la aplicación y registra la sesión en el marcador de streaming.<br>• Sobre una **Tarjeta de Tendencias**: abre la **Ficha Interactiva** con póster 2:3 completo, sinopsis en español, botón de **Tráiler** y **Abrir en plataforma**.<br>• Sobre **`🌤️ Clima y Centro TV`**: abre el Centro de Control TV `v2.5.0`. |
+| **Mantener pulsado `OK` (1 segundo)** | • Sobre una **Tarjeta de Tendencias**: abre directamente su plataforma de streaming en un solo paso.<br>• Sobre cualquier **App o espacio del launcher**: abre el **Menú Contextual Material 3 (`36dp / 14.5sp`)**. |
+| **Botón `Home` (Casita)** | Vuelve inmediatamente al launcher (respuesta instantánea `<22ms`). |
+| **Botón `Mi` (`1x / 2x / 3x`)** | • **`1x` (1 pulsación):** Abre tu app favorita (por defecto **Movistar Plus+**).<br>• **`2x` (Doble pulsación):** Abre el **Selector Visual de Apps Recientes** (`▲ Arriba` cierra procesos).<br>• **`3x` (Triple pulsación):** Activa el **Modo Pantalla Negra / Solo Audio**.<br>*(100% personalizable desde Centro TV → **`🎮 Botón Mi`**).* |
+| **Botón `Atrás` (`Back`)** | • Si hay un menú o panel abierto: lo cierra.<br>• En la pantalla de inicio limpia: lanza la **Galería Multi-Salvapantallas (`ClockActivity`)**, donde **`◀ Izq` / `▶ Der`** cambia entre los **6 modos** (*Reloj M3, Lluvia Matrix, Synthwave 80s, Estanque Koi, Noticias en Vivo y Marco de Fotos*). |
 
 ---
 
-## 2. Centro de Control y Clima (`Adra, Almería` — `v2.4.0`)
+## 2. Centro de Control TV Interactivo (`v2.5.0`)
 
-Pulsando en el botón **`🌤️ Clima y Centro TV`** (o desde el menú manteniendo pulsado `OK` → **`Panel Clima (Adra) y Estado del TV`**) se abre el cajón interactivo con:
-- **Reloj hablado en español** (*"Las nueve y media de la noche"*).
-- **Clima en tiempo real en Adra, Almería:** Temperatura actual, estado del cielo, temperaturas máxima y mínima, hora de **amanecer y atardecer** y previsión de las **próximas 6 horas**.
-- **Diagnóstico del Televisor Xiaomi en Vivo + Marcador de Streaming:** RAM libre, almacenamiento disponible, estado del escudo **AdGuard DNS**, estado de **Filtro Nocturno**, **Auriculares Bluetooth** y el **Marcador de Uso de Streaming (`📊 Uso Streaming`)** con tus plataformas más vistas.
-- **Barra de Botones de Acción Rápida (`v2.4.0`):**
-  - **`🚀 Liberar RAM`:** Limpia procesos en segundo plano y actualiza la memoria disponible en vivo.
-  - **`🌙 Filtro Noche`:** Alterna entre *Desactivado*, *Suave (25%)*, *Cálido (45%)* y *Noche Profunda (65%)* para proteger la vista por la noche.
-  - **`🎧 Audio BT`:** Muestra si hay auriculares Bluetooth conectados y permite emparejar auriculares o cambiar la salida de audio.
-  - **`🕒 Reloj M3`:** Lanza al instante el salvapantallas de reloj ambiental a pantalla completa.
-  - **`📺 Entradas HDMI`** y **`📦 Todas las apps`**.
+Pulsando en el botón **`🌤️ [Ciudad] °C · Centro TV`** se abre el panel interactivo con:
+- **Fila Smart TV:** **`🗂️ Recientes`** · **`🎬 Seguir Viendo`** · **`🌑 Solo Audio`** · **`🔎 Buscar TV`** · **`📲 QR Móvil`** · **`👤 Perfiles`**.
+- **Fila CleanYourTV y Utilidades:** **`🌙 Filtro Noche`** · **`🎧 Audio BT` (con Batería % + *Quiet Guard*)** · **`🕒 Galería Reloj`** · **`🎨 Estilo / Festival`** (Dock Glass/Single Row, Rim/Halo, Cielo Solar, Halloween/Diwali/Dussehra) · **`🔍 Inspector TV`** (Códecs AV1/HEVC/HDR + probador de mando) · **`🎮 Botón Mi (1x/2x/3x)`** · **`🌍 Reloj Mundial`** · **`📁 Archivos/USB`**.
+- **Tarjetas Interactivas:**
+  - **Tarjeta Clima (Izquierda):** Pulsa **`OK`** sobre la tarjeta para abrir la **Previsión de 5 Días** y cambiar de ciudad (*Adra, Almería, Granada, Málaga, Madrid, Barcelona, Sevilla, Valencia*).
+  - **Tarjeta Estado Xiaomi TV (Derecha):** Muestra RAM libre, **CPU % y Temperatura °C en vivo**, almacenamiento interno, **AdGuard DNS en 1 Clic** (pulsa `OK` para activar/desactivar), **Botón Mi 1x/2x/3x** y **Marcador de Streaming** (pulsa `OK` para ver estadísticas y abrir plataformas).
+- **Aviso Inteligente de Temporizador Sleep:** 60 segundos antes de apagar la TV aparece un diálogo flotante con botones **`➕ Añadir +15 minutos`** y **`✖ Cancelar apagado`**.
 
 ---
 
@@ -66,10 +63,10 @@ Al mantener pulsado el botón central **OK** sobre cualquier tarjeta se desplieg
 - **Exportar / Importar Copia de Seguridad (`BackupManager`)**
 ---
 
-## 5. 📱 App para Teléfono Android (`GathinTVPhone-v2.4.0.apk`) y Control Web Wi-Fi
+## 5. 📱 App para Teléfono Android (`GathinTVPhone-v2.5.0.apk`) y Control Web Wi-Fi
 
-1. **Instalar la App en tu móvil Android:**
-   - Descarga e instala [`backup/GathinTVPhone-v2.4.0.apk`](../backup/GathinTVPhone-v2.4.0.apk) (o desde la sección *Releases* de GitHub: `GathinTVPhone-release.apk`).
+1. **Instalar la App en tu móvil Android o escanear el QR desde la TV:**
+   - Descarga e instala [`backup/GathinTVPhone-v2.5.0.apk`](../backup/GathinTVPhone-v2.5.0.apk) (o desde *Releases* de GitHub: `GathinTVPhone-release.apk`), o pulsa **`📲 QR Móvil`** en el Centro TV para abrir el mando web directamente con la cámara del teléfono.
 2. **Conectar a tus televisores Xiaomi (`MiTV-MSSP2` o `MiTV-MSSP3`):**
    - Abre **Gathin TV Phone** en tu móvil conectado al mismo Wi-Fi.
    - Pulsa **`📺 TV #1 (.65)`**, **`📺 TV #2 (.73)`** o **`🔍 Escanear Wi-Fi`** para detectar automáticamente el televisor encendido.

@@ -1,8 +1,8 @@
-# 📺 Gathin TV Home v2.4.0 — CleanYourTV v3.5 + 36 Add-ons + Material Design 3 + Free My TV + Apple TV+ Dual-Layer Artwork + `ui-ux-pro-max` (Xiaomi TV Dual-Model)
+# 📺 Gathin TV Home v2.5.0 — CleanYourTV v3.5 + tvOS-Launcher Suite + 6 Salvapantallas + Material Design 3 + Free My TV (Xiaomi TV Dual-Model)
 
-Un launcher minimalista, ultrarrápido y 100% libre de publicidad que fusiona el motor completo de **`CleanYourTV v3.5`** (**68 clases Java**, **29 temas oficiales**, **36 add-ons modulares**, **Modo Juego HDMI**, **Reloj a Pantalla Completa**, **Ambient Audio**, **Pósters TMDB**, **Fondo Dinámico según el Clima**, **Control Parental PIN**, **Backup/Restore**, **D-Pad Sound**, **18 idiomas y calendarios lunares**) con la estética y funciones de **`free-my-tv`**, el lenguaje visual **Material Design 3 (Material You)**, las físicas de **Apple Design (`apple-design`)** + **Emil Kowalski Design Engineering (`emil-design-eng`)** y los estándares de accesibilidad y contraste para TV de **`ui-ux-pro-max`** + **`impeccable`**, diseñado y adaptado automáticamente para distintos modelos de televisores **Android TV / Xiaomi TV (`MiTV-MSSP2` / `volver` 720p y `MiTV-MSSP3` / `machuca` 1080p)**.
+Un launcher minimalista, ultrarrápido y 100% libre de publicidad que fusiona el motor completo de **`CleanYourTV v3.5`** (**74+ clases Java**, **29 temas oficiales**, **36 add-ons modulares**) con las funciones estrella de **`tvOS-Launcher`** (**Selector Visual de Apps Recientes**, **Seguir Viendo**, **Modo Pantalla Negra / Solo Audio**, **Buscador Universal con Voz**, **Código QR Nativo de Emparejamiento**, **Botón Mi Multi-Pulsación 1x/2x/3x** y **Perfiles de Usuario**), la **Galería de 6 Salvapantallas Interactivos** (*Reloj M3, Matrix, Synthwave 80s, Estanque Koi, Noticias en Vivo y Marco de Fotos*), el **Inspector de Hardware/Códecs/Mando**, la estética **Material Design 3 (Material You)** + **`free-my-tv`** y optimizaciones específicas de GPU **Mali** para televisores **Android TV / Xiaomi TV (`MiTV-MSSP2` 720p y `MiTV-MSSP3` 1080p)**.
 
-Sustituye por completo el launcher pesado de fábrica y PatchWall, eliminando el lag, liberando cientos de MB de memoria RAM, añadiendo **Cartelera de Tendencias con Pósters Oficiales Verificados 1:1 (Doble Capa estilo Apple TV+)**, **Modal de Ficha Interactiva (Sinopsis + Tráiler + Apertura Directa)**, **Clima y Ciclo Solar en tiempo real (Adra, Almería)**, **Filtro Nocturno Ámbar (`Night Mode`) con límite de volumen nocturno**, **Panel Rápido de Auriculares Bluetooth**, **Marcador de Uso de Streaming (`Streaming Scoreboard`)**, **Reloj Salvapantallas al pulsar `Atrás`**, **animaciones por muelles a 60 FPS constantes** y herramientas avanzadas de optimización directamente desde el mando a distancia.
+Sustituye por completo el launcher pesado de fábrica y PatchWall, eliminando el lag, liberando cientos de MB de memoria RAM, añadiendo **Cartelera de Tendencias con Pósters Oficiales Verificados 1:1 (Doble Capa estilo Apple TV+)**, **Modal de Ficha Interactiva**, **Clima de 5 Días con Selector de Ciudad**, **AdGuard DNS en 1 Clic**, **Filtro Nocturno Ámbar con Quiet Guard Bluetooth**, **Aviso de 60s de Temporizador Sleep**, **Monitor de CPU % + Temperatura °C** y una **App Móvil Companion nativa (`GathinTVPhone-v2.5.0.apk`)** + panel web en el puerto `:8765`.
 
 ---
 
@@ -20,10 +20,23 @@ Sustituye por completo el launcher pesado de fábrica y PatchWall, eliminando el
 
 ---
 
-## ✨ Características y Mejoras de la Versión 2.4.0 (`CleanYourTV v3.5` + `App Teléfono Android` + `36 Add-ons` + `Apple TV+ Artwork` + `ui-ux-pro-max` + `Free My TV`)
+## ✨ Características y Mejoras de la Versión 2.5.0 (`Smart TV Suite` + `Multi-Salvapantallas` + `GPU Mali` + `CleanYourTV v3.5` + `App Teléfono Android`)
 
-### 0. 📱 Nueva App para Teléfono Android (`GathinTVPhone-v2.4.0.apk` + Panel Web Wi-Fi `:8765`)
-Inspirada en la sección `/app/android` de `cleanyourtv-website` (*Connect · Analyse · Clean*), esta versión incluye un **módulo nativo para teléfonos Android ([`launcher/phone`](launcher/phone))** compilado en [`backup/GathinTVPhone-v2.4.0.apk`](backup/GathinTVPhone-v2.4.0.apk) y un servidor local ultrarrápido ([`PhoneCompanionServer.java`](launcher/app/src/main/java/com/gathin/tvhome/PhoneCompanionServer.java)) integrado en el launcher del televisor:
+### 🆕 Novedades Clave de `v2.5.0`
+- **🎨 UI/UX & Rendimiento GPU Mali (`emil-design-eng` + `animate`):** Sin título duplicado en la Tarjeta Hero (`pickCard0`), `GlassView` acelerado por `RenderNode` (`LAYER_TYPE_NONE`), `SkyView` oculto (`GONE`) cuando `sky_intensity == 0`, caché de fondo en `MaterialThemeHelper`, fundido suave `transitionAmbient` en la Cartelera, mapeo D-Pad proporcional (`2.1 : 1.0 : 1.0`) con memoria de columna, popups 10-foot (`36dp / 14.5sp`) y pestañas teñidas dinámicamente con el tema Material You activo.
+- **🚀 Funciones Estrella de `tvOS-Launcher` (`SmartTvFeatures.java`):**
+  - **🗂️ Selector Visual de Apps Recientes** (`▲ Arriba` cierra procesos individualmente o *"Cerrar todas"*).
+  - **🎬 Hub *"Seguir Viendo"*** para reanudar plataformas de streaming en 1 clic.
+  - **🌑 Modo *"Pantalla Negra / Solo Audio"*** (apaga el panel manteniendo el sonido).
+  - **🔎 Buscador Universal (Voz + Apps + *"¿Dónde ver?"*)**.
+  - **📲 Código QR Nativo ISO** (`io.nayuki.qrcodegen`) para conectar cualquier móvil a `http://<IP-TV>:8765`.
+  - **🎮 Botón Mi Multi-Pulsación (`1x / 2x / 3x`)** totalmente personalizable.
+  - **👤 Perfiles de Usuario Instantáneos** (*Salón Principal*, *Cine Noche*, *Deportes y Directo*, *Infantil y Series*).
+- **🖼️ Galería Multi-Salvapantallas (`ClockActivity` + `ScreensaverCanvasView.java`):** Pulsa `◀ Izq` / `▶ Der` dentro del salvapantallas para alternar en vivo entre **6 modos** (*Reloj M3 Clásico*, *Lluvia Matrix*, *Synthwave 80s*, *Estanque de Peces Koi*, *Noticias y Clima en Vivo* y *Marco de Fotos*) respetando el filtro nocturno.
+- **🛡️ Centro TV Interactivo + Diagnóstico Avanzado:** **CPU % + Temperatura °C** en vivo, **AdGuard DNS en 1 Clic**, **Previsión de 5 Días + Selector de Ciudad**, **Aviso flotante de 60s (`+15 min`)** antes del apagado Sleep, **Auriculares Bluetooth con Batería % + *Quiet Guard Nocturno***, **Estudio Visual (Dock Glass/Single Row, Rim/Halo, Cielo Solar, Festivales Halloween/Diwali/Dussehra)**, **Inspector de Hardware/Códecs/Mando**, **Reloj Mundial** y **Gestor de Archivos/USB**.
+
+### 0. 📱 App para Teléfono Android (`GathinTVPhone-v2.5.0.apk` + Panel Web Wi-Fi `:8765`)
+Inspirada en la sección `/app/android` de `cleanyourtv-website` (*Connect · Analyse · Clean*), incluye un **módulo nativo para teléfonos Android ([`launcher/phone`](launcher/phone))** compilado en [`backup/GathinTVPhone-v2.5.0.apk`](backup/GathinTVPhone-v2.5.0.apk) y un servidor local ultrarrápido ([`PhoneCompanionServer.java`](launcher/app/src/main/java/com/gathin/tvhome/PhoneCompanionServer.java)) integrado en el launcher del televisor (ahora con telemetría CPU/Temperatura y accesos directos a Recientes, Seguir Viendo, Solo Audio, Perfiles, AdGuard DNS e Inspector TV):
 - **Paso 1 · Conectar y Cambiar de TV en 1 Toque (`Multi-TV Auto-Discovery`):** Escanea automáticamente tu red Wi-Fi al abrir la app para detectar todos tus televisores Xiaomi encendidos (`MiTV-MSSP2` en `.71` y `MiTV-MSSP3` en `.56`, o cualquier IP de la red) y crea píldoras dinámicas (`🟢 MiTV-MSSP2 (.71)`, `🟢 MiTV-MSSP3 (.56)`) con barra de progreso visual de memoria RAM.
 - **Paso 2 · Mando Táctil con Auto-Repetición, Trackpad de Gestos M3 y Accesos Directos TV:**
   - Cruceta táctil D-Pad (`Arriba`, `Abajo`, `Izquierda`, `Derecha`, `OK`, `Atrás`, `Home`, `Volumen +/-`) con **auto-repetición continua al mantener pulsado**, **pulsación larga en `● OK`** para abrir el menú contextual del icono/tarjeta y enrutamiento inteligente a diálogos (`Centro TV`, `Cajón de Apps`, `Entradas HDMI`, `Ficha de Cartelera`).
@@ -105,15 +118,15 @@ El script `build-and-install.ps1` detecta automáticamente qué televisores Xiao
 
 ## ⚙️ Integración Continua y Publicación Automática en GitHub (`.github/workflows/ci.yml`)
 
-Cada vez que se sube un cambio a `main` o una etiqueta de versión (`v1.0.0` .. `v2.4.0`), **GitHub Actions** compila automáticamente el APK de lanzamiento (`GathinTVHome-release.apk`), ejecuta la suite completa de **tests unitarios JUnit (17 clases de prueba)** y publica la **Release oficial en GitHub** con el instalador `.apk` adjunto listo para descargar.
+Cada vez que se sube un cambio a `main` o una etiqueta de versión (`v1.0.0` .. `v2.5.0`), **GitHub Actions** compila automáticamente los APKs de lanzamiento (`GathinTVHome-release.apk` y `GathinTVPhone-release.apk`), ejecuta la suite completa de **tests unitarios JUnit (45 suites de prueba)** y publica la **Release oficial en GitHub** con los instaladores `.apk` adjuntos listos para descargar.
 
 ---
 
 ## 📖 Documentación Técnica, Versiones, Temas y Add-ons
 
-- [**📋 Historial de Versiones (`CHANGELOG.md` — v1.0.0 a v2.4.0)**](CHANGELOG.md)
+- [**📋 Historial de Versiones (`CHANGELOG.md` — v1.0.0 a v2.5.0)**](CHANGELOG.md)
 - [**📘 Documentación Completa de la Versión 1.0 (`docs/VERSION_1.0_DOCUMENTATION.md`)**](docs/VERSION_1.0_DOCUMENTATION.md)
-- [**📗 Documentación Completa de las Versiones 2.0 a 2.4.0 (`docs/VERSION_2.0_DOCUMENTATION.md`)**](docs/VERSION_2.0_DOCUMENTATION.md)
+- [**📗 Documentación Completa de las Versiones 2.0 a 2.5.0 (`docs/VERSION_2.0_DOCUMENTATION.md`)**](docs/VERSION_2.0_DOCUMENTATION.md)
 - [**🎮 Manual de Usuario y Controles del Mando (`docs/USER_GUIDE.md`)**](docs/USER_GUIDE.md)
 - [**🏗️ Arquitectura Técnica y Motor Material Design 3 + CleanYourTV v3.5 + Free My TV (`docs/ARCHITECTURE.md`)**](docs/ARCHITECTURE.md)
 - [**🎨 Catálogo de 29 Temas Oficiales (`themes/README.md`)**](themes/README.md)

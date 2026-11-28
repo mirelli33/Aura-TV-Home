@@ -202,6 +202,29 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
     private final Rect revealRect = new Rect();
     private static int lastFocused = 0;
     private static String lastFocusedKey;
+    private int lastBillboardDockCol = -1;
+    private boolean sleepWarningShown = false;
+    private boolean btQuietRegistered = false;
+    private final BroadcastReceiver btQuietReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            if (!getSharedPreferences(Config.SETTINGS_NAME, MODE_PRIVATE)
+                    .getBoolean(SmartTvFeatures.KEY_BT_QUIET_GUARD, true)) return;
+            int hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
+            boolean nightHours = hour >= 22 || hour < 8 || MaterialThemeHelper.getNightModeLevel(MainActivity.this) > 0;
+            if (!nightHours) return;
+            try {
+                android.media.AudioManager audio = (android.media.AudioManager) getSystemService(Context.AUDIO_SERVICE);
+                if (audio != null) {
+                    audio.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, 0, android.media.AudioManager.FLAG_SHOW_UI);
+                    Toast.makeText(MainActivity.this,
+                            "🛡️ Quiet Guard: Altavoz TV silenciado al desconectar auriculares",
+                            Toast.LENGTH_LONG).show();
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+    };
     private float density;
     private boolean moduleCards;
     private int[] settingsKeycodes = new int[0];
@@ -359,15 +382,18 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
         public void run() {
             int rem = MaterialThemeHelper.getSleepRemainingMinutes();
             updateM3StatusLine();
-            if (rem == 1) {
-                handler.postDelayed(() -> {
-                    if (MaterialThemeHelper.getSleepRemainingMinutes() == 0) {
-                        MaterialThemeHelper.setSleepTimerMinutes(0);
-                        triggerTvSleep();
-                    }
-                }, 60_000L);
+            if (rem == 1 && !sleepWarningShown) {
+                sleepWarningShown = true;
+                SmartTvFeatures.showSleepWarningDialog(MainActivity.this, () -> {
+                    sleepWarningShown = false;
+                    MaterialThemeHelper.setSleepTimerMinutes(0);
+                    triggerTvSleep();
+                });
             } else if (rem > 1) {
+                sleepWarningShown = false;
                 handler.postDelayed(this, 30_000L);
+            } else {
+                sleepWarningShown = false;
             }
         }
     };
@@ -379,7 +405,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
             if (festive) updateWifiLabel();
             updateM3StatusLine();
             updateNightModeFilter();
-            sky.update();
+            if (sky != null && sky.getVisibility() == View.VISIBLE) sky.update();
             wallpaperPlayer.update();
             handler.postDelayed(this, MINUTE_MS);
         }
@@ -445,6 +471,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
         wallpaperPlayer = new WallpaperPlayer(this, root, cfg);
         sky = findViewById(R.id.sky);
         sky.setIntensity(cfg.skyIntensity);
+        sky.setVisibility(cfg.skyIntensity > 0 ? View.VISIBLE : View.GONE);
         glass = findViewById(R.id.glass);
         glass.setStyle(cfg.glassStyle);
         if (festive) glass.setAccent(festival.accentColor());
@@ -845,6 +872,18 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
                 registerReceiver(wakeReceiver, new IntentFilter(Intent.ACTION_SCREEN_ON));
             }
         }
+        try {
+            IntentFilter btFilter = new IntentFilter();
+            btFilter.addAction(android.media.AudioManager.ACTION_AUDIO_BECOMING_NOISY);
+            btFilter.addAction(android.bluetooth.BluetoothDevice.ACTION_ACL_DISCONNECTED);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                registerReceiver(btQuietReceiver, btFilter, Context.RECEIVER_EXPORTED);
+            } else {
+                registerReceiver(btQuietReceiver, btFilter);
+            }
+            btQuietRegistered = true;
+        } catch (Throwable ignored) {
+        }
 
         ConnectivityManager cm = getApplicationContext().getSystemService(ConnectivityManager.class);
         TvInputManager tim = (TvInputManager) getSystemService(TV_INPUT_SERVICE);
@@ -1220,6 +1259,13 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
         if (gameDay != null) gameDay.shutdown();
         unregisterReceiver(packageReceiver);
         if (openOnStartOnWake) unregisterReceiver(wakeReceiver);
+        if (btQuietRegistered) {
+            try {
+                unregisterReceiver(btQuietReceiver);
+            } catch (Throwable ignored) {
+            }
+            btQuietRegistered = false;
+        }
         wallpaperPlayer.close();
         ConnectivityManager cm = getApplicationContext().getSystemService(ConnectivityManager.class);
         TvInputManager tim = (TvInputManager) getSystemService(TV_INPUT_SERVICE);
@@ -1234,7 +1280,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
         int code = event.getKeyCode();
         if (code == 192) {
             if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()) {
-                RemoteKeys.launch(this, MaterialThemeHelper.getMiButtonPackage(this));
+                SmartTvFeatures.handleMultiTapMiKey(this);
             }
             return true;
         }
@@ -2172,7 +2218,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
         if (singleRow) {
             if (keyCode == KeyEvent.KEYCODE_DPAD_UP) {
                 if (trendingSection != null && trendingSection.getVisibility() == View.VISIBLE) {
-                    int cardIdx = position == 0 ? 0 : (position >= COLUMNS - 1 ? 2 : 1);
+                    lastBillboardDockCol = position;
+                    int cardIdx = mapDockColToBillboardCard(position);
                     if (pickCards[cardIdx] != null && pickCards[cardIdx].getVisibility() == View.VISIBLE) {
                         pickCards[cardIdx].requestFocus();
                         grid.playSoundEffect(SoundEffectConstants.NAVIGATION_UP);
@@ -2221,7 +2268,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
         if (keyCode == KeyEvent.KEYCODE_DPAD_UP) {
             if (position < COLUMNS) {
                 if (trendingSection != null && trendingSection.getVisibility() == View.VISIBLE) {
-                    int cardIdx = position == 0 ? 0 : (position >= COLUMNS - 1 ? 2 : 1);
+                    lastBillboardDockCol = position;
+                    int cardIdx = mapDockColToBillboardCard(position);
                     if (pickCards[cardIdx] != null && pickCards[cardIdx].getVisibility() == View.VISIBLE) {
                         pickCards[cardIdx].requestFocus();
                         grid.playSoundEffect(SoundEffectConstants.NAVIGATION_UP);
@@ -3340,9 +3388,83 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
             }
         }
         updateNightModeFilter();
+        applyDynamicBillboardTheme(palette);
         if (adapter != null && lastFocused >= 0 && lastFocused < Math.min(COLUMNS, adapter.appCount())) {
             updateHeroDots(lastFocused);
         }
+    }
+
+    private void applyDynamicBillboardTheme(MaterialThemeHelper.Palette palette) {
+        if (palette == null) return;
+        int accent = palette.primaryAccent;
+        TextView[] tabs = {tabExplore, tabMovies, tabShows, tabLive, btnRotatePicks, btnDrawerHub};
+        for (TextView tv : tabs) {
+            if (tv != null) {
+                tv.setBackground(createDynamicTabDrawable(accent));
+            }
+        }
+    }
+
+    private android.graphics.drawable.StateListDrawable createDynamicTabDrawable(int accentArgb) {
+        int rgb = accentArgb & 0x00FFFFFF;
+        float r = 18f * density;
+
+        GradientDrawable focused = new GradientDrawable();
+        focused.setShape(GradientDrawable.RECTANGLE);
+        focused.setCornerRadius(r);
+        focused.setColor(0xFFFFFFFF);
+        focused.setStroke(Math.max(1, (int) (1.5f * density)), 0xFF000000 | rgb);
+
+        GradientDrawable selected = new GradientDrawable();
+        selected.setShape(GradientDrawable.RECTANGLE);
+        selected.setCornerRadius(r);
+        selected.setColor(0x3D000000 | rgb);
+        selected.setStroke(Math.max(1, (int) (1.2f * density)), 0x99000000 | rgb);
+
+        GradientDrawable normal = new GradientDrawable();
+        normal.setShape(GradientDrawable.RECTANGLE);
+        normal.setCornerRadius(r);
+        normal.setColor(0x00000000);
+
+        android.graphics.drawable.StateListDrawable sld = new android.graphics.drawable.StateListDrawable();
+        sld.addState(new int[]{android.R.attr.state_focused}, focused);
+        sld.addState(new int[]{android.R.attr.state_selected}, selected);
+        sld.addState(new int[]{}, normal);
+        return sld;
+    }
+
+    private int mapDockColToBillboardCard(int col) {
+        // Visual weights are 2.1 : 1.0 : 1.0 (~51% Hero card 0, ~24.5% card 1, ~24.5% card 2)
+        int heroMaxCol = Math.max(0, COLUMNS - 3);
+        if (col <= heroMaxCol) return 0;
+        if (col == COLUMNS - 2) return 1;
+        return 2;
+    }
+
+    private int mapBillboardCardToDockCol(int cardIdx, int dockFilled) {
+        int maxCol = Math.max(0, dockFilled - 1);
+        if (lastBillboardDockCol >= 0 && lastBillboardDockCol <= maxCol
+                && mapDockColToBillboardCard(lastBillboardDockCol) == cardIdx) {
+            return lastBillboardDockCol;
+        }
+        if (cardIdx == 0) return Math.min(1, maxCol);
+        if (cardIdx == 1) return Math.min(Math.max(0, COLUMNS - 2), maxCol);
+        return maxCol;
+    }
+
+    private void attachInteractiveModalButton(View v) {
+        if (v == null) return;
+        v.setOnFocusChangeListener((view, hasFocus) -> springScale(view, hasFocus ? 1.045f : 1f));
+        v.setOnKeyListener((view, keyCode, event) -> {
+            if (isSelectKey(keyCode)) {
+                if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
+                    springScale(view, 0.97f);
+                } else if (event.getAction() == KeyEvent.ACTION_UP) {
+                    springScale(view, view.hasFocus() ? 1.045f : 1f);
+                }
+            }
+            return false;
+        });
     }
 
     private void updateNightModeFilter() {
@@ -3363,7 +3485,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
         if (btnDrawerHub != null) {
             FreeMyTvRepository.WeatherInfo wx = FreeMyTvRepository.get(this).getWeather();
             if (wx != null) {
-                btnDrawerHub.setText(wx.emoji() + " Adra " + wx.tempC + "°C · Centro TV");
+                String shortCity = wx.city != null && wx.city.contains(",")
+                        ? wx.city.substring(0, wx.city.indexOf(',')).trim()
+                        : (wx.city != null ? wx.city : "Adra");
+                btnDrawerHub.setText(wx.emoji() + " " + shortCity + " " + wx.tempC + "°C · Centro TV");
             }
         }
         if (stats == null) return;
@@ -3590,8 +3715,13 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
             card.setOnFocusChangeListener((v, hasFocus) -> {
                 if (hasFocus) {
                     hideGlass();
-                    if (cardIdx < currentPicks.size()) {
-                        setAmbient(currentPicks.get(cardIdx).accentColor);
+                    if (cardIdx < currentPicks.size() && ambientGlow) {
+                        int accent = currentPicks.get(cardIdx).accentColor;
+                        if (animations && !reducedMotion && !glowSnap) {
+                            transitionAmbient(accent);
+                        } else {
+                            setAmbient(accent);
+                        }
                         ambient.setAlpha(1f);
                     }
                 }
@@ -3619,7 +3749,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
                 }
                 if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
                     int dockFilled = Math.max(1, adapter.dockFilled());
-                    int targetCol = cardIdx == 0 ? 0 : (cardIdx == 1 ? Math.min(1, dockFilled - 1) : dockFilled - 1);
+                    int targetCol = mapBillboardCardToDockCol(cardIdx, dockFilled);
                     focusTile(targetCol);
                     return true;
                 }
@@ -3640,6 +3770,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
         }
 
         updateTrendingVisibility();
+        applyDynamicBillboardTheme(MaterialThemeHelper.getPalette(this));
         bindTrendingPicks();
     }
 
@@ -3765,8 +3896,20 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
             }
             pickCards[i].setVisibility(View.VISIBLE);
             FreeMyTvRepository.Pick pick = currentPicks.get(i);
-            if (pickTitles[i] != null) pickTitles[i].setText(pick.title);
-            if (pickMetas[i] != null) pickMetas[i].setText(pick.subtitle);
+            if (i == 0) {
+                // Hero card bitmap already renders the large title; show editorial subtitle + contextual hint below
+                String editorial = (pick.subtitle != null && !pick.subtitle.isEmpty())
+                        ? pick.subtitle
+                        : ((pick.genre != null ? pick.genre : "Destacado") + " · " + pick.serviceName);
+                if (pickTitles[0] != null) pickTitles[0].setText(editorial);
+                if (pickMetas[0] != null) {
+                    String svc = (pick.serviceName != null && !pick.serviceName.isEmpty()) ? pick.serviceName : "app";
+                    pickMetas[0].setText("Pulsa OK para ficha y tráiler  ·  Mantén OK para abrir en " + svc);
+                }
+            } else {
+                if (pickTitles[i] != null) pickTitles[i].setText(pick.title);
+                if (pickMetas[i] != null) pickMetas[i].setText(pick.subtitle);
+            }
             if (pickImgs[i] != null) {
                 int measuredW = pickImgs[i].getWidth();
                 int measuredH = pickImgs[i].getHeight();
@@ -3908,7 +4051,13 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
         bindModal.run();
 
         TextView btnPlay = view.findViewById(R.id.pickBtnWatch);
+        TextView btnTrailer = view.findViewById(R.id.pickBtnTrailer);
         TextView btnNext = view.findViewById(R.id.pickBtnNext);
+        TextView btnClose = view.findViewById(R.id.pickBtnClose);
+        attachInteractiveModalButton(btnPlay);
+        attachInteractiveModalButton(btnTrailer);
+        attachInteractiveModalButton(btnNext);
+        attachInteractiveModalButton(btnClose);
         if (btnNext != null) {
             btnNext.setOnClickListener(v -> {
                 FreeMyTvRepository.get(this).rotateNextPicks();
@@ -3977,7 +4126,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
             TextView sunTv = view.findViewById(R.id.drawerWeatherSun);
             TextView hourlyTv = view.findViewById(R.id.drawerWeatherHourly);
 
-            if (cityTv != null) cityTv.setText("CLIMA EN DIRECTO · " + wx.city.toUpperCase(Locale.ROOT));
+            if (cityTv != null) cityTv.setText("CLIMA EN DIRECTO · " + wx.city.toUpperCase(Locale.ROOT) + " · OK → 5 DÍAS");
             if (tempTv != null) tempTv.setText(wx.emoji() + " " + wx.tempC + "°C");
             if (condTv != null) condTv.setText(wx.conditionSpanish());
             if (hiLoTv != null) hiLoTv.setText("Máx. " + wx.maxC + "°C   ·   Mín. " + wx.minC + "°C");
@@ -4008,12 +4157,74 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
         View btnApps = view.findViewById(R.id.drawerBtnAllApps);
         View btnClose = view.findViewById(R.id.drawerBtnClose);
 
+        // New v2.5 Smart TV & CleanYourTV Controls
+        View btnRecents = view.findViewById(R.id.drawerBtnRecents);
+        View btnContinue = view.findViewById(R.id.drawerBtnContinue);
+        View btnBlackout = view.findViewById(R.id.drawerBtnBlackout);
+        View btnSearch = view.findViewById(R.id.drawerBtnSearch);
+        View btnQr = view.findViewById(R.id.drawerBtnQr);
+        TextView btnProfile = view.findViewById(R.id.drawerBtnProfile);
+        View btnThemeStudio = view.findViewById(R.id.drawerBtnThemeStudio);
+        View btnInspector = view.findViewById(R.id.drawerBtnInspector);
+        View btnMiMapper = view.findViewById(R.id.drawerBtnMiMapper);
+        View btnWorldClock = view.findViewById(R.id.drawerBtnWorldClock);
+        View btnFiles = view.findViewById(R.id.drawerBtnFiles);
+        View weatherCard = view.findViewById(R.id.drawerWeatherCard);
+        View sysDns = view.findViewById(R.id.drawerSysDns);
+        View sysMi = view.findViewById(R.id.drawerSysMiBtn);
+        View scoreboardTv = view.findViewById(R.id.drawerScoreboardText);
+
+        View[] interactiveViews = {
+                btnOpt, btnInp, btnApps, btnClose,
+                btnRecents, btnContinue, btnBlackout, btnSearch, btnQr, btnProfile,
+                btnNight, btnBt, btnClockSaver, btnThemeStudio, btnInspector, btnMiMapper, btnWorldClock, btnFiles,
+                weatherCard, sysDns, sysMi, scoreboardTv
+        };
+        for (View iv : interactiveViews) attachInteractiveModalButton(iv);
+
         if (btnOpt != null) {
             btnOpt.setOnClickListener(v -> {
                 runOptimizeRam();
                 populateDrawerSystemStats(view);
             });
             btnOpt.requestFocus();
+        }
+        if (btnRecents != null) {
+            btnRecents.setOnClickListener(v -> {
+                dialog.dismiss();
+                SmartTvFeatures.showRecentAppsDialog(this);
+            });
+        }
+        if (btnContinue != null) {
+            btnContinue.setOnClickListener(v -> {
+                dialog.dismiss();
+                SmartTvFeatures.showContinueWatchingDialog(this);
+            });
+        }
+        if (btnBlackout != null) {
+            btnBlackout.setOnClickListener(v -> {
+                dialog.dismiss();
+                SmartTvFeatures.showBlackoutOverlay(this);
+            });
+        }
+        if (btnSearch != null) {
+            btnSearch.setOnClickListener(v -> {
+                dialog.dismiss();
+                SmartTvFeatures.showUniversalSearchDialog(this);
+            });
+        }
+        if (btnQr != null) {
+            btnQr.setOnClickListener(v -> {
+                dialog.dismiss();
+                SmartTvFeatures.showCompanionQrDialog(this);
+            });
+        }
+        if (btnProfile != null) {
+            btnProfile.setText("👤 " + SmartTvFeatures.getActiveProfileLabel(this));
+            btnProfile.setOnClickListener(v -> {
+                dialog.dismiss();
+                SmartTvFeatures.showProfileSwitcherDialog(this);
+            });
         }
         if (btnNight != null) {
             btnNight.setText("🌙 Filtro Noche: " + MaterialThemeHelper.getNightModeLabel(this));
@@ -4030,13 +4241,69 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
             btnBt.setText(MaterialThemeHelper.getBluetoothAudioStatus(this));
             btnBt.setOnClickListener(v -> {
                 dialog.dismiss();
-                MaterialThemeHelper.openBluetoothSettings(this);
+                SmartTvFeatures.showBluetoothQuickDialog(this);
             });
         }
         if (btnClockSaver != null) {
             btnClockSaver.setOnClickListener(v -> {
                 dialog.dismiss();
                 startActivity(new Intent(this, ClockActivity.class));
+            });
+        }
+        if (btnThemeStudio != null) {
+            btnThemeStudio.setOnClickListener(v -> {
+                dialog.dismiss();
+                SmartTvFeatures.showThemeAndFestivalDialog(this);
+            });
+        }
+        if (btnInspector != null) {
+            btnInspector.setOnClickListener(v -> {
+                dialog.dismiss();
+                SmartTvFeatures.showTvInspectorDialog(this);
+            });
+        }
+        if (btnMiMapper != null) {
+            btnMiMapper.setOnClickListener(v -> {
+                dialog.dismiss();
+                SmartTvFeatures.showButtonMapperDialog(this);
+            });
+        }
+        if (btnWorldClock != null) {
+            btnWorldClock.setOnClickListener(v -> {
+                dialog.dismiss();
+                SmartTvFeatures.showWorldClockDialog(this);
+            });
+        }
+        if (btnFiles != null) {
+            btnFiles.setOnClickListener(v -> {
+                dialog.dismiss();
+                SmartTvFeatures.openFileManager(this);
+            });
+        }
+        if (weatherCard != null) {
+            weatherCard.setOnClickListener(v -> {
+                dialog.dismiss();
+                SmartTvFeatures.showWeatherForecastDialog(this);
+            });
+        }
+        if (sysDns != null) {
+            sysDns.setOnClickListener(v -> {
+                String msg = MaterialThemeHelper.toggleAdGuardDns(this);
+                populateDrawerSystemStats(view);
+                updateM3StatusLine();
+                Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
+            });
+        }
+        if (sysMi != null) {
+            sysMi.setOnClickListener(v -> {
+                dialog.dismiss();
+                SmartTvFeatures.showButtonMapperDialog(this);
+            });
+        }
+        if (scoreboardTv != null) {
+            scoreboardTv.setOnClickListener(v -> {
+                dialog.dismiss();
+                SmartTvFeatures.showScoreboardDialog(this);
             });
         }
         if (btnInp != null) {
@@ -4075,6 +4342,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
 
     private void populateDrawerSystemStats(View view) {
         TextView sysRam = view.findViewById(R.id.drawerSysRam);
+        TextView sysCpu = view.findViewById(R.id.drawerSysCpu);
         TextView sysStorage = view.findViewById(R.id.drawerSysStorage);
         TextView sysDns = view.findViewById(R.id.drawerSysDns);
         TextView sysMi = view.findViewById(R.id.drawerSysMiBtn);
@@ -4089,19 +4357,24 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
             int pct = (int) Math.round((freeMb * 100.0) / totalMb);
             sysRam.setText("⚡ RAM libre: " + freeMb + " MB / " + totalMb + " MB (" + pct + "%)");
         }
+        if (sysCpu != null) {
+            sysCpu.setText("⚙️ " + MaterialThemeHelper.getCpuAndTempSummary() + "  ·  " + Build.MODEL);
+        }
         if (sysStorage != null) {
             String freeGb = formatGb(Environment.getDataDirectory().getFreeSpace());
             String totalGb = formatGb(Environment.getDataDirectory().getTotalSpace());
             sysStorage.setText("💾 Almacenamiento interno: " + freeGb + " libres de " + totalGb);
         }
         if (sysDns != null) {
-            String dnsHost = Settings.Global.getString(getContentResolver(), "private_dns_specifier");
-            boolean adguard = dnsHost != null && dnsHost.contains("adguard");
-            sysDns.setText(adguard ? "🛡️ Escudo AdGuard DNS activo (" + dnsHost + ")" : "🌐 DNS estándar de red");
+            boolean adguard = MaterialThemeHelper.isAdGuardDnsActive(this);
+            sysDns.setText(adguard
+                    ? "🛡️ AdGuard DNS: ACTIVO (Pulsa OK para desactivar)"
+                    : "🌐 AdGuard DNS: Inactivo (Pulsa OK para activar)");
         }
         if (sysMi != null) {
-            String miPkg = MaterialThemeHelper.getMiButtonPackage(this);
-            sysMi.setText("🎯 Botón Mi del mando: " + miPkg + "  ·  " + Build.MODEL);
+            String tap1 = SmartTvFeatures.describeAction(this, SmartTvFeatures.getMiTapAction(this, 1));
+            String tap2 = SmartTvFeatures.describeAction(this, SmartTvFeatures.getMiTapAction(this, 2));
+            sysMi.setText("🎯 Botón Mi: 1x " + tap1 + " · 2x " + tap2);
         }
         if (scoreboardTv != null) {
             scoreboardTv.setText(MaterialThemeHelper.getStreamingScoreboardSummary(this));
@@ -4114,8 +4387,14 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
         View anchor = findViewById(R.id.btnSettings);
         View panel = getLayoutInflater().inflate(R.layout.popup_inputs, root, false);
         LinearLayout rows = panel.findViewById(R.id.rows);
-        PopupWindow popup = glassPopup(panel, (int) (310 * density));
+        PopupWindow popup = glassPopup(panel, (int) (340 * density));
         addMenuTextRow(rows, popup, getString(R.string.m3_open_drawer_hub), this::showFmtvDrawerDialog);
+        addMenuTextRow(rows, popup, "🗂️ Apps Recientes y Multitarea", () -> SmartTvFeatures.showRecentAppsDialog(this));
+        addMenuTextRow(rows, popup, "🎬 Seguir Viendo (Streaming)", () -> SmartTvFeatures.showContinueWatchingDialog(this));
+        addMenuTextRow(rows, popup, "🔎 Buscador Universal (Voz / Cine)", () -> SmartTvFeatures.showUniversalSearchDialog(this));
+        addMenuTextRow(rows, popup, "🌑 Pantalla Negra (Solo Audio)", () -> SmartTvFeatures.showBlackoutOverlay(this));
+        addMenuTextRow(rows, popup, "📲 Conectar Móvil (Código QR)", () -> SmartTvFeatures.showCompanionQrDialog(this));
+        addMenuTextRow(rows, popup, "👤 Perfil: " + SmartTvFeatures.getActiveProfileLabel(this), () -> SmartTvFeatures.showProfileSwitcherDialog(this));
         boolean trendingOn = FreeMyTvRepository.isTrendingEnabled(this);
         addMenuTextRow(rows, popup, getString(trendingOn ? R.string.m3_toggle_trending_on : R.string.m3_toggle_trending_off), () -> {
             FreeMyTvRepository.setTrendingEnabled(this, !trendingOn);
@@ -4124,13 +4403,16 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
         });
         addSeparator(rows);
         addMenuTextRow(rows, popup, getString(R.string.m3_wallpaper_menu), () -> showWallpaperSubmenu(anchor));
+        addMenuTextRow(rows, popup, "🎨 Estilo Visual, Dock y Festivales", () -> SmartTvFeatures.showThemeAndFestivalDialog(this));
         addMenuTextRow(rows, popup, getString(R.string.m3_dim_menu, MaterialThemeHelper.getDimPercent(this)), () -> showDimSubmenu(anchor));
         addMenuTextRow(rows, popup, getString(R.string.m3_night_mode_menu, MaterialThemeHelper.getNightModeLabel(this)), () -> {
             MaterialThemeHelper.cycleNightModeLevel(this);
             updateNightModeFilter();
             updateM3StatusLine();
         });
-        addMenuTextRow(rows, popup, getString(R.string.m3_bluetooth_audio_menu), () -> MaterialThemeHelper.openBluetoothSettings(this));
+        addMenuTextRow(rows, popup, getString(R.string.m3_bluetooth_audio_menu), () -> SmartTvFeatures.showBluetoothQuickDialog(this));
+        addMenuTextRow(rows, popup, "🎮 Botón Mi del Mando (1x / 2x / 3x)", () -> SmartTvFeatures.showButtonMapperDialog(this));
+        addMenuTextRow(rows, popup, "🔍 Inspector Hardware, Códecs y Mando", () -> SmartTvFeatures.showTvInspectorDialog(this));
         addMenuTextRow(rows, popup, getString(R.string.m3_optimize_ram), this::runOptimizeRam);
         int sleepRem = MaterialThemeHelper.getSleepRemainingMinutes();
         String sleepState = sleepRem > 0 ? getString(R.string.m3_sleep_minutes, sleepRem) : getString(R.string.m3_sleep_off);
@@ -4533,14 +4815,14 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
         View row = getLayoutInflater().inflate(R.layout.item_input, rows, false);
         ViewGroup.LayoutParams lp = row.getLayoutParams();
         if (lp != null) {
-            lp.height = (int) (28 * density);
+            lp.height = (int) (36 * density);
             row.setLayoutParams(lp);
         }
         row.findViewById(R.id.icon).setVisibility(View.GONE);
         row.findViewById(R.id.dot).setVisibility(View.GONE);
         row.findViewById(R.id.status).setVisibility(View.GONE);
         TextView titleView = row.findViewById(R.id.title);
-        titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+        titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
         titleView.setText(title);
         row.setOnClickListener(v -> {
             popup.dismiss();
@@ -4782,6 +5064,40 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
 
     void openCompanionSettings() {
         startActivityForResult(new Intent(this, LauncherSettingsActivity.class), LAUNCHER_SETTINGS_REQUEST);
+    }
+
+    void openCompanionRecents() {
+        SmartTvFeatures.showRecentAppsDialog(this);
+    }
+
+    void openCompanionContinue() {
+        SmartTvFeatures.showContinueWatchingDialog(this);
+    }
+
+    void openCompanionBlackout() {
+        SmartTvFeatures.showBlackoutOverlay(this);
+    }
+
+    void openCompanionUniversalSearch() {
+        SmartTvFeatures.showUniversalSearchDialog(this);
+    }
+
+    void openCompanionQr() {
+        SmartTvFeatures.showCompanionQrDialog(this);
+    }
+
+    String cycleCompanionProfile() {
+        return SmartTvFeatures.cycleProfile(this);
+    }
+
+    void openCompanionInspector() {
+        SmartTvFeatures.showTvInspectorDialog(this);
+    }
+
+    String toggleCompanionAdGuard() {
+        String msg = MaterialThemeHelper.toggleAdGuardDns(this);
+        updateM3StatusLine();
+        return msg;
     }
 
     void selectCompanionBillboardTab(String filter) {

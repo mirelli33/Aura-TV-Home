@@ -135,7 +135,7 @@ public class PhoneMainActivity extends Activity {
         root.addView(statusBadge, badgeLp);
 
         tvHeadline = new TextView(this);
-        tvHeadline.setText("Gathin TV Phone v2.4.0");
+        tvHeadline.setText("Gathin TV Phone v2.5.0");
         tvHeadline.setTextColor(0xFFECF0F8);
         tvHeadline.setTextSize(TypedValue.COMPLEX_UNIT_SP, 24f);
         tvHeadline.setTypeface(Typeface.DEFAULT_BOLD);
@@ -270,6 +270,9 @@ public class PhoneMainActivity extends Activity {
         String[][] tvQuickActions = {
                 {"☰ Menú App", "cmd=key&code=MENU"},
                 {"✨ Centro TV", "cmd=drawer"},
+                {"🗂️ Recientes", "cmd=recents"},
+                {"🎬 Seguir", "cmd=continue"},
+                {"🌑 Solo Audio", "cmd=blackout"},
                 {"⊞ Cajón Apps", "cmd=library"},
                 {"🔌 HDMI / TV", "cmd=inputs"},
                 {"⏱️ Sleep TV", "cmd=sleep_cycle"},
@@ -371,9 +374,11 @@ public class PhoneMainActivity extends Activity {
         Object[][] lookActions = {
                 {"🌙 Filtro Noche (0-65%)", "cmd=night_cycle"},
                 {"🎧 Audio Bluetooth", "cmd=bluetooth"},
-                {"🕒 Reloj Ambiental M3", "cmd=screensaver"},
-                {"🏠 Ajustes del Launcher", "cmd=settings"},
-                {"☀️ Tema Ciclo Solar Adra", "cmd=theme&value=preset%3Asolar"},
+                {"🕒 Galería Salvapantallas", "cmd=screensaver"},
+                {"👤 Cambiar Perfil TV", "cmd=profile_cycle"},
+                {"🛡️ Alternar AdGuard DNS", "cmd=adguard_toggle"},
+                {"🔍 Inspector Hardware TV", "cmd=inspector"},
+                {"☀️ Tema Ciclo Solar", "cmd=theme&value=preset%3Asolar"},
                 {"💜 Tema Lavanda M3", "cmd=theme&value=preset%3Aindigo"},
                 {"💚 Tema Aurora Esmeralda", "cmd=theme&value=preset%3Aaurora"},
                 {"🖤 Tema Negro Puro OLED", "cmd=theme&value=preset%3Aamoled"}
@@ -627,7 +632,7 @@ public class PhoneMainActivity extends Activity {
 
     private void bindStatusJson(String host, JSONObject d) {
         String model = d.optString("model", "Xiaomi TV");
-        String ver = d.optString("version", "2.4.0");
+        String ver = d.optString("version", "2.5.0");
         int temp = d.optInt("weatherTemp", 21);
         String city = d.optString("weatherCity", "Adra, Almería");
         String desc = d.optString("weatherDesc", "Despejado");
@@ -635,6 +640,8 @@ public class PhoneMainActivity extends Activity {
         long totalMb = d.optLong("ramTotalMb", 1);
         int usedPct = d.optInt("ramUsedPct", 0);
         int freePct = Math.max(0, 100 - usedPct);
+        String cpuSummary = d.optString("cpuSummary", "");
+        String activeProfile = d.optString("activeProfile", "");
         String freeGb = d.optString("storageFreeGb", "0.0");
         boolean dns = d.optBoolean("dnsActive", true);
         String bt = d.optString("btStatus", "Altavoz TV");
@@ -660,11 +667,15 @@ public class PhoneMainActivity extends Activity {
 
         StringBuilder diag = new StringBuilder();
         diag.append("⚡ RAM libre: ").append(freeMb).append(" MB / ").append(totalMb)
-                .append(" MB (").append(freePct).append("% libre)\n");
+                .append(" MB (").append(freePct).append("% libre)");
+        if (!cpuSummary.isEmpty()) diag.append("  ·  ⚙️ ").append(cpuSummary);
+        diag.append("\n");
         diag.append("💾 Espacio libre: ").append(freeGb).append(" GB · ")
                 .append(dns ? "🛡️ AdGuard DNS Activo" : "⚠️ DNS Estándar").append("\n");
         diag.append("🌙 Noche: ").append(nightLabel)
-                .append(" · ⏱️ Sleep: ").append(sleepMin > 0 ? (sleepMin + " min") : "Off").append("\n");
+                .append(" · ⏱️ Sleep: ").append(sleepMin > 0 ? (sleepMin + " min") : "Off");
+        if (!activeProfile.isEmpty()) diag.append(" · ").append(activeProfile);
+        diag.append("\n");
         diag.append("🎧 Audio: ").append(bt);
         if (!score.isEmpty()) {
             diag.append("\n📊 Streaming: ").append(score);

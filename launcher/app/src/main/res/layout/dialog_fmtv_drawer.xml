@@ -13,11 +13,11 @@
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:background="@drawable/glass_panel"
-        android:padding="22dp"
+        android:padding="20dp"
         android:clipChildren="false"
         android:clipToPadding="false">
 
-        <!-- Top Header Row: Title + Quick Action Buttons (Free My TV Drawer Shortcuts) -->
+        <!-- Top Header Row: Title + Quick Action Buttons -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -37,13 +37,13 @@
                     android:id="@+id/drawerHeaderTitle"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Centro de Control y Clima · Free My TV + CleanYourTV v3.5"
+                    android:text="Centro de Control TV · Gathin v2.5 CleanYourTV + tvOS"
                     android:singleLine="true"
                     android:ellipsize="end"
                     android:textColor="#FFD0BCFF"
-                    android:textSize="12sp"
+                    android:textSize="11.5sp"
                     android:fontFamily="@font/outfit_medium"
-                    android:letterSpacing="0.11"
+                    android:letterSpacing="0.10"
                     android:textAllCaps="true" />
 
                 <TextView
@@ -54,131 +54,266 @@
                     android:singleLine="true"
                     android:ellipsize="end"
                     android:textColor="#FFFFFFFF"
-                    android:textSize="21sp"
+                    android:textSize="20sp"
                     android:fontFamily="@font/outfit_light" />
             </LinearLayout>
 
             <TextView
                 android:id="@+id/drawerBtnOptimize"
                 style="@style/TopButton"
-                android:layout_height="38dp"
-                android:paddingStart="15dp"
-                android:paddingEnd="15dp"
-                android:textSize="13.5sp"
+                android:layout_height="36dp"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
+                android:textSize="13sp"
                 android:text="🚀 Liberar RAM" />
 
             <TextView
                 android:id="@+id/drawerBtnInputs"
                 style="@style/TopButton"
-                android:layout_height="38dp"
+                android:layout_height="36dp"
                 android:layout_marginStart="8dp"
-                android:paddingStart="15dp"
-                android:paddingEnd="15dp"
-                android:textSize="13.5sp"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
+                android:textSize="13sp"
                 android:text="📺 Entradas HDMI" />
 
             <TextView
                 android:id="@+id/drawerBtnAllApps"
                 style="@style/TopButton"
-                android:layout_height="38dp"
+                android:layout_height="36dp"
                 android:layout_marginStart="8dp"
-                android:paddingStart="15dp"
-                android:paddingEnd="15dp"
-                android:textSize="13.5sp"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
+                android:textSize="13sp"
                 android:text="📦 Todas las apps" />
 
             <TextView
                 android:id="@+id/drawerBtnClose"
                 style="@style/TopButton"
-                android:layout_height="38dp"
+                android:layout_height="36dp"
                 android:layout_marginStart="8dp"
-                android:paddingStart="15dp"
-                android:paddingEnd="15dp"
-                android:textSize="13.5sp"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
+                android:textSize="13sp"
                 android:text="Cerrar" />
         </LinearLayout>
 
-        <!-- CleanYourTV v3.5 Add-ons Quick Row: Night Mode Dimmer, Bluetooth Headphones, Clock Screensaver -->
+        <!-- Row 2: tvOS-Launcher Smart Controls (Recents, Continue Watching, Blackout, Universal Search, QR, Profiles) -->
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:scrollbars="none"
+            android:clipChildren="false"
+            android:clipToPadding="false">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:paddingTop="3dp"
+                android:paddingBottom="3dp"
+                android:clipChildren="false"
+                android:clipToPadding="false">
+
+                <TextView
+                    android:id="@+id/drawerBtnRecents"
+                    style="@style/TopButton"
+                    android:layout_height="36dp"
+                    android:layout_marginStart="0dp"
+                    android:paddingStart="13dp"
+                    android:paddingEnd="13dp"
+                    android:textSize="12.5sp"
+                    android:text="🗂️ Recientes" />
+
+                <TextView
+                    android:id="@+id/drawerBtnContinue"
+                    style="@style/TopButton"
+                    android:layout_height="36dp"
+                    android:layout_marginStart="8dp"
+                    android:paddingStart="13dp"
+                    android:paddingEnd="13dp"
+                    android:textSize="12.5sp"
+                    android:text="🎬 Seguir Viendo" />
+
+                <TextView
+                    android:id="@+id/drawerBtnBlackout"
+                    style="@style/TopButton"
+                    android:layout_height="36dp"
+                    android:layout_marginStart="8dp"
+                    android:paddingStart="13dp"
+                    android:paddingEnd="13dp"
+                    android:textSize="12.5sp"
+                    android:text="🌑 Solo Audio" />
+
+                <TextView
+                    android:id="@+id/drawerBtnSearch"
+                    style="@style/TopButton"
+                    android:layout_height="36dp"
+                    android:layout_marginStart="8dp"
+                    android:paddingStart="13dp"
+                    android:paddingEnd="13dp"
+                    android:textSize="12.5sp"
+                    android:text="🔎 Buscar TV" />
+
+                <TextView
+                    android:id="@+id/drawerBtnQr"
+                    style="@style/TopButton"
+                    android:layout_height="36dp"
+                    android:layout_marginStart="8dp"
+                    android:paddingStart="13dp"
+                    android:paddingEnd="13dp"
+                    android:textSize="12.5sp"
+                    android:text="📲 QR Móvil" />
+
+                <TextView
+                    android:id="@+id/drawerBtnProfile"
+                    style="@style/TopButton"
+                    android:layout_height="36dp"
+                    android:layout_marginStart="8dp"
+                    android:paddingStart="13dp"
+                    android:paddingEnd="13dp"
+                    android:textSize="12.5sp"
+                    android:text="👤 Perfiles" />
+            </LinearLayout>
+        </HorizontalScrollView>
+
+        <!-- Row 3: CleanYourTV Add-ons & Diagnostics Bar -->
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:scrollbars="none"
+            android:clipChildren="false"
+            android:clipToPadding="false">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:paddingTop="3dp"
+                android:paddingBottom="3dp"
+                android:clipChildren="false"
+                android:clipToPadding="false">
+
+                <TextView
+                    android:id="@+id/drawerBtnNightMode"
+                    style="@style/TopButton"
+                    android:layout_height="36dp"
+                    android:layout_marginStart="0dp"
+                    android:paddingStart="13dp"
+                    android:paddingEnd="13dp"
+                    android:textSize="12.5sp"
+                    android:text="🌙 Modo Noche: Desactivado" />
+
+                <TextView
+                    android:id="@+id/drawerBtnBluetooth"
+                    style="@style/TopButton"
+                    android:layout_height="36dp"
+                    android:layout_marginStart="8dp"
+                    android:paddingStart="13dp"
+                    android:paddingEnd="13dp"
+                    android:textSize="12.5sp"
+                    android:text="🎧 Audio BT" />
+
+                <TextView
+                    android:id="@+id/drawerBtnClockSaver"
+                    style="@style/TopButton"
+                    android:layout_height="36dp"
+                    android:layout_marginStart="8dp"
+                    android:paddingStart="13dp"
+                    android:paddingEnd="13dp"
+                    android:textSize="12.5sp"
+                    android:text="🕒 Galería Reloj" />
+
+                <TextView
+                    android:id="@+id/drawerBtnThemeStudio"
+                    style="@style/TopButton"
+                    android:layout_height="36dp"
+                    android:layout_marginStart="8dp"
+                    android:paddingStart="13dp"
+                    android:paddingEnd="13dp"
+                    android:textSize="12.5sp"
+                    android:text="🎨 Estilo / Festival" />
+
+                <TextView
+                    android:id="@+id/drawerBtnInspector"
+                    style="@style/TopButton"
+                    android:layout_height="36dp"
+                    android:layout_marginStart="8dp"
+                    android:paddingStart="13dp"
+                    android:paddingEnd="13dp"
+                    android:textSize="12.5sp"
+                    android:text="🔍 Inspector TV" />
+
+                <TextView
+                    android:id="@+id/drawerBtnMiMapper"
+                    style="@style/TopButton"
+                    android:layout_height="36dp"
+                    android:layout_marginStart="8dp"
+                    android:paddingStart="13dp"
+                    android:paddingEnd="13dp"
+                    android:textSize="12.5sp"
+                    android:text="🎮 Botón Mi" />
+
+                <TextView
+                    android:id="@+id/drawerBtnWorldClock"
+                    style="@style/TopButton"
+                    android:layout_height="36dp"
+                    android:layout_marginStart="8dp"
+                    android:paddingStart="13dp"
+                    android:paddingEnd="13dp"
+                    android:textSize="12.5sp"
+                    android:text="🌍 Reloj Mundial" />
+
+                <TextView
+                    android:id="@+id/drawerBtnFiles"
+                    style="@style/TopButton"
+                    android:layout_height="36dp"
+                    android:layout_marginStart="8dp"
+                    android:paddingStart="13dp"
+                    android:paddingEnd="13dp"
+                    android:textSize="12.5sp"
+                    android:text="📁 Archivos" />
+            </LinearLayout>
+        </HorizontalScrollView>
+
+        <!-- Row 4: Two-Column Interactive Cards: Weather (Left) + Xiaomi TV Diagnostics & AdGuard Toggle (Right) -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
             android:orientation="horizontal"
-            android:gravity="center_vertical"
+            android:baselineAligned="false"
             android:clipChildren="false"
             android:clipToPadding="false">
 
-            <TextView
-                android:id="@+id/drawerBtnNightMode"
-                style="@style/TopButton"
-                android:layout_height="36dp"
-                android:paddingStart="14dp"
-                android:paddingEnd="14dp"
-                android:textSize="13sp"
-                android:text="🌙 Modo Noche: Desactivado" />
-
-            <TextView
-                android:id="@+id/drawerBtnBluetooth"
-                style="@style/TopButton"
-                android:layout_height="36dp"
-                android:layout_marginStart="8dp"
-                android:paddingStart="14dp"
-                android:paddingEnd="14dp"
-                android:textSize="13sp"
-                android:text="🎧 Audio Bluetooth" />
-
-            <TextView
-                android:id="@+id/drawerBtnClockSaver"
-                style="@style/TopButton"
-                android:layout_height="36dp"
-                android:layout_marginStart="8dp"
-                android:paddingStart="14dp"
-                android:paddingEnd="14dp"
-                android:textSize="13sp"
-                android:text="🕒 Protector Reloj M3" />
-
-            <TextView
-                android:id="@+id/drawerScoreboardText"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:layout_marginStart="14dp"
-                android:singleLine="true"
-                android:ellipsize="end"
-                android:textColor="#D9F3EDF7"
-                android:textSize="12.5sp"
-                android:fontFamily="@font/outfit_medium" />
-        </LinearLayout>
-
-        <!-- Two-Column Free My TV Cards Row: Weather Card (Left) + Xiaomi TV System Status Card (Right) -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:orientation="horizontal"
-            android:baselineAligned="false">
-
-            <!-- Weather Card (Adra, Almería + 6-Hour Forecast + Sunrise/Sunset) -->
+            <!-- Interactive Weather Card (Click OK for 5-Day Forecast + City Switcher) -->
             <LinearLayout
+                android:id="@+id/drawerWeatherCard"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:minHeight="186dp"
-                android:layout_weight="1.28"
+                android:layout_weight="1.22"
                 android:orientation="vertical"
                 android:background="@drawable/fmtv_card_frame"
-                android:padding="18dp">
+                android:focusable="true"
+                android:clickable="true"
+                android:padding="16dp">
 
                 <TextView
                     android:id="@+id/drawerWeatherCity"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="CLIMA EN DIRECTO · ADRA, ALMERÍA"
+                    android:text="CLIMA EN DIRECTO · ADRA, ALMERÍA · PULSA OK (5 DÍAS)"
                     android:singleLine="true"
                     android:ellipsize="end"
                     android:textColor="#B3F3EDF7"
-                    android:textSize="12sp"
+                    android:textSize="11.5sp"
                     android:fontFamily="@font/outfit_medium"
-                    android:letterSpacing="0.11"
+                    android:letterSpacing="0.08"
                     android:textAllCaps="true" />
 
                 <LinearLayout
@@ -194,14 +329,14 @@
                         android:layout_height="wrap_content"
                         android:text="☀️ 21°C"
                         android:textColor="#FFFFFFFF"
-                        android:textSize="38sp"
+                        android:textSize="36sp"
                         android:fontFamily="@font/outfit_light" />
 
                     <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:layout_marginStart="16dp"
+                        android:layout_marginStart="14dp"
                         android:orientation="vertical">
 
                         <TextView
@@ -212,7 +347,7 @@
                             android:singleLine="true"
                             android:ellipsize="end"
                             android:textColor="#FFFFFFFF"
-                            android:textSize="16sp"
+                            android:textSize="15.5sp"
                             android:fontFamily="@font/outfit_medium" />
 
                         <TextView
@@ -224,7 +359,7 @@
                             android:singleLine="true"
                             android:ellipsize="end"
                             android:textColor="#B3F3EDF7"
-                            android:textSize="13sp"
+                            android:textSize="12.5sp"
                             android:fontFamily="@font/outfit_regular" />
 
                         <TextView
@@ -244,8 +379,8 @@
                 <View
                     android:layout_width="match_parent"
                     android:layout_height="1dp"
-                    android:layout_marginTop="12dp"
-                    android:layout_marginBottom="10dp"
+                    android:layout_marginTop="10dp"
+                    android:layout_marginBottom="8dp"
                     android:background="#26FFFFFF" />
 
                 <TextView
@@ -253,71 +388,117 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:textColor="#F2FFFFFF"
-                    android:textSize="13sp"
-                    android:lineSpacingExtra="4dp"
+                    android:textSize="12.5sp"
+                    android:lineSpacingExtra="3dp"
                     android:fontFamily="@font/outfit_medium"
                     android:maxLines="2"
                     android:ellipsize="end" />
             </LinearLayout>
 
-            <!-- Xiaomi TV Material 3 Diagnostics & Smart Control Card -->
+            <!-- Xiaomi TV Material 3 Diagnostics & Interactive Control Card -->
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:minHeight="186dp"
-                android:layout_weight="1.0"
+                android:layout_weight="1.05"
                 android:layout_marginStart="14dp"
                 android:orientation="vertical"
                 android:background="@drawable/fmtv_card_frame"
-                android:padding="18dp">
+                android:padding="16dp">
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="ESTADO DEL TELEVISOR XIAOMI"
+                    android:text="ESTADO XIAOMI TV · CPU, RAM Y ESCUDO DNS"
                     android:singleLine="true"
                     android:ellipsize="end"
                     android:textColor="#B3F3EDF7"
-                    android:textSize="12sp"
+                    android:textSize="11.5sp"
                     android:fontFamily="@font/outfit_medium"
-                    android:letterSpacing="0.11"
+                    android:letterSpacing="0.08"
                     android:textAllCaps="true" />
 
                 <TextView
                     android:id="@+id/drawerSysRam"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
+                    android:layout_marginTop="8dp"
                     android:textColor="#FFFFFFFF"
-                    android:textSize="15.5sp"
+                    android:textSize="14.5sp"
+                    android:fontFamily="@font/outfit_medium" />
+
+                <TextView
+                    android:id="@+id/drawerSysCpu"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:textColor="#FFFFD88D"
+                    android:textSize="13sp"
                     android:fontFamily="@font/outfit_medium" />
 
                 <TextView
                     android:id="@+id/drawerSysStorage"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="7dp"
+                    android:layout_marginTop="4dp"
                     android:textColor="#E6F3EDF7"
-                    android:textSize="13.5sp"
+                    android:textSize="13sp"
                     android:fontFamily="@font/outfit_regular" />
 
+                <!-- Interactive 1-Click AdGuard DNS Toggle -->
                 <TextView
                     android:id="@+id/drawerSysDns"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="7dp"
+                    android:layout_marginTop="6dp"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:paddingTop="4dp"
+                    android:paddingBottom="4dp"
+                    android:background="@drawable/fmtv_tab_bg"
+                    android:focusable="true"
+                    android:clickable="true"
                     android:textColor="#FF80D5C8"
-                    android:textSize="13.5sp"
+                    android:textSize="13sp"
                     android:fontFamily="@font/outfit_medium" />
 
+                <!-- Interactive Mi Button 1x/2x/3x Shortcut -->
                 <TextView
                     android:id="@+id/drawerSysMiBtn"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="7dp"
+                    android:layout_marginTop="5dp"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:paddingTop="4dp"
+                    android:paddingBottom="4dp"
+                    android:background="@drawable/fmtv_tab_bg"
+                    android:focusable="true"
+                    android:clickable="true"
+                    android:singleLine="true"
+                    android:ellipsize="end"
                     android:textColor="#FFD0BCFF"
-                    android:textSize="13sp"
+                    android:textSize="12.5sp"
                     android:fontFamily="@font/outfit_regular" />
+
+                <!-- Interactive Streaming Scoreboard -->
+                <TextView
+                    android:id="@+id/drawerScoreboardText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="5dp"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:paddingTop="4dp"
+                    android:paddingBottom="4dp"
+                    android:background="@drawable/fmtv_tab_bg"
+                    android:focusable="true"
+                    android:clickable="true"
+                    android:singleLine="true"
+                    android:ellipsize="end"
+                    android:textColor="#D9F3EDF7"
+                    android:textSize="12sp"
+                    android:fontFamily="@font/outfit_medium" />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>
