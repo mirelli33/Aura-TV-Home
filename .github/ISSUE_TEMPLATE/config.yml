@@ -1,8 +1,8 @@
 blank_issues_enabled: true
 contact_links:
   - name: Aura TV Home — Repositorio y Releases
-    url: https://github.com/mirelli33/Launcher-TV/releases
+    url: https://github.com/mirelli33/Aura-TV-Home/releases
     about: Descarga las últimas versiones de Aura TV Home y TV Aura.
   - name: Documentación y Manual del Mando
-    url: https://github.com/mirelli33/Launcher-TV/blob/main/docs/USER_GUIDE.md
+    url: https://github.com/mirelli33/Aura-TV-Home/blob/main/docs/USER_GUIDE.md
     about: Guía de uso, galería de 36 temas, botón Mi y actualizaciones OTA.

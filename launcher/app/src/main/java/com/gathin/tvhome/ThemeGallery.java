@@ -50,7 +50,7 @@ import java.util.concurrent.Executors;
 public final class ThemeGallery {
 
     public static final String KEY_ACTIVE_THEME_ID = "m3_active_theme_id";
-    private static final String RAW_BASE = "https://raw.githubusercontent.com/mirelli33/Launcher-TV/main/themes/";
+    private static final String RAW_BASE = "https://raw.githubusercontent.com/mirelli33/Aura-TV-Home/main/themes/";
 
     private static final ExecutorService DOWNLOAD_POOL = Executors.newFixedThreadPool(2);
     private static Handler mainHandler;

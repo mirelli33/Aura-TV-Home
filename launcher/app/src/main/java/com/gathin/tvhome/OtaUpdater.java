@@ -36,14 +36,14 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Self-Updating GitHub OTA Engine for Aura TV Home (mirelli33/Launcher-TV).
+ * Self-Updating GitHub OTA Engine for Aura TV Home (mirelli33/Aura-TV-Home).
  * Checks latest GitHub Release/Tag, prefers the consistently-signed APK in main/backup/
  * (AuraTVHome-<tag>.apk, falling back to Release asset AuraTVHome-release.apk), downloads with live progress,
  * and launches Android TV's native PackageInstaller without needing a PC or ADB.
  */
 public final class OtaUpdater {
 
-    private static final String REPO = "mirelli33/Launcher-TV";
+    private static final String REPO = "mirelli33/Aura-TV-Home";
     private static final String LATEST_RELEASE_API = "https://api.github.com/repos/" + REPO + "/releases/latest";
     private static final String TAGS_API = "https://api.github.com/repos/" + REPO + "/tags?per_page=1";
     private static final String RAW_BACKUP_FMT = "https://raw.githubusercontent.com/" + REPO + "/main/backup/AuraTVHome-%s.apk";

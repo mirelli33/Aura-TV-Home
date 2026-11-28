@@ -6,7 +6,7 @@ reach people's living rooms. Please report anything you find privately, not in a
 ## How to report
 
 Use GitHub's private vulnerability reporting: open the
-[Security tab](https://github.com/mirelli33/Launcher-TV/security) and choose **Report a vulnerability**.
+[Security tab](https://github.com/mirelli33/Aura-TV-Home/security) and choose **Report a vulnerability**.
 Only the maintainer sees the report.
 
 Please include what is affected (the prompt, a tool in `tools/`, the launcher, a debloat list),
