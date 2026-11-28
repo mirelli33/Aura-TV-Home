@@ -1,6 +1,6 @@
-# 📺 Gathin TV Home v2.7.0 + 📱 TV Aura — Galería Visual de 36 Temas en TV + Botón Mi Universal + CleanYourTV v3.5 + NetCheck (Xiaomi TV Dual-Model)
+# 📺 Aura TV Home v2.8.0 + 📱 TV Aura — Galería Visual de 36 Temas en TV + Botón Mi Universal + OTA GitHub + CleanYourTV v3.5 + NetCheck (Xiaomi TV Dual-Model)
 
-Un launcher minimalista, ultrarrápido y 100% libre de publicidad que fusiona el motor completo de **`CleanYourTV v3.5`** (**75+ clases Java**, **29 temas oficiales**, **36 add-ons modulares**) con las funciones estrella de **`tvOS-Launcher`**, auditoría real de privacidad (**`TvPrivacyAudit` + `NetCheck` DNS + Semáforo ADB `:5555`**), la **Galería de 6 Salvapantallas Interactivos** (*Reloj M3, Matrix, Synthwave 80s, Estanque Koi, Noticias en Vivo y Marco de Fotos*), el **Inspector de Hardware/Códecs/Mando**, la estética **Material Design 3 (Material You)** + **`free-my-tv`** y la app móvil **TV Aura (`TVAura-v2.6.0.apk`)** con descubrimiento automático **mDNS/NSD**, **Look Sheet remoto** (subida de foto de fondo + columnas `4–8` + Watchdog 90s), **Backup/Restore JSON** y panel web **"On-Air"** (`:8765`) para **Xiaomi TV (`MiTV-MSSP2` 720p y `MiTV-MSSP3` 1080p)**.
+Un launcher minimalista, ultrarrápido y 100% libre de publicidad que fusiona el motor completo de **`CleanYourTV v3.5`** (**75+ clases Java**, **29 temas oficiales**, **36 add-ons modulares**) con las funciones estrella de **`tvOS-Launcher`**, auditoría real de privacidad (**`TvPrivacyAudit` + `NetCheck` DNS + Semáforo ADB `:5555`**), la **Galería de 6 Salvapantallas Interactivos** (*Reloj M3, Matrix, Synthwave 80s, Estanque Koi, Noticias en Vivo y Marco de Fotos*), el **Inspector de Hardware/Códecs/Mando**, la estética **Material Design 3 (Material You)** + **`free-my-tv`** y la app móvil **TV Aura (`TVAura-v2.8.0.apk`)** con descubrimiento automático **mDNS/NSD**, **Look Sheet remoto** (subida de foto de fondo + columnas `4–8` + Watchdog 90s), **Backup/Restore JSON** y panel web **"On-Air"** (`:8765`) para **Xiaomi TV (`MiTV-MSSP2` 720p y `MiTV-MSSP3` 1080p)**.
 
 Sustituye por completo el launcher pesado de fábrica y PatchWall, eliminando el lag, liberando cientos de MB de memoria RAM, añadiendo **Cartelera de Tendencias con Pósters Oficiales Verificados 1:1 (Doble Capa estilo Apple TV+)**, **Modal de Ficha Interactiva**, **Clima de 5 Días con Selector de Ciudad**, **AdGuard DNS en 1 Clic (rollback seguro `opportunistic`)**, **Filtro Nocturno Ámbar con Quiet Guard Bluetooth**, **Aviso de 60s de Temporizador Sleep** y **Monitor de CPU % + Temperatura °C**.
 
@@ -20,9 +20,10 @@ Sustituye por completo el launcher pesado de fábrica y PatchWall, eliminando el
 
 ---
 
-## ✨ Características y Mejoras de la Versión 2.7.0 (`Galería de 36 Temas en TV` + `Botón Mi a Cualquier App` + `TV Aura` + `NetCheck`)
+## ✨ Características y Mejoras de la Versión 2.8.0 (`Aura TV Home` + `Galería de 36 Temas en TV` + `Botón Mi Universal` + `OTA GitHub` + `TV Aura`)
 
-### 🆕 Novedades Clave de `v2.7.0`
+### 🆕 Novedades Clave de `v2.8.0` / `v2.7.0`
+- **✨ Identidad Unificada `Aura TV Home` + `TV Aura` (`v2.8.0`):** Renombrado integral del launcher (`AuraTVHome-v2.8.0.apk`), pantalla del televisor, Centro TV, salvapantallas, panel web `:8765`, documentación y GitHub Actions manteniendo 100% compatibilidad de actualización directa sobre instalaciones previas (`com.gathin.tvhome`) sin perder ajustes ni perfiles.
 - **🎨 Galería Visual de 36 Temas Directamente en la TV ([`ThemeGallery.java`](launcher/app/src/main/java/com/gathin/tvhome/ThemeGallery.java)):** Cambia de tema en 1 clic con el mando a distancia desde **Centro TV → `🎨 Galería de Temas`** o manteniendo pulsado `OK`. Incluye vistas previas 16:9 en vivo para **7 paletas Material You**, **26 temas CleanYourTV**, **3 festivales animados** (*Halloween, Diwali, Dussehra*) y **Mis Fotos**, aplicando al instante paleta, columnas, dock, cristal y descargando bajo demanda el fondo HD oficial desde GitHub sin inflar el APK. También controlable desde **TV Aura** (`/api/themes`, `cmd=apply_theme`).
 - **🎮 Botón Mi (`1x / 2x / 3x`) Asignable a CUALQUIER App Instalada ([`SmartTvFeatures.java`](launcher/app/src/main/java/com/gathin/tvhome/SmartTvFeatures.java)):** Pulsa **`📱 Elegir CUALQUIER App instalada...`** en el configurador del botón Mi para asignar `1x`, `2x` o `3x` a **cualquier aplicación instalada en tu TV** (streaming, reproductores, juegos, utilidades, apps sideloaded), o mantén pulsado **`OK`** sobre cualquier app de la pantalla de inicio (o mantén pulsada cualquier app en **TV Aura**).
 - **🔄 Actualizador OTA Directo desde GitHub sin PC ([`OtaUpdater.java`](launcher/app/src/main/java/com/gathin/tvhome/OtaUpdater.java) + [`UpdateFileProvider.java`](launcher/app/src/main/java/com/gathin/tvhome/UpdateFileProvider.java)):** Botón **`🔄 Actualizar TV`** en Centro TV, Ajustes y **TV Aura** que comprueba `mirelli33/Launcher-TV`, muestra las notas de la versión, descarga el APK con progreso en vivo y lanza el instalador de Android TV directamente con el mando.
@@ -39,8 +40,8 @@ Sustituye por completo el launcher pesado de fábrica y PatchWall, eliminando el
   - **Semáforo de Seguridad ADB (`:5555` / `ro.adb.secure`)** + acceso directo a *Eliminar Advertising ID* + rollback seguro de Private DNS a `opportunistic` + corrección de overrides `SharedPreferences` en `Config.java` para `glass_style`, `dock_glass`, `single_row`, `sky_intensity` y `festival`.
 - **💻 Scripts y Showcase Estático:** `build-and-install.ps1` con `-DebloatXiaomi`, `-CheckAdbSecurity`, `-DisablePrivateDns` y detección dinámica de subred; `restore.ps1` por `ro.product.device`; mini web estática [`docs/index.html`](docs/index.html) con slider **Before/After** y [`llms.txt`](llms.txt).
 
-### 0. 📱 App Móvil **TV Aura** (`TVAura-v2.7.0.apk` + Panel Web Wi-Fi `:8765`)
-Módulo nativo para teléfonos Android ([`launcher/phone`](launcher/phone)) compilado en [`backup/TVAura-v2.7.0.apk`](backup/TVAura-v2.7.0.apk) y servidor local ([`PhoneCompanionServer.java`](launcher/app/src/main/java/com/gathin/tvhome/PhoneCompanionServer.java)) integrado en el launcher del televisor:
+### 0. 📱 App Móvil **TV Aura** (`TVAura-v2.8.0.apk` + Panel Web Wi-Fi `:8765`)
+Módulo nativo para teléfonos Android ([`launcher/phone`](launcher/phone)) compilado en [`backup/TVAura-v2.8.0.apk`](backup/TVAura-v2.8.0.apk) y servidor local ([`PhoneCompanionServer.java`](launcher/app/src/main/java/com/gathin/tvhome/PhoneCompanionServer.java)) integrado en el launcher del televisor:
 - **Paso 1 · Conectar y Cambiar de TV en 1 Toque (`Multi-TV Auto-Discovery`):** Escanea automáticamente tu red Wi-Fi al abrir la app para detectar todos tus televisores Xiaomi encendidos (`MiTV-MSSP2` en `.71` y `MiTV-MSSP3` en `.56`, o cualquier IP de la red) y crea píldoras dinámicas (`🟢 MiTV-MSSP2 (.71)`, `🟢 MiTV-MSSP3 (.56)`) con barra de progreso visual de memoria RAM.
 - **Paso 2 · Mando Táctil con Auto-Repetición, Trackpad de Gestos M3 y Accesos Directos TV:**
   - Cruceta táctil D-Pad (`Arriba`, `Abajo`, `Izquierda`, `Derecha`, `OK`, `Atrás`, `Home`, `Volumen +/-`) con **auto-repetición continua al mantener pulsado**, **pulsación larga en `● OK`** para abrir el menú contextual del icono/tarjeta y enrutamiento inteligente a diálogos (`Centro TV`, `Cajón de Apps`, `Entradas HDMI`, `Ficha de Cartelera`).
@@ -122,7 +123,7 @@ El script `build-and-install.ps1` detecta automáticamente qué televisores Xiao
 
 ## ⚙️ Integración Continua y Publicación Automática en GitHub (`.github/workflows/ci.yml`)
 
-Cada vez que se sube un cambio a `main` o una etiqueta de versión (`v1.0.0` .. `v2.6.0`), **GitHub Actions** compila automáticamente los APKs de lanzamiento (`GathinTVHome-release.apk` y `TVAura-release.apk`), ejecuta la suite completa de **tests unitarios JUnit (46 suites de prueba)** y publica la **Release oficial en GitHub** con los instaladores `.apk` adjuntos listos para descargar.
+Cada vez que se sube un cambio a `main` o una etiqueta de versión (`v1.0.0` .. `v2.8.0`), **GitHub Actions** compila automáticamente los APKs de lanzamiento (`AuraTVHome-release.apk` y `TVAura-release.apk`), ejecuta la suite completa de **tests unitarios JUnit (47 suites de prueba)** y publica la **Release oficial en GitHub** con los instaladores `.apk` adjuntos listos para descargar.
 
 ---
 

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Home</string>
+    <string name="app_name">Aura TV Home</string>
     <string name="inputs">Inputs</string>
     <string name="wifi">Wi-Fi</string>
     <string name="settings">Settings</string>
@@ -152,7 +152,7 @@
     <string name="clock_format_12">12-hour</string>
     <string name="clock_format_24">24-hour</string>
 
-    <!-- Gathin TV Home M3 & FreeMyTV Custom Strings -->
+    <!-- Aura TV Home M3 & FreeMyTV Custom Strings -->
     <string name="tile_move_app">Move app (Up / Down / Left / Right)</string>
     <string name="tile_move_hint">Use the arrows (↑ ↓ ← →) to move %1$s and press OK to drop it.</string>
     <string name="tile_columns_menu">Apps on top row (%1$d) ▸</string>

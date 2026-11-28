@@ -92,7 +92,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * tvOS + Apple TV+ + Material Design 3 Home (Gathin TV Home v2.4.0 — Full CleanYourTV v3.5 + Add-ons Fusion).
+ * tvOS + Apple TV+ + Material Design 3 Home (Aura TV Home v2.8.0 — Full CleanYourTV v3.5 + Add-ons Fusion).
  */
 public class MainActivity extends Activity implements AppAdapter.TileListener, FreeMyTvRepository.DataListener {
 

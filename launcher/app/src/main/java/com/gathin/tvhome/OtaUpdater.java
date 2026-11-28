@@ -36,9 +36,9 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Self-Updating GitHub OTA Engine for Gathin TV Home (mirelli33/Launcher-TV).
+ * Self-Updating GitHub OTA Engine for Aura TV Home (mirelli33/Launcher-TV).
  * Checks latest GitHub Release/Tag, prefers the consistently-signed APK in main/backup/
- * (falling back to Release asset GathinTVHome-release.apk), downloads with live progress,
+ * (AuraTVHome-<tag>.apk, falling back to Release asset AuraTVHome-release.apk), downloads with live progress,
  * and launches Android TV's native PackageInstaller without needing a PC or ADB.
  */
 public final class OtaUpdater {
@@ -46,8 +46,9 @@ public final class OtaUpdater {
     private static final String REPO = "mirelli33/Launcher-TV";
     private static final String LATEST_RELEASE_API = "https://api.github.com/repos/" + REPO + "/releases/latest";
     private static final String TAGS_API = "https://api.github.com/repos/" + REPO + "/tags?per_page=1";
-    private static final String RAW_BACKUP_FMT = "https://raw.githubusercontent.com/" + REPO + "/main/backup/GathinTVHome-%s.apk";
-    private static final String RELEASE_ASSET_FALLBACK = "https://github.com/" + REPO + "/releases/latest/download/GathinTVHome-release.apk";
+    private static final String RAW_BACKUP_FMT = "https://raw.githubusercontent.com/" + REPO + "/main/backup/AuraTVHome-%s.apk";
+    private static final String RAW_BACKUP_LEGACY_FMT = "https://raw.githubusercontent.com/" + REPO + "/main/backup/GathinTVHome-%s.apk";
+    private static final String RELEASE_ASSET_FALLBACK = "https://github.com/" + REPO + "/releases/latest/download/AuraTVHome-release.apk";
 
     private static final ExecutorService IO_POOL = Executors.newSingleThreadExecutor();
     private static Handler mainHandler;
@@ -116,7 +117,7 @@ public final class OtaUpdater {
             if (pi != null && pi.versionName != null) return pi.versionName;
         } catch (Throwable ignored) {
         }
-        return "2.7.0";
+        return "2.8.0";
     }
 
     public static ReleaseInfo fetchLatestReleaseSync(Context ctx) throws Exception {
@@ -138,7 +139,7 @@ public final class OtaUpdater {
                     JSONObject a = assets.optJSONObject(i);
                     if (a == null) continue;
                     String name = a.optString("name", "");
-                    if (name.endsWith(".apk") && (name.contains("GathinTVHome") || name.contains("launcher"))) {
+                    if (name.endsWith(".apk") && (name.contains("AuraTVHome") || name.contains("GathinTVHome") || name.contains("launcher"))) {
                         releaseAssetUrl = a.optString("browser_download_url", "");
                         break;
                     }
@@ -153,7 +154,7 @@ public final class OtaUpdater {
             JSONArray arr = new JSONArray(tagsBody);
             if (arr.length() > 0) {
                 tag = arr.getJSONObject(0).optString("name", "").trim();
-                title = "Gathin TV Home " + tag;
+                title = "Aura TV Home " + tag;
                 notes = "Nueva versión disponible en el repositorio GitHub (" + REPO + ").";
             }
         }
@@ -161,12 +162,15 @@ public final class OtaUpdater {
             throw new IllegalStateException("No se encontró ninguna versión publicada en GitHub");
         }
 
-        // Prefer consistently-signed APK committed in main/backup/GathinTVHome-<tag>.apk
+        // Prefer consistently-signed APK committed in main/backup/AuraTVHome-<tag>.apk
         String tagWithV = tag.startsWith("v") ? tag : ("v" + tag);
         String backupUrl = String.format(RAW_BACKUP_FMT, tagWithV);
+        String legacyBackupUrl = String.format(RAW_BACKUP_LEGACY_FMT, tagWithV);
         String downloadUrl;
         if (urlExists(backupUrl)) {
             downloadUrl = backupUrl;
+        } else if (urlExists(legacyBackupUrl)) {
+            downloadUrl = legacyBackupUrl;
         } else if (!releaseAssetUrl.isEmpty()) {
             downloadUrl = releaseAssetUrl;
         } else {
@@ -285,14 +289,14 @@ public final class OtaUpdater {
                                                 final TextView btnInstall) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
                 && !activity.getPackageManager().canRequestPackageInstalls()) {
-            statusTv.setText("🔓 Permite 'Instalar apps desconocidas' para Gathin TV Home y vuelve a pulsar Actualizar");
+            statusTv.setText("🔓 Permite 'Instalar apps desconocidas' para Aura TV Home y vuelve a pulsar Actualizar");
             statusTv.setTextColor(0xFFFFD88D);
             try {
                 Intent perm = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                         Uri.parse("package:" + activity.getPackageName()));
                 activity.startActivity(perm);
             } catch (Throwable ignored) {
-                Toast.makeText(activity, "Activa 'Fuentes desconocidas' en Ajustes → Apps → Gathin TV Home", Toast.LENGTH_LONG).show();
+                Toast.makeText(activity, "Activa 'Fuentes desconocidas' en Ajustes → Apps → Aura TV Home", Toast.LENGTH_LONG).show();
             }
             return;
         }
@@ -310,7 +314,7 @@ public final class OtaUpdater {
                 conn.setInstanceFollowRedirects(true);
                 conn.setConnectTimeout(8000);
                 conn.setReadTimeout(20000);
-                conn.setRequestProperty("User-Agent", "GathinTVHome-OTA/2.7");
+                conn.setRequestProperty("User-Agent", "AuraTVHome-OTA/2.8");
                 int code = conn.getResponseCode();
                 if (code != 200) throw new IllegalStateException("HTTP " + code);
 
@@ -384,7 +388,7 @@ public final class OtaUpdater {
             conn.setRequestMethod("HEAD");
             conn.setConnectTimeout(4500);
             conn.setReadTimeout(4500);
-            conn.setRequestProperty("User-Agent", "GathinTVHome-OTA/2.7");
+            conn.setRequestProperty("User-Agent", "AuraTVHome-OTA/2.8");
             return conn.getResponseCode() == 200;
         } catch (Throwable ignored) {
             return false;
@@ -398,7 +402,7 @@ public final class OtaUpdater {
         conn.setInstanceFollowRedirects(true);
         conn.setConnectTimeout(6000);
         conn.setReadTimeout(8000);
-        conn.setRequestProperty("User-Agent", "GathinTVHome-OTA/2.7");
+        conn.setRequestProperty("User-Agent", "AuraTVHome-OTA/2.8");
         conn.setRequestProperty("Accept", "application/vnd.github+json");
         try {
             if (conn.getResponseCode() != 200) throw new IllegalStateException("HTTP " + conn.getResponseCode());

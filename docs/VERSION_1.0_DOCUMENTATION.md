@@ -1,6 +1,6 @@
 # 📘 Documentación Completa — Versión 1.0 (`v1.0.0` · Material Design 3 Clásico)
 
-Este documento preserva íntegramente la especificación, capturas y guía de la **Versión 1.0.0 (`v1.0.0`)** de **Gathin TV Home**, diseñada originalmente para el primer televisor **Xiaomi TV (`MiTV-MSSP2` / `volver`)** con estética minimalista **Material Design 3 (Material You)** centrada exclusivamente en el estante de aplicaciones (*Dock*) y el título gigante superior (*Hero Shelf*).
+Este documento preserva íntegramente la especificación, capturas y guía de la **Versión 1.0.0 (`v1.0.0`)** de **Aura TV Home** (originalmente *Gathin TV Home*), diseñada originalmente para el primer televisor **Xiaomi TV (`MiTV-MSSP2` / `volver`)** con estética minimalista **Material Design 3 (Material You)** centrada exclusivamente en el estante de aplicaciones (*Dock*) y el título gigante superior (*Hero Shelf*).
 
 > [!TIP]
 > **¿Cómo activar este diseño exacto de la Versión 1.0 en la Versión 2.x?**

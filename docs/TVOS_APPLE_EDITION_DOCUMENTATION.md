@@ -9,7 +9,7 @@
 
 ## 🎯 1. Objetivo y Aislamiento Total
 
-Esta edición toma como base el proyecto **[`techgenius1/tvOS-Launcher`](https://github.com/techgenius1/tvOS-Launcher)** y le incorpora las mejores capacidades del ecosistema español y las skills de diseño e ingeniería (**`impeccable`**, **`emil-design-eng`** y **`design-system`**), manteniendo **total independencia** respecto a tu proyecto principal (`Gathin TV Home` en `C:\Antigravity\launcher`):
+Esta edición toma como base el proyecto **[`techgenius1/tvOS-Launcher`](https://github.com/techgenius1/tvOS-Launcher)** y le incorpora las mejores capacidades del ecosistema español y las skills de diseño e ingeniería (**`impeccable`**, **`emil-design-eng`** y **`design-system`**), manteniendo **total independencia** respecto a tu proyecto principal (`Aura TV Home` en `C:\Antigravity\launcher`):
 
 - **No modifica ni sobrescribe `com.gathin.tvhome`:** Utiliza su propio paquete (`com.techgenius.tvoslauncher`), su propio compilador sin Gradle (`build.ps1`) y su propio instalador autónomo (`TV OS\tvOS-Launcher\build-and-install.ps1`).
 - **Modo Paralelo o Modo Home:** Por defecto, `TV OS\tvOS-Launcher\build-and-install.ps1` instala `tvOS Launcher v2.4.0` en paralelo para que puedas abrirlo y probarlo cuando quieras sin alterar tu pantalla de inicio actual, o bien activarlo como Home predeterminado pasando `-SetDefaultHome`.

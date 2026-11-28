@@ -1,4 +1,4 @@
-# 🎮 Manual de Usuario y Controles del Mando (`Gathin TV Home v2.7.0` + `TV Aura`)
+# 🎮 Manual de Usuario y Controles del Mando (`Aura TV Home v2.8.0` + `TV Aura`)
 
 Todo el control del launcher, la cartelera de tendencias `Free My TV`, las funciones Smart TV de `tvOS-Launcher`, la **Galería de 6 Salvapantallas**, el panel meteorológico de **5 Días con Selector de Ciudad**, el **Filtro Nocturno Cálido**, el **Quiet Guard Bluetooth**, el **Escudo AdGuard DNS en 1 Clic** y todas las mejoras de **`CleanYourTV v3.5`** están diseñados para manejarse **exclusivamente con el mando a distancia del televisor** (o desde tu móvil por Wi-Fi).
 

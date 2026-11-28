@@ -151,7 +151,7 @@ public class ScreensaverCanvasView extends View {
 
     private void seedDefaultHeadlines() {
         headlines.clear();
-        headlines.add("Gathin TV Home v2.5 · Material Design 3 y motor CleanYourTV activos");
+        headlines.add("Aura TV Home v2.8 · Material Design 3 y motor CleanYourTV activos");
         headlines.add("Pulsa ◀ Izquierda o ▶ Derecha para cambiar de salvapantallas en vivo");
         headlines.add("Protección ocular nocturna y optimización de memoria listos en tu Xiaomi TV");
     }
@@ -518,7 +518,7 @@ public class ScreensaverCanvasView extends View {
                     conn = (HttpURLConnection) new URL(url).openConnection();
                     conn.setConnectTimeout(4000);
                     conn.setReadTimeout(4000);
-                    conn.setRequestProperty("User-Agent", "GathinTVHome/2.5");
+                    conn.setRequestProperty("User-Agent", "AuraTVHome/2.8");
                     try (InputStream in = conn.getInputStream()) {
                         ByteArrayOutputStream bos = new ByteArrayOutputStream();
                         byte[] buf = new byte[4096];

@@ -14,11 +14,11 @@ import java.io.FileNotFoundException;
 
 /**
  * Minimal, zero-dependency, read-only ContentProvider that exposes only the downloaded OTA update APK
- * inside cache/updates/GathinTVHome-update.apk to Android TV's PackageInstaller.
+ * inside cache/updates/AuraTVHome-update.apk to Android TV's PackageInstaller.
  */
 public final class UpdateFileProvider extends ContentProvider {
 
-    public static final String APK_FILE_NAME = "GathinTVHome-update.apk";
+    public static final String APK_FILE_NAME = "AuraTVHome-update.apk";
     private static final String MIME_APK = "application/vnd.android.package-archive";
 
     public static File getUpdateApkFile(Context ctx) {

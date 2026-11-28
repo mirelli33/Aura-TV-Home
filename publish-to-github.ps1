@@ -1,5 +1,5 @@
-param(
-    [string]$RepoName = "gathin-tvhome-m3-launcher",
+﻿param(
+    [string]$RepoName = "Aura-TV-Home",
     [string]$RemoteUrl = ""
 )
 

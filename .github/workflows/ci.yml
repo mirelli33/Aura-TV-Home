@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   launcher:
-    name: Build Gathin TV Home & Phone Companion APKs
+    name: Build Aura TV Home & TV Aura Companion APKs
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -36,22 +36,22 @@ jobs:
           chmod +x gradlew
           ./gradlew --no-daemon testReleaseUnitTest assembleRelease
 
-      - name: Package TV & TV Aura Release APKs
+      - name: Package Aura TV Home & TV Aura Release APKs
         run: |
-          cp launcher/app/build/outputs/apk/release/app-release.apk GathinTVHome-release.apk
+          cp launcher/app/build/outputs/apk/release/app-release.apk AuraTVHome-release.apk
           cp launcher/phone/build/outputs/apk/release/phone-release.apk TVAura-release.apk
-          tv_size=$(stat -c %s GathinTVHome-release.apk)
+          tv_size=$(stat -c %s AuraTVHome-release.apk)
           phone_size=$(stat -c %s TVAura-release.apk)
-          echo "TV Release APK size: $((tv_size / 1024)) KB"
+          echo "Aura TV Home Release APK size: $((tv_size / 1024)) KB"
           echo "TV Aura Companion APK size: $((phone_size / 1024)) KB"
           test "$tv_size" -lt 1048576 || { echo "TV APK is over 1 MB"; exit 1; }
 
       - name: Upload APK Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: GathinTV-release-apks
+          name: AuraTV-release-apks
           path: |
-            GathinTVHome-release.apk
+            AuraTVHome-release.apk
             TVAura-release.apk
 
       - name: Publish GitHub Release on Tag Push
@@ -59,6 +59,6 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            GathinTVHome-release.apk
+            AuraTVHome-release.apk
             TVAura-release.apk
           generate_release_notes: true

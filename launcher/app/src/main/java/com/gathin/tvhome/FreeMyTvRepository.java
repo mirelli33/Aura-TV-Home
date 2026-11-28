@@ -1444,7 +1444,7 @@ public final class FreeMyTvRepository {
         HttpURLConnection conn = (HttpURLConnection) new URL(urlStr).openConnection();
         conn.setConnectTimeout(6000);
         conn.setReadTimeout(6000);
-        conn.setRequestProperty("User-Agent", "GathinTVHome/2.3 (Android TV; MaterialDesign3)");
+        conn.setRequestProperty("User-Agent", "AuraTVHome/2.8 (Android TV; MaterialDesign3)");
         try {
             if (conn.getResponseCode() != 200) throw new RuntimeException("HTTP " + conn.getResponseCode());
             try (InputStream in = conn.getInputStream()) {
@@ -1466,7 +1466,7 @@ public final class FreeMyTvRepository {
         HttpURLConnection conn = (HttpURLConnection) new URL(urlStr).openConnection();
         conn.setConnectTimeout(6000);
         conn.setReadTimeout(10000);
-        conn.setRequestProperty("User-Agent", "GathinTVHome/2.3");
+        conn.setRequestProperty("User-Agent", "AuraTVHome/2.8");
         try (InputStream in = conn.getInputStream(); FileOutputStream out = new FileOutputStream(tmp)) {
             byte[] buf = new byte[8192];
             int n;

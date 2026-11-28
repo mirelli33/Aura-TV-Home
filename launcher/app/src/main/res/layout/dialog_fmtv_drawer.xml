@@ -37,7 +37,7 @@
                     android:id="@+id/drawerHeaderTitle"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Centro de Control TV · Gathin v2.5 CleanYourTV + tvOS"
+                    android:text="Centro de Control TV · Aura TV Home v2.8"
                     android:singleLine="true"
                     android:ellipsize="end"
                     android:textColor="#FFD0BCFF"

@@ -308,7 +308,7 @@ public final class ThemeGallery {
                 conn = (HttpURLConnection) new URL(urlStr).openConnection();
                 conn.setConnectTimeout(6000);
                 conn.setReadTimeout(12000);
-                conn.setRequestProperty("User-Agent", "GathinTVHome/2.7");
+                conn.setRequestProperty("User-Agent", "AuraTVHome/2.8");
                 if (conn.getResponseCode() == 200) {
                     try (InputStream in = conn.getInputStream(); FileOutputStream out = new FileOutputStream(tmp)) {
                         byte[] buf = new byte[8192];

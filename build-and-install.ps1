@@ -8,12 +8,13 @@
 )
 
 $ErrorActionPreference = "Stop"
+$appVersion = "2.8.0"
 $javaBin = (Get-Command java).Source
 $env:JAVA_HOME = Split-Path (Split-Path $javaBin -Parent) -Parent
 $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
 $adb = if (Test-Path "$env:ANDROID_HOME\platform-tools\adb.exe") { "$env:ANDROID_HOME\platform-tools\adb.exe" } else { "adb" }
 
-Write-Host "Compilando Gathin TV Home y app móvil TV Aura (v2.7.0)..." -ForegroundColor Cyan
+Write-Host "Compilando Aura TV Home y app móvil TV Aura (v$appVersion)..." -ForegroundColor Cyan
 Push-Location "$PSScriptRoot\launcher"
 try {
     .\gradlew.bat assembleRelease --no-daemon --console=plain
@@ -25,10 +26,10 @@ try {
 $apk = "$PSScriptRoot\launcher\app\build\outputs\apk\release\app-release.apk"
 $phoneApk = "$PSScriptRoot\launcher\phone\build\outputs\apk\release\phone-release.apk"
 if (Test-Path $apk) {
-    Copy-Item -Force $apk "$PSScriptRoot\backup\GathinTVHome-v2.7.0.apk"
+    Copy-Item -Force $apk "$PSScriptRoot\backup\AuraTVHome-v$appVersion.apk"
 }
 if (Test-Path $phoneApk) {
-    Copy-Item -Force $phoneApk "$PSScriptRoot\backup\TVAura-v2.7.0.apk"
+    Copy-Item -Force $phoneApk "$PSScriptRoot\backup\TVAura-v$appVersion.apk"
 }
 
 function Get-LocalSubnetPrefix {
@@ -83,7 +84,7 @@ if ($TvIp -ne "") {
 
 foreach ($ip in $targetIps) {
     Write-Host "=====================================================" -ForegroundColor Cyan
-    Write-Host " Desplegando Gathin TV Home v2.6.0 en $ip..." -ForegroundColor Cyan
+    Write-Host " Desplegando Aura TV Home v$appVersion en $ip..." -ForegroundColor Cyan
     Write-Host "=====================================================" -ForegroundColor Cyan
     $prevErr = $ErrorActionPreference
     $ErrorActionPreference = "Continue"
@@ -189,6 +190,6 @@ foreach ($ip in $targetIps) {
     }
 
     $ErrorActionPreference = $prevErr
-    Write-Host "¡Gathin TV Home v2.6.0 actualizado y activo en $model ($ip)!" -ForegroundColor Green
+    Write-Host "¡Aura TV Home v$appVersion actualizado y activo en $model ($ip)!" -ForegroundColor Green
 }
 & $adb kill-server | Out-Null

@@ -315,7 +315,7 @@ public final class TvPrivacyAudit {
             conn.setReadTimeout(timeoutMs);
             conn.setInstanceFollowRedirects(false);
             conn.setRequestMethod("HEAD");
-            conn.setRequestProperty("User-Agent", "GathinTVHome/2.6");
+            conn.setRequestProperty("User-Agent", "AuraTVHome/2.8");
             int code = conn.getResponseCode();
             int ms = (int) (System.currentTimeMillis() - start);
             return new int[]{code > 0 ? 1 : 0, ms};

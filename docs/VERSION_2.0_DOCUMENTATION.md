@@ -1,6 +1,6 @@
-# 📗 Documentación Completa — Versiones 2.0 a 2.6.0 (`Gathin TV Home` + `TV Aura` + `NetCheck` + `Look Sheet Remoto`)
+# 📗 Documentación Completa — Versiones 2.0 a 2.8.0 (`Aura TV Home` + `TV Aura` + `Galería 36 Temas` + `OTA GitHub` + `NetCheck`)
 
-Este documento detalla todas las novedades visuales, funcionales y técnicas introducidas desde **`v2.0.0`** hasta **`v2.6.0`** de **Gathin TV Home** y su app móvil **TV Aura**, fusionando **`CleanYourTV v3.5`**, **`tvOS-Launcher`**, **`free-my-tv`** y **Material Design 3** para televisores Xiaomi (**`MiTV-MSSP2`** y **`MiTV-MSSP3`**).
+Este documento detalla todas las novedades visuales, funcionales y técnicas introducidas desde **`v2.0.0`** hasta **`v2.8.0`** de **Aura TV Home** y su app móvil **TV Aura**, fusionando **`CleanYourTV v3.5`**, **`tvOS-Launcher`**, **`free-my-tv`** y **Material Design 3** para televisores Xiaomi (**`MiTV-MSSP2`** y **`MiTV-MSSP3`**).
 
 ---
 

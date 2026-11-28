@@ -1,6 +1,15 @@
-# 📋 Historial de Versiones (`CHANGELOG.md`) — Gathin TV Home
+# 📋 Historial de Versiones (`CHANGELOG.md`) — Aura TV Home
 
-Registro completo de versiones, cambios arquitectónicos, mejoras de diseño y soporte de televisores Xiaomi en el proyecto **Gathin TV Home (`com.gathin.tvhome`)**.
+Registro completo de versiones, cambios arquitectónicos, mejoras de diseño y soporte de televisores Xiaomi en el proyecto **Aura TV Home** (anteriormente *Gathin TV Home*, paquete interno compatible `com.gathin.tvhome`).
+
+---
+
+## 🚀 Versión 2.8.0 (`v2.8.0`) — Rebranding Completo a **Aura TV Home** + Ecosistema Unificado **TV Aura**
+**Fecha:** 28 de noviembre de 2026
+
+- **✨ Nueva Identidad Oficial `Aura TV Home`:** Actualizado el nombre visible de la aplicación (`app_name = Aura TV Home`), Centro de Control TV, ticker de salvapantallas, mensajes del actualizador OTA, API `/api/status` y `/api/diagnostics`, panel web `:8765` (`companion.html`), *User-Agent* HTTP, documentación (`README.md`, `docs/`, `llms.txt`, `docs/index.html`), scripts PowerShell (`build-and-install.ps1`, `publish-to-github.ps1`) y workflow CI/CD (`.github/workflows/ci.yml`).
+- **📦 Artefactos y OTA Actualizados (`AuraTVHome-v2.8.0.apk` / `AuraTVHome-release.apk`):** El motor `OtaUpdater.java` prioriza `backup/AuraTVHome-<tag>.apk` y `AuraTVHome-release.apk` (manteniendo compatibilidad hacia atrás con versiones previas) y `UpdateFileProvider` sirve `AuraTVHome-update.apk`.
+- **🔒 Cero Pérdida de Datos:** Se conserva el `applicationId` interno (`com.gathin.tvhome` y `com.gathin.tvcompanion`) para que la actualización sobre `v2.7.0` sea 100% transparente y conserve todos tus temas, botón Mi, perfiles y permisos OTA.
 
 ---
 

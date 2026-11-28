@@ -1,11 +1,8 @@
 blank_issues_enabled: true
 contact_links:
-  - name: Question or "does it work on my TV?"
-    url: https://github.com/Gathin23/cleanyourtv/discussions/categories/q-a
-    about: Ask in Discussions. Issues are for bugs and TV lists.
-  - name: Show what you built
-    url: https://github.com/Gathin23/cleanyourtv/discussions/categories/show-and-tell
-    about: Screenshots, themes, forks. Launchers and ports also go in SHOWCASE.md by pull request.
-  - name: cleanyour.tv
-    url: https://cleanyour.tv
-    about: The site, with the prompt and the story.
+  - name: Aura TV Home — Repositorio y Releases
+    url: https://github.com/mirelli33/Launcher-TV/releases
+    about: Descarga las últimas versiones de Aura TV Home y TV Aura.
+  - name: Documentación y Manual del Mando
+    url: https://github.com/mirelli33/Launcher-TV/blob/main/docs/USER_GUIDE.md
+    about: Guía de uso, galería de 36 temas, botón Mi y actualizaciones OTA.

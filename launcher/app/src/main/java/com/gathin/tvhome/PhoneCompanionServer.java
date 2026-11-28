@@ -325,9 +325,9 @@ public final class PhoneCompanionServer {
         JSONObject obj = new JSONObject();
         try {
             obj.put("ok", true);
-            obj.put("app", "Gathin TV Home");
+            obj.put("app", "Aura TV Home");
             obj.put("companion", "TV Aura");
-            obj.put("version", "2.7.0");
+            obj.put("version", "2.8.0");
             obj.put("model", Build.MODEL != null ? Build.MODEL : "Android TV");
             obj.put("device", Build.DEVICE != null ? Build.DEVICE : "tv");
             obj.put("ip", getLocalIpAddress());
@@ -584,8 +584,8 @@ public final class PhoneCompanionServer {
     private static JSONObject buildSanitizedDiagnosticsJson(Context ctx) {
         JSONObject obj = new JSONObject();
         try {
-            obj.put("app", "Gathin TV Home");
-            obj.put("version", "2.6.0");
+            obj.put("app", "Aura TV Home");
+            obj.put("version", "2.8.0");
             obj.put("model", Build.MODEL);
             obj.put("device", Build.DEVICE);
             obj.put("android", Build.VERSION.RELEASE);

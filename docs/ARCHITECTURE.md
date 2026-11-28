@@ -1,6 +1,6 @@
-# 🏗️ Arquitectura Técnica — Gathin TV Home v2.6.0 & TV Aura (`com.gathin.tvhome` + `com.gathin.tvcompanion`)
+# 🏗️ Arquitectura Técnica — Aura TV Home v2.8.0 & TV Aura (`com.gathin.tvhome` + `com.gathin.tvcompanion`)
 
-Este documento detalla la arquitectura interna de **Gathin TV Home v2.6.0** y la app companion **TV Aura**, combinando **Material Design 3**, **`CleanYourTV v3.5`**, la suite **`tvOS-Launcher`**, auditoría real de privacidad (`TvPrivacyAudit.java`), **mDNS/NSD (`_tvaura._tcp.`)**, **Look Sheet remoto con Watchdog de 90s** y el panel web *"On-Air"* (`assets/companion.html`), optimizado para GPUs Mali en Xiaomi TV (`MiTV-MSSP2` 720p y `MiTV-MSSP3` 1080p).
+Este documento detalla la arquitectura interna de **Aura TV Home v2.8.0** y la app companion **TV Aura**, combinando **Material Design 3**, **`CleanYourTV v3.5`**, la suite **`tvOS-Launcher`**, galería visual de 36 temas (`ThemeGallery.java`), actualizador OTA desde GitHub (`OtaUpdater.java`), auditoría real de privacidad (`TvPrivacyAudit.java`), **mDNS/NSD (`_tvaura._tcp.`)**, **Look Sheet remoto con Watchdog de 90s** y el panel web *"On-Air"* (`assets/companion.html`), optimizado para GPUs Mali en Xiaomi TV (`MiTV-MSSP2` 720p y `MiTV-MSSP3` 1080p).
 
 ---
 

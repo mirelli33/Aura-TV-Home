@@ -85,7 +85,7 @@ import java.util.concurrent.Executors;
 import io.nayuki.qrcodegen.QrCode;
 
 /**
- * Smart TV Features Suite for Gathin TV Home (v2.4.0 CleanYourTV + tvOS-Launcher Edition).
+ * Smart TV Features Suite for Aura TV Home (v2.8.0 CleanYourTV + tvOS-Launcher Edition).
  * Implements:
  * - Visual Recent Apps Switcher & App Killer (DPAD_UP to force-close)
  * - Continue Watching ("Seguir Viendo") Streaming Session Hub

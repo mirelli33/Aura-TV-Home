@@ -61,8 +61,8 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
 /**
- * TV Aura (v2.6.0)
- * Native Android Phone Companion for Gathin TV Home v2.6.0 (Xiaomi TV MiTV-MSSP2 & MiTV-MSSP3).
+ * TV Aura (v2.8.0)
+ * Native Android Phone Companion for Aura TV Home v2.8.0 (Xiaomi TV MiTV-MSSP2 & MiTV-MSSP3).
  * Features: Zero-config mDNS/NSD discovery, Tactile D-Pad + Gesture Trackpad, Real Package Audit,
  * Active DNS/Tracker NetCheck, ADB Security status, Remote Look Sheet + Wallpaper Upload,
  * 90s Watchdog Confirm, 1-Tap Backup/Restore, and Dynamic Installed Apps Launcher.
