@@ -73,7 +73,7 @@ select.inp,input[type=range]{width:100%;}
 <div class="wrap">
   <div class="hdr">
     <div>
-      <span class="live"><span class="live-dot"></span>ON AIR · TV AURA v2.7</span>
+      <span class="live"><span class="live-dot"></span>ON AIR · AURA TV HOME v2.8</span>
       <h1 id="tvTitle">TV Aura Companion</h1>
       <p class="sub" id="tvSub">Conectando con tu Xiaomi TV por Wi-Fi...</p>
       <div class="chips" id="hdrChips"></div>
@@ -286,7 +286,7 @@ async function loadStatus(){
   try{
     const r = await fetch('/api/status', {headers: hdrs()});
     const d = await r.json();
-    document.getElementById('tvTitle').textContent = (d.model||'Xiaomi TV') + ' · v' + (d.version||'2.6.0');
+    document.getElementById('tvTitle').textContent = (d.model||'Xiaomi TV') + ' · v' + (d.version||'2.8.0');
     document.getElementById('tvSub').textContent = (d.weatherCity||'Adra') + ' ' + d.weatherTemp + '°C (' + (d.weatherDesc||'') + ') · ' + (d.spokenTime||'');
     const freePct = Math.max(0, 100 - (d.ramUsedPct||0));
     document.getElementById('stRam').textContent = d.ramFreeMb + ' MB';

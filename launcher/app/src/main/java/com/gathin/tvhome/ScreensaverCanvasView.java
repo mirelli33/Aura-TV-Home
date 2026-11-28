@@ -151,7 +151,7 @@ public class ScreensaverCanvasView extends View {
 
     private void seedDefaultHeadlines() {
         headlines.clear();
-        headlines.add("Aura TV Home v2.8 · Material Design 3 y motor CleanYourTV activos");
+        headlines.add("Aura TV Home v2.8 · Material Design 3 y TV Aura activos");
         headlines.add("Pulsa ◀ Izquierda o ▶ Derecha para cambiar de salvapantallas en vivo");
         headlines.add("Protección ocular nocturna y optimización de memoria listos en tu Xiaomi TV");
     }

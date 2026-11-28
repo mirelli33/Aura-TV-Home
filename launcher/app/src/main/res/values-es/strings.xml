@@ -46,7 +46,7 @@
     <string name="vpn">VPN</string>
     <string name="vpn_off">Sin VPN</string>
     <string name="home_settings">Elegir pantalla de inicio predeterminada</string>
-    <string name="home_settings_help">Selecciona el lanzador original o CleanYourTV para cambiar la pantalla de inicio predeterminada.</string>
+    <string name="home_settings_help">Selecciona el lanzador original o Aura TV Home para cambiar la pantalla de inicio predeterminada.</string>
     <string name="launcher_settings">Ajustes del lanzador</string>
     <string name="native_settings">Ajustes del fabricante</string>
     <string name="columns_label">Aplicaciones arriba por fila (Estante)</string>

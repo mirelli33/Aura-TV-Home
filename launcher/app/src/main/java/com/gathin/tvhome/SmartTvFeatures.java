@@ -1292,7 +1292,7 @@ public final class SmartTvFeatures {
         LinearLayout root = createDialogContainer(activity);
 
         addDialogHeader(activity, root, "🎨 ESTILO VISUAL AVANZADO · DOCK, CRISTAL, CIELO SOLAR Y FESTIVALES",
-                "Personaliza el motor gráfico nativo CleanYourTV v3.5 sin instalar APKs adicionales",
+                "Personaliza el motor gráfico nativo de Aura TV Home sin instalar APKs adicionales",
                 dialog::dismiss);
 
         final SharedPreferences sp = activity.getSharedPreferences(Config.SETTINGS_NAME, Context.MODE_PRIVATE);

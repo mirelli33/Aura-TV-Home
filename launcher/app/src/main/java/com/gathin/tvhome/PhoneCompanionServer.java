@@ -891,6 +891,6 @@ public final class PhoneCompanionServer {
             } catch (Throwable ignored) {
             }
         }
-        return "<!DOCTYPE html><html><body style='background:#050505;color:#fff;font-family:sans-serif;padding:24px'><h1>TV Aura v2.6.0</h1><p>Servidor activo en puerto 8765.</p></body></html>";
+        return "<!DOCTYPE html><html><body style='background:#050505;color:#fff;font-family:sans-serif;padding:24px'><h1>Aura TV Home &amp; TV Aura v2.8.0</h1><p>Servidor activo en puerto 8765.</p></body></html>";
     }
 }

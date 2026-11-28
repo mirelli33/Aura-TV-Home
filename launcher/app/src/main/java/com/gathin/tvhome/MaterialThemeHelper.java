@@ -779,7 +779,7 @@ public final class MaterialThemeHelper {
             sb.append("Apagado en ").append(sleepRem).append(" min");
         }
         if (sb.length() > 0) sb.append("  ·  ");
-        sb.append("v2.7 CleanYourTV");
+        sb.append("Aura TV Home v2.8");
         return sb.toString();
     }
 

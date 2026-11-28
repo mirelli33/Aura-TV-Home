@@ -201,7 +201,7 @@ public final class ThemeGallery {
                 "", 6, 1, false, false, "rim", 0, "", 0xFF101014, 0xFF000000, 0xFFD0BCFF));
         l.add(new ThemeSpec("minimal", "▫️ Minimal Clean", "cleanyourtv", "5 cols + 1 fila · sin ruido", MaterialThemeHelper.PRESET_AMOLED,
                 "", 5, 1, false, false, "rim", 0, "", 0xFF121218, 0xFF000000, 0xFFFFFFFF));
-        l.add(new ThemeSpec("default", "🏠 CleanYourTV Default", "cleanyourtv", "4 columnas clásicas grandes", MaterialThemeHelper.PRESET_INDIGO,
+        l.add(new ThemeSpec("default", "🏠 Aura Clásico", "cleanyourtv", "4 columnas clásicas grandes", MaterialThemeHelper.PRESET_INDIGO,
                 "", 4, 0, true, false, "glass", 0, "", 0xFF2A2142, 0xFF0E0C14, 0xFFD0BCFF));
 
         return Collections.unmodifiableList(l);
@@ -375,7 +375,7 @@ public final class ThemeGallery {
         titleBox.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         TextView kicker = new TextView(activity);
-        kicker.setText("🎨 GALERÍA VISUAL DE TEMAS · MATERIAL YOU + 29 TEMAS CLEANYOURTV + MIS FOTOS");
+        kicker.setText("🎨 GALERÍA VISUAL AURA TV HOME · 36 TEMAS HD + MIS FOTOS");
         kicker.setTextColor(0xFFD0BCFF);
         kicker.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
         kicker.setTypeface(Typeface.DEFAULT_BOLD);
@@ -427,7 +427,7 @@ public final class ThemeGallery {
         final String[][] cats = {
                 {"all", "✨ Todos (36)"},
                 {"m3", "🎨 Material You (7)"},
-                {"cleanyourtv", "🖼️ CleanYourTV (26)"},
+                {"cleanyourtv", "🖼️ Galería HD (26)"},
                 {"festival", "🎉 Festivales (3)"},
                 {"photos", "📷 Mis Fotos"}
         };

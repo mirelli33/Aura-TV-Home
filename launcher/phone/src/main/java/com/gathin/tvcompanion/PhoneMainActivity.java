@@ -168,7 +168,7 @@ public class PhoneMainActivity extends Activity {
         root.addView(statusBadge, badgeLp);
 
         tvHeadline = new TextView(this);
-        tvHeadline.setText("TV Aura v2.7.0");
+        tvHeadline.setText("TV Aura v2.8.0");
         tvHeadline.setTextColor(0xFFECF0F8);
         tvHeadline.setTextSize(TypedValue.COMPLEX_UNIT_SP, 24f);
         tvHeadline.setTypeface(Typeface.DEFAULT_BOLD);
@@ -1055,7 +1055,7 @@ public class PhoneMainActivity extends Activity {
 
     private void bindStatusJson(String host, JSONObject d) {
         String model = d.optString("model", "Xiaomi TV");
-        String ver = d.optString("version", "2.6.0");
+        String ver = d.optString("version", "2.8.0");
         int temp = d.optInt("weatherTemp", 21);
         String city = d.optString("weatherCity", "Adra, Almería");
         String desc = d.optString("weatherDesc", "Despejado");
