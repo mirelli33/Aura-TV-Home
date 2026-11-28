@@ -4,6 +4,26 @@ Registro completo de versiones, cambios arquitectónicos, mejoras de diseño y s
 
 ---
 
+## 🚀 Versión 2.7.0 (`v2.7.0`) — Galería Visual de 36 Temas en la TV + Botón Mi Universal + Actualizador OTA desde GitHub
+**Fecha:** 28 de noviembre de 2026
+
+### 0. 🔄 Actualizador OTA Directo desde GitHub sin PC (`OtaUpdater.java` + `UpdateFileProvider.java`)
+- **Botón `🔄 Actualizar TV` en la propia televisión:** Disponible en **Centro TV**, **Ajustes del Launcher** y remotamente desde **TV Aura** (`cmd=check_update`).
+- **Comprobación y descarga en 1 clic (`mirelli33/Launcher-TV`):** Consulta la última versión publicada en GitHub, compara por semver contra la versión instalada, muestra las notas de la release y descarga el APK con progreso en vivo priorizando el APK firmado con clave consistente en `main/backup/GathinTVHome-<tag>.apk` (con fallback a `GathinTVHome-release.apk`).
+- **Instalación nativa sin dependencias externas:** Usa un `ContentProvider` mínimo de solo lectura (`UpdateFileProvider`) + `REQUEST_INSTALL_PACKAGES` (preconcedido automáticamente en `build-and-install.ps1`) para abrir directamente el instalador nativo de Android TV sin necesidad de ordenador ni ADB.
+
+### 1. 🎨 Galería Visual de Temas Integrada en la Televisión (`ThemeGallery.java`)
+- **Selector Visual 10-Foot UI con 36 Temas + Mis Fotos:** Accesible directamente con el mando desde **Centro TV → `🎨 Galería de Temas`**, manteniendo pulsado `OK` en cualquier app, en Ajustes y desde **TV Aura** (app móvil y panel web `:8765`).
+- **Tarjetas 16:9 con Vista Previa Real en Vivo:** Renderiza una miniatura vectorial de cada tema (degradado real, barra Dock, número de columnas, estilo de enfoque `glass`/`rim`/`halo` e insignia `✓ ACTIVO`) con pestañas filtrables: **✨ Todos (36)** · **🎨 Material You (7)** · **🖼️ CleanYourTV (26)** · **🎉 Festivales (3)** · **📷 Mis Fotos**.
+- **Descarga Bajo Demanda de Fondos HD Reales:** Al aplicar cualquiera de los temas oficiales con arte HD (*Ambient Glass, Cinematic, Glass Gallery, Aurora, Aerial, Twilight, Storm, Red Rain, Ruska, Nature Calm, Ridgelines, Scenes, Stockholm, Sweden, Christmas, Istanbul, Retro, Blocky, Weeb, Halloween, Diwali, Dussehra*), el launcher aplica al instante su paleta + diseño y descarga automáticamente en segundo plano su fondo HD oficial desde GitHub (`themes/<tema>/...`), guardándolo en caché en la TV sin inflar el APK (`<700 KB`).
+- **Integración Total con TV Aura (`:8765` + App Android):** Nuevos endpoints `GET /api/themes`, `cmd=theme_gallery` y `cmd=apply_theme&id=<tema>` para aplicar cualquiera de los 36 temas en 1 toque desde el móvil o PC.
+
+### 2. 🎮 Botón Mi (`keyCode 192` · `1x / 2x / 3x`) Asignable a CUALQUIER App Instalada (`SmartTvFeatures.java`)
+- **Selector Universal de Cualquier App Instalada (`showAnyAppPickerDialog`):** Dentro de **Centro TV → `🎮 Botón Mi`**, ahora cada nivel de pulsación (**`1x`**, **`2x`** y **`3x`**) incluye el botón **`📱 Elegir CUALQUIER App instalada...`** que despliega una cuadrícula de 3 columnas con **todas las aplicaciones instaladas en el televisor** (Android TV y sideloaded, ordenadas A→Z con icono real), no limitado a Live TV ni a accesos fijos.
+- **Atajo Rápido en Pantalla Principal y en TV Aura:** Mantener pulsado **`OK`** sobre cualquier icono del inicio asigna inmediatamente esa app al botón **Mi (`1x`)** (y ofrece acceso directo al configurador `1x/2x/3x`). En **TV Aura** (app móvil) basta **mantener pulsado** cualquier app instalada (o pulsar **`🎯`** en el panel web `:8765`) para asignarla al botón **Mi** remotamente (`cmd=set_mi_key`).
+
+---
+
 ## 🚀 Versión 2.6.0 (`v2.6.0`) — App Móvil **TV Aura**, Auditoría Real + `NetCheck`, Look Sheet Remoto, mDNS y Web PWA *"On-Air"*
 **Fecha:** 28 de noviembre de 2026
 

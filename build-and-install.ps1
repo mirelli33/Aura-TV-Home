@@ -13,7 +13,7 @@ $env:JAVA_HOME = Split-Path (Split-Path $javaBin -Parent) -Parent
 $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
 $adb = if (Test-Path "$env:ANDROID_HOME\platform-tools\adb.exe") { "$env:ANDROID_HOME\platform-tools\adb.exe" } else { "adb" }
 
-Write-Host "Compilando Gathin TV Home y app móvil TV Aura (v2.6.0)..." -ForegroundColor Cyan
+Write-Host "Compilando Gathin TV Home y app móvil TV Aura (v2.7.0)..." -ForegroundColor Cyan
 Push-Location "$PSScriptRoot\launcher"
 try {
     .\gradlew.bat assembleRelease --no-daemon --console=plain
@@ -25,10 +25,10 @@ try {
 $apk = "$PSScriptRoot\launcher\app\build\outputs\apk\release\app-release.apk"
 $phoneApk = "$PSScriptRoot\launcher\phone\build\outputs\apk\release\phone-release.apk"
 if (Test-Path $apk) {
-    Copy-Item -Force $apk "$PSScriptRoot\backup\GathinTVHome-v2.6.0.apk"
+    Copy-Item -Force $apk "$PSScriptRoot\backup\GathinTVHome-v2.7.0.apk"
 }
 if (Test-Path $phoneApk) {
-    Copy-Item -Force $phoneApk "$PSScriptRoot\backup\TVAura-v2.6.0.apk"
+    Copy-Item -Force $phoneApk "$PSScriptRoot\backup\TVAura-v2.7.0.apk"
 }
 
 function Get-LocalSubnetPrefix {
@@ -139,6 +139,7 @@ foreach ($ip in $targetIps) {
         "pm grant com.gathin.tvhome android.permission.READ_EXTERNAL_STORAGE 2>/dev/null || true",
         "pm grant com.gathin.tvhome android.permission.WRITE_SECURE_SETTINGS 2>/dev/null || true",
         "appops set com.gathin.tvhome GET_USAGE_STATS allow 2>/dev/null || true",
+        "appops set com.gathin.tvhome REQUEST_INSTALL_PACKAGES allow 2>/dev/null || true",
         "am force-stop com.techgenius.tvoslauncher 2>/dev/null || true",
         "pm disable-user --user 0 com.techgenius.tvoslauncher 2>/dev/null || true",
         "pm uninstall com.techgenius.tvoslauncher >/dev/null 2>&1 || true",

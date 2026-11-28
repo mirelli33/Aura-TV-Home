@@ -115,6 +115,7 @@ public final class SmartTvFeatures {
     public static final String ACTION_SEARCH = "action:search";
     public static final String ACTION_OPTIMIZE_RAM = "action:optimize_ram";
     public static final String ACTION_SCREENSAVER = "action:screensaver";
+    public static final String ACTION_THEMES = "action:themes";
 
     private static final ExecutorService IO_POOL = Executors.newCachedThreadPool();
     private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
@@ -177,6 +178,8 @@ public final class SmartTvFeatures {
                 return "🚀 Liberar Memoria RAM";
             case ACTION_SCREENSAVER:
                 return "🕒 Galería Salvapantallas";
+            case ACTION_THEMES:
+                return "🎨 Galería de Temas";
             default:
                 return "📱 " + MaterialThemeHelper.getAppLabel(ctx, action);
         }
@@ -235,18 +238,173 @@ public final class SmartTvFeatures {
             case ACTION_SCREENSAVER:
                 activity.startActivity(new Intent(activity, ClockActivity.class));
                 break;
+            case ACTION_THEMES:
+                ThemeGallery.showThemeGalleryDialog(activity);
+                break;
             default:
-                RemoteKeys.launch(activity, action);
+                launchAnyInstalledPackage(activity, action);
                 break;
         }
     }
 
-    public static void showButtonMapperDialog(MainActivity activity) {
-        Dialog dialog = createGlassDialog(activity, 0.78f);
+    public static void launchAnyInstalledPackage(Context ctx, String pkg) {
+        if (ctx == null || pkg == null || pkg.isEmpty()) return;
+        String resolved = MaterialThemeHelper.resolveInstalledPackage(ctx, pkg);
+        try {
+            PackageManager pm = ctx.getPackageManager();
+            Intent launch = pm.getLeanbackLaunchIntentForPackage(resolved);
+            if (launch == null) launch = pm.getLaunchIntentForPackage(resolved);
+            if (launch != null) {
+                launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                LastOpened.record(ctx, resolved);
+                ctx.startActivity(launch);
+                return;
+            }
+        } catch (Throwable ignored) {
+        }
+        RemoteKeys.launch(ctx, resolved);
+    }
+
+    public static List<RecentAppItem> getAllInstalledAppsAlphabetical(Context ctx) {
+        PackageManager pm = ctx.getPackageManager();
+        String myPkg = ctx.getPackageName();
+        Set<String> candidatePkgs = new HashSet<>();
+        Intent leanback = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER);
+        for (ResolveInfo ri : pm.queryIntentActivities(leanback, 0)) {
+            if (ri.activityInfo != null) candidatePkgs.add(ri.activityInfo.packageName);
+        }
+        Intent launcher = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
+        for (ResolveInfo ri : pm.queryIntentActivities(launcher, 0)) {
+            if (ri.activityInfo != null) candidatePkgs.add(ri.activityInfo.packageName);
+        }
+        List<RecentAppItem> out = new ArrayList<>();
+        for (String pkg : candidatePkgs) {
+            if (pkg == null || pkg.equals(myPkg)) continue;
+            try {
+                ApplicationInfo ai = pm.getApplicationInfo(pkg, 0);
+                if (pm.getLeanbackLaunchIntentForPackage(pkg) == null && pm.getLaunchIntentForPackage(pkg) == null) {
+                    continue;
+                }
+                String label = String.valueOf(pm.getApplicationLabel(ai));
+                Drawable icon = ai.loadIcon(pm);
+                if (icon == null) icon = ai.loadBanner(pm);
+                out.add(new RecentAppItem(pkg, label, icon, LastOpened.get(ctx, pkg)));
+            } catch (Throwable ignored) {
+            }
+        }
+        Collections.sort(out, (a, b) -> a.label.compareToIgnoreCase(b.label));
+        return out;
+    }
+
+    public static void showAnyAppPickerDialog(MainActivity activity, int taps, Runnable onPicked) {
+        Dialog picker = createGlassDialog(activity, 0.86f);
         LinearLayout root = createDialogContainer(activity);
 
-        addDialogHeader(activity, root, "🎮 CONFIGURACIÓN INTELIGENTE DEL BOTÓN MI (1x / 2x / 3x)",
-                "Personaliza qué ocurre al pulsar 1 vez, 2 veces o 3 veces seguidas el botón Mi del mando Xiaomi",
+        String tapLabel = taps == 1 ? "1 Pulsación (1x)" : (taps == 2 ? "Doble Pulsación (2x)" : "Triple Pulsación (3x)");
+        addDialogHeader(activity, root, "📱 ELEGIR CUALQUIER APP PARA BOTÓN MI · " + tapLabel.toUpperCase(Locale.ROOT),
+                "Selecciona cualquier aplicación instalada en tu Xiaomi TV (streaming, TV, reproductores, juegos o utilidades)",
+                picker::dismiss);
+
+        List<RecentAppItem> allApps = getAllInstalledAppsAlphabetical(activity);
+        String currentAssigned = getMiTapAction(activity, taps);
+
+        LinearLayout grid = new LinearLayout(activity);
+        grid.setOrientation(LinearLayout.VERTICAL);
+        grid.setPadding(0, dp(activity, 12), 0, dp(activity, 8));
+        grid.setClipChildren(false);
+        grid.setClipToPadding(false);
+
+        LinearLayout row = null;
+        for (int i = 0; i < allApps.size(); i++) {
+            if (i % 3 == 0) {
+                row = new LinearLayout(activity);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                row.setClipChildren(false);
+                row.setClipToPadding(false);
+                LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                rlp.bottomMargin = dp(activity, 10);
+                grid.addView(row, rlp);
+            }
+            final RecentAppItem app = allApps.get(i);
+            boolean selected = app.pkg.equals(currentAssigned);
+
+            LinearLayout cell = new LinearLayout(activity);
+            cell.setOrientation(LinearLayout.HORIZONTAL);
+            cell.setGravity(Gravity.CENTER_VERTICAL);
+            cell.setBackgroundResource(R.drawable.fmtv_card_frame);
+            cell.setPadding(dp(activity, 12), dp(activity, 10), dp(activity, 12), dp(activity, 10));
+            cell.setFocusable(true);
+            cell.setClickable(true);
+            attachMicroSpring(cell);
+
+            ImageView iv = new ImageView(activity);
+            iv.setImageDrawable(app.icon);
+            iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(activity, 34), dp(activity, 34));
+            ilp.rightMargin = dp(activity, 10);
+            cell.addView(iv, ilp);
+
+            LinearLayout txtCol = new LinearLayout(activity);
+            txtCol.setOrientation(LinearLayout.VERTICAL);
+            txtCol.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+            TextView nameTv = new TextView(activity);
+            nameTv.setText((selected ? "✓ " : "") + app.label);
+            nameTv.setTextColor(selected ? 0xFF80D5C8 : 0xFFFFFFFF);
+            nameTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+            nameTv.setTypeface(Typeface.DEFAULT_BOLD);
+            nameTv.setSingleLine(true);
+            nameTv.setEllipsize(TextUtils.TruncateAt.END);
+            txtCol.addView(nameTv);
+
+            TextView pkgTv = new TextView(activity);
+            pkgTv.setText(app.pkg);
+            pkgTv.setTextColor(0x99F3EDF7);
+            pkgTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f);
+            pkgTv.setSingleLine(true);
+            pkgTv.setEllipsize(TextUtils.TruncateAt.END);
+            txtCol.addView(pkgTv);
+            cell.addView(txtCol);
+
+            cell.setOnClickListener(v -> {
+                setMiTapAction(activity, taps, app.pkg);
+                Toast.makeText(activity, "✓ Botón Mi (" + tapLabel + ") → " + app.label, Toast.LENGTH_LONG).show();
+                picker.dismiss();
+                if (onPicked != null) onPicked.run();
+            });
+
+            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, dp(activity, 60), 1f);
+            if (i % 3 != 2) clp.rightMargin = dp(activity, 10);
+            row.addView(cell, clp);
+        }
+        int rem = allApps.size() % 3;
+        if (rem != 0 && row != null) {
+            for (int k = rem; k < 3; k++) {
+                row.addView(new View(activity), new LinearLayout.LayoutParams(0, 1, 1f));
+            }
+        }
+
+        ScrollView sv = wrapInScroll(activity, grid);
+        sv.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                (int) (activity.getResources().getDisplayMetrics().heightPixels * 0.62f)));
+        root.addView(sv);
+
+        picker.setContentView(root);
+        picker.show();
+        if (grid.getChildCount() > 0 && grid.getChildAt(0) instanceof LinearLayout) {
+            LinearLayout firstRow = (LinearLayout) grid.getChildAt(0);
+            if (firstRow.getChildCount() > 0) firstRow.getChildAt(0).requestFocus();
+        }
+    }
+
+    public static void showButtonMapperDialog(MainActivity activity) {
+        Dialog dialog = createGlassDialog(activity, 0.82f);
+        LinearLayout root = createDialogContainer(activity);
+
+        addDialogHeader(activity, root, "🎮 BOTÓN MI DEL MANDO (1x / 2x / 3x) · CUALQUIER APP O FUNCIÓN",
+                "Asigna 1, 2 o 3 pulsaciones del botón Mi a CUALQUIER app instalada en tu TV o a una función inteligente",
                 dialog::dismiss);
 
         int[] tapCounts = {1, 2, 3};
@@ -257,19 +415,15 @@ public final class SmartTvFeatures {
         };
 
         String[][] presetActions = {
-                {ACTION_RECENTS, "🗂️ Selector Visual de Apps Recientes"},
+                {ACTION_RECENTS, "🗂️ Apps Recientes"},
                 {ACTION_BLACKOUT, "🌑 Pantalla Negra (Solo Audio)"},
-                {ACTION_CONTINUE, "🎬 Seguir Viendo (Reanudar Streaming)"},
-                {ACTION_SEARCH, "🔎 Buscador Universal Voz/TV"},
+                {ACTION_THEMES, "🎨 Galería de Temas"},
+                {ACTION_CONTINUE, "🎬 Seguir Viendo"},
+                {ACTION_SEARCH, "🔎 Buscador Universal"},
                 {ACTION_DRAWER, "✨ Centro de Control TV"},
-                {ACTION_NIGHT_MODE, "🌙 Alternar Filtro Modo Noche"},
-                {ACTION_OPTIMIZE_RAM, "🚀 Liberar Memoria RAM"},
-                {ACTION_SCREENSAVER, "🕒 Galería de Salvapantallas"},
-                {"com.movistarplus.androidtv", "📱 Movistar Plus+"},
-                {"com.netflix.ninja", "📱 Netflix"},
-                {"com.google.android.youtube.tv", "📱 YouTube TV"},
-                {"com.stremio.one", "📱 Stremio"},
-                {"com.dazn", "📱 DAZN"}
+                {ACTION_NIGHT_MODE, "🌙 Alternar Modo Noche"},
+                {ACTION_OPTIMIZE_RAM, "🚀 Liberar RAM"},
+                {ACTION_SCREENSAVER, "🕒 Galería Salvapantallas"}
         };
 
         for (int i = 0; i < tapCounts.length; i++) {
@@ -299,6 +453,16 @@ public final class SmartTvFeatures {
             LinearLayout row = new LinearLayout(activity);
             row.setOrientation(LinearLayout.HORIZONTAL);
 
+            // Prominent button to pick ANY installed app on the TV
+            TextView pickAnyAppBtn = createActionPill(activity, "📱 Elegir CUALQUIER App instalada...", v ->
+                    showAnyAppPickerDialog(activity, taps, () ->
+                            currentTv.setText("Asignado a: " + describeAction(activity, getMiTapAction(activity, taps)))));
+            pickAnyAppBtn.setTextColor(0xFF80D5C8);
+            LinearLayout.LayoutParams anyLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, dp(activity, 38));
+            anyLp.rightMargin = dp(activity, 8);
+            row.addView(pickAnyAppBtn, anyLp);
+
             for (String[] opt : presetActions) {
                 final String actId = opt[0];
                 final String actLabel = opt[1];
@@ -308,7 +472,7 @@ public final class SmartTvFeatures {
                     Toast.makeText(activity, "✓ " + tapTitles[taps - 1] + " → " + actLabel, Toast.LENGTH_SHORT).show();
                 });
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.WRAP_CONTENT, dp(activity, 36));
+                        ViewGroup.LayoutParams.WRAP_CONTENT, dp(activity, 38));
                 lp.rightMargin = dp(activity, 8);
                 row.addView(chip, lp);
             }

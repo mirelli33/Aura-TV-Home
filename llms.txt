@@ -1,10 +1,10 @@
-# Gathin TV Home v2.6.0 & TV Aura Companion
+# Gathin TV Home v2.7.0 & TV Aura Companion
 
 > Ad-free, Material Design 3 + CleanYourTV v3.5 + tvOS-Launcher Android TV launcher and companion suite tuned for Xiaomi TVs (`MiTV-MSSP2` 720p / `volver` and `MiTV-MSSP3` 1080p / `machuca`).
 
 ## Core Artifacts
-- TV Launcher APK: `backup/GathinTVHome-v2.6.0.apk` (`com.gathin.tvhome`, ~670 KB, Java 17, Android API 26–34)
-- Mobile Companion APK ("TV Aura"): `backup/TVAura-v2.6.0.apk` (`com.gathin.tvcompanion`, ~28 KB, mDNS `_tvaura._tcp.` + HTTP `:8765`)
+- TV Launcher APK: `backup/GathinTVHome-v2.7.0.apk` (`com.gathin.tvhome`, ~685 KB, Java 17, Android API 26–34)
+- Mobile Companion APK ("TV Aura"): `backup/TVAura-v2.7.0.apk` (`com.gathin.tvcompanion`, ~31 KB, mDNS `_tvaura._tcp.` + HTTP `:8765`)
 - Embedded On-Air Web PWA: `http://<TV-IP>:8765` (`launcher/app/src/main/assets/companion.html`)
 - Deployment script: `build-and-install.ps1` (supports `-TvIp`, `-DebloatXiaomi`, `-DisablePrivateDns`, `-CheckAdbSecurity`)
 - Rollback script: `restore.ps1` (device-aware backup detection + safe `private_dns_mode opportunistic` rollback)

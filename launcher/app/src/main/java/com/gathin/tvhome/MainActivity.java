@@ -4169,6 +4169,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
         View btnMiMapper = view.findViewById(R.id.drawerBtnMiMapper);
         View btnWorldClock = view.findViewById(R.id.drawerBtnWorldClock);
         View btnFiles = view.findViewById(R.id.drawerBtnFiles);
+        View btnUpdate = view.findViewById(R.id.drawerBtnUpdate);
         View weatherCard = view.findViewById(R.id.drawerWeatherCard);
         View sysDns = view.findViewById(R.id.drawerSysDns);
         View sysMi = view.findViewById(R.id.drawerSysMiBtn);
@@ -4177,7 +4178,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
         View[] interactiveViews = {
                 btnOpt, btnInp, btnApps, btnClose,
                 btnRecents, btnContinue, btnBlackout, btnSearch, btnQr, btnProfile,
-                btnNight, btnBt, btnClockSaver, btnThemeStudio, btnInspector, btnMiMapper, btnWorldClock, btnFiles,
+                btnNight, btnBt, btnClockSaver, btnThemeStudio, btnInspector, btnMiMapper, btnWorldClock, btnFiles, btnUpdate,
                 weatherCard, sysDns, sysMi, scoreboardTv
         };
         for (View iv : interactiveViews) attachInteractiveModalButton(iv);
@@ -4253,7 +4254,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
         if (btnThemeStudio != null) {
             btnThemeStudio.setOnClickListener(v -> {
                 dialog.dismiss();
-                SmartTvFeatures.showThemeAndFestivalDialog(this);
+                ThemeGallery.showThemeGalleryDialog(this);
             });
         }
         if (btnInspector != null) {
@@ -4278,6 +4279,12 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
             btnFiles.setOnClickListener(v -> {
                 dialog.dismiss();
                 SmartTvFeatures.openFileManager(this);
+            });
+        }
+        if (btnUpdate != null) {
+            btnUpdate.setOnClickListener(v -> {
+                dialog.dismiss();
+                OtaUpdater.showUpdateDialog(this);
             });
         }
         if (weatherCard != null) {
@@ -4402,8 +4409,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
             bindTrendingPicks();
         });
         addSeparator(rows);
+        addMenuTextRow(rows, popup, "🎨 Galería Visual de Temas (36 Temas + Fotos)", () -> ThemeGallery.showThemeGalleryDialog(this));
         addMenuTextRow(rows, popup, getString(R.string.m3_wallpaper_menu), () -> showWallpaperSubmenu(anchor));
-        addMenuTextRow(rows, popup, "🎨 Estilo Visual, Dock y Festivales", () -> SmartTvFeatures.showThemeAndFestivalDialog(this));
+        addMenuTextRow(rows, popup, "⚙️ Estilo Fino (Dock, Cristal y Festivales)", () -> SmartTvFeatures.showThemeAndFestivalDialog(this));
         addMenuTextRow(rows, popup, getString(R.string.m3_dim_menu, MaterialThemeHelper.getDimPercent(this)), () -> showDimSubmenu(anchor));
         addMenuTextRow(rows, popup, getString(R.string.m3_night_mode_menu, MaterialThemeHelper.getNightModeLabel(this)), () -> {
             MaterialThemeHelper.cycleNightModeLevel(this);
@@ -4413,6 +4421,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
         addMenuTextRow(rows, popup, getString(R.string.m3_bluetooth_audio_menu), () -> SmartTvFeatures.showBluetoothQuickDialog(this));
         addMenuTextRow(rows, popup, "🎮 Botón Mi del Mando (1x / 2x / 3x)", () -> SmartTvFeatures.showButtonMapperDialog(this));
         addMenuTextRow(rows, popup, "🔍 Inspector Hardware, Códecs y Mando", () -> SmartTvFeatures.showTvInspectorDialog(this));
+        addMenuTextRow(rows, popup, "🔄 Buscar Actualización (GitHub OTA)", () -> OtaUpdater.showUpdateDialog(this));
         addMenuTextRow(rows, popup, getString(R.string.m3_optimize_ram), this::runOptimizeRam);
         int sleepRem = MaterialThemeHelper.getSleepRemainingMinutes();
         String sleepState = sleepRem > 0 ? getString(R.string.m3_sleep_minutes, sleepRem) : getString(R.string.m3_sleep_off);
@@ -4581,6 +4590,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
             bindTrendingPicks();
         });
         addSeparator(rows);
+        addMenuTextRow(rows, popup, "🎨 Galería Visual de Temas (36 Temas)", () -> ThemeGallery.showThemeGalleryDialog(this));
         addMenuTextRow(rows, popup, getString(R.string.m3_wallpaper_menu), () -> showWallpaperSubmenu(card));
         addMenuTextRow(rows, popup, getString(R.string.m3_dim_menu, MaterialThemeHelper.getDimPercent(this)), () -> showDimSubmenu(card));
         addMenuTextRow(rows, popup, getString(R.string.m3_night_mode_menu, MaterialThemeHelper.getNightModeLabel(this)), () -> {
@@ -4608,9 +4618,12 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
                 Toast.makeText(this, getString(R.string.m3_app_killed_toast, appLabel), Toast.LENGTH_SHORT).show();
             });
             addMenuTextRow(rows, popup, getString(R.string.m3_assign_mi_key, appLabel), () -> {
+                SmartTvFeatures.setMiTapAction(this, 1, pkg);
                 MaterialThemeHelper.setMiButtonPackage(this, pkg);
                 Toast.makeText(this, getString(R.string.m3_mi_key_assigned_toast, appLabel), Toast.LENGTH_LONG).show();
             });
+            addMenuTextRow(rows, popup, "🎮 Configurar Botón Mi (1x / 2x / 3x · Cualquier app)", () ->
+                    SmartTvFeatures.showButtonMapperDialog(this));
             if (appLibraryEnabled) {
                 addMenuTextRow(rows, popup, getString(R.string.library_remove_shortcut), () -> {
                     if (LibraryApps.save(this, pkg, false)) {
@@ -5092,6 +5105,21 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
 
     void openCompanionInspector() {
         SmartTvFeatures.showTvInspectorDialog(this);
+    }
+
+    void openCompanionThemeGallery() {
+        ThemeGallery.showThemeGalleryDialog(this);
+    }
+
+    void openCompanionUpdater() {
+        OtaUpdater.showUpdateDialog(this);
+    }
+
+    boolean applyCompanionThemeById(String themeId) {
+        ThemeGallery.ThemeSpec spec = ThemeGallery.findById(themeId);
+        if (spec == null) return false;
+        ThemeGallery.applyTheme(this, spec);
+        return true;
     }
 
     String toggleCompanionAdGuard() {

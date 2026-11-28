@@ -55,4 +55,19 @@ public class SmartTvFeaturesTest {
             assertTrue((p.primaryAccent & 0xFF000000) == 0xFF000000);
         }
     }
+
+    @Test
+    public void themeGalleryContainsAll36ThemesWithUniqueIds() {
+        java.util.List<ThemeGallery.ThemeSpec> catalog = ThemeGallery.getCatalog();
+        assertEquals(36, catalog.size());
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (ThemeGallery.ThemeSpec t : catalog) {
+            assertTrue("Duplicate theme id: " + t.id, seen.add(t.id));
+            assertTrue(t.columns >= 4 && t.columns <= 7);
+            assertNotNull(ThemeGallery.findById(t.id));
+        }
+        assertNotNull(ThemeGallery.findById("halloween"));
+        assertNotNull(ThemeGallery.findById("dock-glass"));
+        assertNotNull(ThemeGallery.findById("m3_solar"));
+    }
 }

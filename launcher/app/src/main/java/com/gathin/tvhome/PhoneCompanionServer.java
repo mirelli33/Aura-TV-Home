@@ -243,6 +243,13 @@ public final class PhoneCompanionServer {
                 sendResponse(out, "200 OK", "application/json; charset=utf-8", TvPrivacyAudit.runNetCheck().toJson().toString());
             } else if ("/api/apps".equals(path)) {
                 sendResponse(out, "200 OK", "application/json; charset=utf-8", buildInstalledAppsJson(ctx).toString());
+            } else if ("/api/themes".equals(path)) {
+                JSONObject th = new JSONObject();
+                try {
+                    th.put("ok", true);
+                    th.put("themes", ctx != null ? ThemeGallery.catalogToJson(ctx) : new JSONArray());
+                } catch (Throwable ignored) {}
+                sendResponse(out, "200 OK", "application/json; charset=utf-8", th.toString());
             } else if ("/api/config".equals(path)) {
                 if ("POST".equalsIgnoreCase(method)) {
                     sendResponse(out, "200 OK", "application/json; charset=utf-8", applyLookSheetConfig(act, ctx, params).toString());
@@ -320,7 +327,7 @@ public final class PhoneCompanionServer {
             obj.put("ok", true);
             obj.put("app", "Gathin TV Home");
             obj.put("companion", "TV Aura");
-            obj.put("version", "2.6.0");
+            obj.put("version", "2.7.0");
             obj.put("model", Build.MODEL != null ? Build.MODEL : "Android TV");
             obj.put("device", Build.DEVICE != null ? Build.DEVICE : "tv");
             obj.put("ip", getLocalIpAddress());
@@ -779,6 +786,45 @@ public final class PhoneCompanionServer {
                     if (act != null) mainHandler.post(act::refreshCompanionUi);
                     res.put("ok", true);
                     res.put("msg", msg);
+                    break;
+                }
+                case "theme_gallery": {
+                    if (act != null) mainHandler.post(act::openCompanionThemeGallery);
+                    res.put("ok", true);
+                    res.put("msg", "🎨 Galería Visual de Temas abierta en la TV");
+                    break;
+                }
+                case "check_update": {
+                    if (act != null) mainHandler.post(act::openCompanionUpdater);
+                    res.put("ok", true);
+                    res.put("msg", "🔄 Comprobando actualizaciones OTA desde GitHub en la TV...");
+                    break;
+                }
+                case "apply_theme": {
+                    String id = params.getOrDefault("id", "");
+                    ThemeGallery.ThemeSpec spec = ThemeGallery.findById(id);
+                    if (act != null && spec != null) {
+                        mainHandler.post(() -> act.applyCompanionThemeById(id));
+                        res.put("ok", true);
+                        res.put("msg", "🎨 Tema aplicado en TV: " + spec.name);
+                    } else {
+                        res.put("ok", false);
+                        res.put("msg", "Tema no encontrado: " + id);
+                    }
+                    break;
+                }
+                case "set_mi_key": {
+                    int taps = 1;
+                    try { taps = Integer.parseInt(params.getOrDefault("taps", "1")); } catch (Throwable ignored) {}
+                    String target = params.getOrDefault("target", "");
+                    if (!target.isEmpty()) {
+                        SmartTvFeatures.setMiTapAction(ctx, taps, target);
+                        res.put("ok", true);
+                        res.put("msg", "🎮 Botón Mi (" + taps + "x) → " + SmartTvFeatures.describeAction(ctx, target));
+                    } else {
+                        res.put("ok", false);
+                        res.put("msg", "Destino del botón Mi vacío");
+                    }
                     break;
                 }
                 default:

@@ -1,4 +1,4 @@
-# 🎮 Manual de Usuario y Controles del Mando (`Gathin TV Home v2.6.0` + `TV Aura`)
+# 🎮 Manual de Usuario y Controles del Mando (`Gathin TV Home v2.7.0` + `TV Aura`)
 
 Todo el control del launcher, la cartelera de tendencias `Free My TV`, las funciones Smart TV de `tvOS-Launcher`, la **Galería de 6 Salvapantallas**, el panel meteorológico de **5 Días con Selector de Ciudad**, el **Filtro Nocturno Cálido**, el **Quiet Guard Bluetooth**, el **Escudo AdGuard DNS en 1 Clic** y todas las mejoras de **`CleanYourTV v3.5`** están diseñados para manejarse **exclusivamente con el mando a distancia del televisor** (o desde tu móvil por Wi-Fi).
 
@@ -12,7 +12,7 @@ Todo el control del launcher, la cartelera de tendencias `Free My TV`, las funci
 | **Pulsación corta en `OK` (Centro)** | • Sobre una **App del Dock**: abre la aplicación y registra la sesión en el marcador de streaming.<br>• Sobre una **Tarjeta de Tendencias**: abre la **Ficha Interactiva** con póster 2:3 completo, sinopsis en español, botón de **Tráiler** y **Abrir en plataforma**.<br>• Sobre **`🌤️ Clima y Centro TV`**: abre el Centro de Control TV `v2.5.0`. |
 | **Mantener pulsado `OK` (1 segundo)** | • Sobre una **Tarjeta de Tendencias**: abre directamente su plataforma de streaming en un solo paso.<br>• Sobre cualquier **App o espacio del launcher**: abre el **Menú Contextual Material 3 (`36dp / 14.5sp`)**. |
 | **Botón `Home` (Casita)** | Vuelve inmediatamente al launcher (respuesta instantánea `<22ms`). |
-| **Botón `Mi` (`1x / 2x / 3x`)** | • **`1x` (1 pulsación):** Abre tu app favorita (por defecto **Movistar Plus+**).<br>• **`2x` (Doble pulsación):** Abre el **Selector Visual de Apps Recientes** (`▲ Arriba` cierra procesos).<br>• **`3x` (Triple pulsación):** Activa el **Modo Pantalla Negra / Solo Audio**.<br>*(100% personalizable desde Centro TV → **`🎮 Botón Mi`**).* |
+| **Botón `Mi` (`1x / 2x / 3x`)** | • **`1x` (1 pulsación):** Abre **CUALQUIER app instalada que tú elijas** (por defecto Movistar Plus+ — cambiable desde **Centro TV → `🎮 Botón Mi` → `📱 Elegir CUALQUIER App instalada...`**, manteniendo `OK` sobre cualquier app del inicio, o manteniendo pulsada cualquier app en **TV Aura**).<br>• **`2x` (Doble pulsación):** Abre el **Selector Visual de Apps Recientes** (o cualquier app/función).<br>• **`3x` (Triple pulsación):** Activa el **Modo Pantalla Negra / Solo Audio** (o cualquier app/función). |
 | **Botón `Atrás` (`Back`)** | • Si hay un menú o panel abierto: lo cierra.<br>• En la pantalla de inicio limpia: lanza la **Galería Multi-Salvapantallas (`ClockActivity`)**, donde **`◀ Izq` / `▶ Der`** cambia entre los **6 modos** (*Reloj M3, Lluvia Matrix, Synthwave 80s, Estanque Koi, Noticias en Vivo y Marco de Fotos*). |
 
 ---
@@ -21,7 +21,7 @@ Todo el control del launcher, la cartelera de tendencias `Free My TV`, las funci
 
 Pulsando en el botón **`🌤️ [Ciudad] °C · Centro TV`** se abre el panel interactivo con:
 - **Fila Smart TV:** **`🗂️ Recientes`** · **`🎬 Seguir Viendo`** · **`🌑 Solo Audio`** · **`🔎 Buscar TV`** · **`📲 QR Móvil`** · **`👤 Perfiles`**.
-- **Fila CleanYourTV y Utilidades:** **`🌙 Filtro Noche`** · **`🎧 Audio BT` (con Batería % + *Quiet Guard*)** · **`🕒 Galería Reloj`** · **`🎨 Estilo / Festival`** (Dock Glass/Single Row, Rim/Halo, Cielo Solar, Halloween/Diwali/Dussehra) · **`🔍 Inspector TV`** (Códecs AV1/HEVC/HDR + probador de mando) · **`🎮 Botón Mi (1x/2x/3x)`** · **`🌍 Reloj Mundial`** · **`📁 Archivos/USB`**.
+- **Fila CleanYourTV y Utilidades:** **`🌙 Filtro Noche`** · **`🎧 Audio BT` (con Batería % + *Quiet Guard*)** · **`🕒 Galería Reloj`** · **`🎨 Galería de Temas`** (**36 temas visuales con vista previa 16:9 + descarga HD + Mis Fotos**) · **`🔍 Inspector TV`** (Códecs AV1/HEVC/HDR + NetCheck + probador de mando) · **`🎮 Botón Mi (1x/2x/3x · cualquier app)`** · **`🌍 Reloj Mundial`** · **`📁 Archivos/USB`** · **`🔄 Actualizar TV` (OTA directo desde GitHub sin PC)**.
 - **Tarjetas Interactivas:**
   - **Tarjeta Clima (Izquierda):** Pulsa **`OK`** sobre la tarjeta para abrir la **Previsión de 5 Días** y cambiar de ciudad (*Adra, Almería, Granada, Málaga, Madrid, Barcelona, Sevilla, Valencia*).
   - **Tarjeta Estado Xiaomi TV (Derecha):** Muestra RAM libre, **CPU % y Temperatura °C en vivo**, almacenamiento interno, **AdGuard DNS en 1 Clic** (pulsa `OK` para activar/desactivar), **Botón Mi 1x/2x/3x** y **Marcador de Streaming** (pulsa `OK` para ver estadísticas y abrir plataformas).

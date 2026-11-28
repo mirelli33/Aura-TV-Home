@@ -168,7 +168,7 @@ public class PhoneMainActivity extends Activity {
         root.addView(statusBadge, badgeLp);
 
         tvHeadline = new TextView(this);
-        tvHeadline.setText("TV Aura v2.6.0");
+        tvHeadline.setText("TV Aura v2.7.0");
         tvHeadline.setTextColor(0xFFECF0F8);
         tvHeadline.setTextSize(TypedValue.COMPLEX_UNIT_SP, 24f);
         tvHeadline.setTypeface(Typeface.DEFAULT_BOLD);
@@ -466,6 +466,20 @@ public class PhoneMainActivity extends Activity {
         wpLp.bottomMargin = dp(8);
         lookCard.addView(btnUploadWp, wpLp);
 
+        TextView btnOpenGalleryTv = createActionButton("🎨 Abrir Galería Visual de 36 Temas en la TV",
+                0xFF1B4D3E, 0xFFCFFFCF, v -> sendAction("cmd=theme_gallery", false));
+        LinearLayout.LayoutParams tgLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        tgLp.bottomMargin = dp(8);
+        lookCard.addView(btnOpenGalleryTv, tgLp);
+
+        TextView btnCheckOta = createActionButton("🔄 Buscar Actualización del Launcher en GitHub (OTA)",
+                0xFF33260F, 0xFFFFDC96, v -> sendAction("cmd=check_update", true));
+        LinearLayout.LayoutParams otaLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        otaLp.bottomMargin = dp(8);
+        lookCard.addView(btnCheckOta, otaLp);
+
         GridLayout lookGrid = new GridLayout(this);
         lookGrid.setColumnCount(2);
         Object[][] lookActions = {
@@ -493,8 +507,8 @@ public class PhoneMainActivity extends Activity {
         }
         lookCard.addView(lookGrid);
 
-        // Card 6: Dynamic Installed TV Apps Launcher (fetches real apps from /api/apps)
-        LinearLayout appsCard = createCard(root, "6 · Apps Instaladas en tu TV (1 Toque)");
+        // Card 6: Dynamic Installed TV Apps Launcher (Tap = Open · Long-Press = Assign to Mi Button 1x)
+        LinearLayout appsCard = createCard(root, "6 · Apps Instaladas (Tocar = Abrir · Mantener = Botón Mi)");
         dynamicAppsGrid = new GridLayout(this);
         dynamicAppsGrid.setColumnCount(2);
         populateDefaultStreamingApps();
@@ -527,11 +541,18 @@ public class PhoneMainActivity extends Activity {
         }
     }
 
-    private void addDynamicAppButton(String label, final String pkg) {
+    private void addDynamicAppButton(final String label, final String pkg) {
         TextView btn = createActionButton(label, 0xFF1D293E, 0xFFECF0F8, v -> {
             try {
                 sendAction("cmd=launch&pkg=" + URLEncoder.encode(pkg, "UTF-8"), false);
             } catch (Throwable ignored) {}
+        });
+        btn.setOnLongClickListener(v -> {
+            v.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+            try {
+                sendAction("cmd=set_mi_key&taps=1&target=" + URLEncoder.encode(pkg, "UTF-8"), true);
+            } catch (Throwable ignored) {}
+            return true;
         });
         GridLayout.LayoutParams glp = new GridLayout.LayoutParams();
         glp.width = 0;

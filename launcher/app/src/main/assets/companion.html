@@ -73,7 +73,7 @@ select.inp,input[type=range]{width:100%;}
 <div class="wrap">
   <div class="hdr">
     <div>
-      <span class="live"><span class="live-dot"></span>ON AIR · TV AURA v2.6</span>
+      <span class="live"><span class="live-dot"></span>ON AIR · TV AURA v2.7</span>
       <h1 id="tvTitle">TV Aura Companion</h1>
       <p class="sub" id="tvSub">Conectando con tu Xiaomi TV por Wi-Fi...</p>
       <div class="chips" id="hdrChips"></div>
@@ -169,6 +169,7 @@ select.inp,input[type=range]{width:100%;}
         <label class="btn" style="cursor:pointer">♻️ Restaurar JSON<input type="file" accept=".json" style="display:none" onchange="restoreBackup(this)"></label>
         <button class="btn" onclick="act('inspector')">🔍 Inspector TV</button>
         <button class="btn" onclick="act('screensaver')">🕒 6 Salvapantallas</button>
+        <button class="btn btn-green" style="grid-column:span 2" onclick="act('check_update')">🔄 Buscar Actualización del Launcher (GitHub OTA)</button>
       </div>
     </div>
   </section>
@@ -239,7 +240,16 @@ select.inp,input[type=range]{width:100%;}
     </div>
 
     <div class="card">
-      <h2>Apps Reales Instaladas en tu Televisor</h2>
+      <h2>🎨 Galería Oficial de 36 Temas (1 Clic + Fondo HD en TV)</h2>
+      <div style="display:flex;gap:8px;margin-bottom:10px">
+        <button class="btn btn-primary" style="flex:1" onclick="act('theme_gallery')">📺 Abrir Galería Visual en la TV</button>
+      </div>
+      <div class="apps-grid" id="themesBox"><button class="btn">Cargando 36 temas...</button></div>
+    </div>
+
+    <div class="card">
+      <h2>Apps Reales Instaladas · Abrir o Asignar al Botón Mi (1x)</h2>
+      <p class="sub" style="margin-bottom:8px">Pulsa el botón principal para abrir la app o <b>🎯 Mi</b> para asignarla al botón Mi del mando.</p>
       <div class="apps-grid" id="appsBox"><button class="btn">Cargando apps...</button></div>
     </div>
   </section>
@@ -270,7 +280,7 @@ function showTab(idx, btn){
   document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected','false'));
   btn.setAttribute('aria-selected','true');
   document.querySelectorAll('.panel').forEach((p,i)=>p.classList.toggle('active', i===idx));
-  if (idx === 2) loadApps();
+  if (idx === 2) { loadThemes(); loadApps(); }
 }
 async function loadStatus(){
   try{
@@ -350,12 +360,30 @@ async function runNetCheck(){
   });
   document.getElementById('netHosts').innerHTML = h;
 }
+async function loadThemes(){
+  const r = await fetch('/api/themes', {headers: hdrs()});
+  const d = await r.json();
+  let h = '';
+  (d.themes||[]).forEach(t=>{
+    h += `<button class="btn ${t.active?'btn-green':''}" onclick="applyThemeId('${t.id}')">${t.active?'✓ ':''}${t.name}</button>`;
+  });
+  document.getElementById('themesBox').innerHTML = h || '<span class="sub">Sin temas</span>';
+}
+async function applyThemeId(id){
+  const r = await fetch('/api/action?cmd=apply_theme&id='+encodeURIComponent(id), {method:'POST', headers:hdrs()});
+  const d = await r.json(); toast(d.msg); loadThemes(); loadStatus();
+}
+async function setMiKey(pkg){
+  const r = await fetch('/api/action?cmd=set_mi_key&taps=1&target='+encodeURIComponent(pkg), {method:'POST', headers:hdrs()});
+  const d = await r.json(); toast(d.msg);
+}
 async function loadApps(){
   const r = await fetch('/api/apps', {headers: hdrs()});
   const d = await r.json();
   let h = '';
   (d.apps||[]).forEach(a=>{
-    h += `<button class="btn" onclick="launch('${a.pkg.replace(/'/g,"")}')">▶ ${a.label}</button>`;
+    const safe = a.pkg.replace(/'/g,"");
+    h += `<div style="display:flex;gap:4px"><button class="btn" style="flex:1" onclick="launch('${safe}')">▶ ${a.label}</button><button class="btn btn-amber" title="Asignar al botón Mi (1x)" onclick="setMiKey('${safe}')">🎯</button></div>`;
   });
   document.getElementById('appsBox').innerHTML = h || '<span class="sub">Sin apps detectadas</span>';
 }
