@@ -27,6 +27,7 @@ public final class LauncherSettingsActivity extends Activity {
     }
 
     static final String EXTRA_REORDER = "com.gathin.tvhome.extra.REORDER_FROM_SETTINGS";
+    public static final String EXTRA_OPEN_THEME_GALLERY = "open_theme_gallery";
     private SharedPreferences choices;
     private final TextView[] columnChoices = new TextView[4];
     private final TextView[] rowChoices = new TextView[4];
@@ -156,7 +157,10 @@ public final class LauncherSettingsActivity extends Activity {
             choices.edit().remove("columns").remove(Config.ROWS_BELOW_DOCK_KEY).remove("animations")
                     .remove("advanced_effects").remove(Config.WALLPAPER_CHOICE_KEY)
                     .remove(MaterialThemeHelper.KEY_WALLPAPER_PRESET)
+                    .remove(MaterialThemeHelper.KEY_COLOR_PALETTE)
+                    .remove(ThemeGallery.KEY_ACTIVE_THEME_ID)
                     .remove(Config.DOCK_OPACITY_KEY).remove(Config.CLOCK_FORMAT_KEY).remove(OpenOnStart.KEY).commit();
+            MaterialThemeHelper.invalidateWallpaperCache();
             Config current = Config.load(this);
             columns = current.columns;
             rowsBelowDock = current.rowsBelowDock;
@@ -201,19 +205,36 @@ public final class LauncherSettingsActivity extends Activity {
     private void showWallpaperPicker() {
         final String[][] entries = getPresetEntries();
         String currentId = MaterialThemeHelper.getCurrentPreset(this);
-        String[] labels = new String[entries.length];
-        int checked = 0;
+        String[] labels = new String[entries.length + 1];
+        labels[0] = "🎨 Galería Visual de Temas (37 Temas HD)";
+        int checked = -1;
         for (int i = 0; i < entries.length; i++) {
-            labels[i] = entries[i][1];
+            labels[i + 1] = entries[i][1];
             if (entries[i][0].equals(currentId)) {
-                checked = i;
+                checked = i + 1;
             }
         }
         new AlertDialog.Builder(this)
                 .setTitle(R.string.wallpaper_label)
                 .setSingleChoiceItems(labels, checked, (dialog, which) -> {
                     dialog.dismiss();
-                    MaterialThemeHelper.setCurrentPreset(this, entries[which][0]);
+                    if (which == 0) {
+                        setResult(RESULT_OK, new Intent().putExtra(EXTRA_OPEN_THEME_GALLERY, true));
+                        finish();
+                        return;
+                    }
+                    String selected = entries[which - 1][0];
+                    MaterialThemeHelper.setCurrentPreset(this, selected);
+                    SharedPreferences.Editor ed = choices.edit()
+                            .putString(Config.WALLPAPER_CHOICE_KEY, WallpaperRotation.CHOICE_NONE);
+                    if (selected.startsWith("preset:")) {
+                        ed.putString(MaterialThemeHelper.KEY_COLOR_PALETTE, selected);
+                        ed.putString(ThemeGallery.KEY_ACTIVE_THEME_ID, "m3_" + selected.substring(7));
+                    } else if (selected.startsWith("file:")) {
+                        ed.putString(ThemeGallery.KEY_ACTIVE_THEME_ID, "photo:" + selected.substring(5));
+                    }
+                    ed.apply();
+                    MaterialThemeHelper.invalidateWallpaperCache();
                     changed();
                     Toast.makeText(this, R.string.wallpaper_applied, Toast.LENGTH_SHORT).show();
                     refresh();
@@ -301,12 +322,16 @@ public final class LauncherSettingsActivity extends Activity {
         advancedChoice.setEnabled(animations);
         advancedChoice.setAlpha(animations ? 1f : 0.5f);
         String currentId = MaterialThemeHelper.getCurrentPreset(this);
-        String wpLabel = getString(R.string.m3_preset_indigo);
+        String wpLabel = null;
         for (String[] entry : getPresetEntries()) {
             if (entry[0].equals(currentId)) {
                 wpLabel = entry[1];
                 break;
             }
+        }
+        if (wpLabel == null) {
+            ThemeGallery.ThemeSpec activeTheme = ThemeGallery.findById(ThemeGallery.getActiveThemeId(this));
+            wpLabel = activeTheme != null ? activeTheme.name : getString(R.string.m3_preset_indigo);
         }
         wallpaperChoice.setText(getString(R.string.wallpaper_state, wpLabel));
         openOnStartChoice.setText(getString(R.string.open_on_start_state, openOnStartLabel()));
@@ -318,6 +343,8 @@ public final class LauncherSettingsActivity extends Activity {
                 || choices.contains("animations") || choices.contains("advanced_effects")
                 || choices.contains(Config.WALLPAPER_CHOICE_KEY)
                 || choices.contains(MaterialThemeHelper.KEY_WALLPAPER_PRESET)
+                || choices.contains(MaterialThemeHelper.KEY_COLOR_PALETTE)
+                || choices.contains(ThemeGallery.KEY_ACTIVE_THEME_ID)
                 || choices.contains(Config.DOCK_OPACITY_KEY)
                 || choices.contains(Config.CLOCK_FORMAT_KEY) || choices.contains(OpenOnStart.KEY);
     }

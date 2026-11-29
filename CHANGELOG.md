@@ -4,6 +4,21 @@ Registro completo de versiones, cambios arquitectónicos, mejoras de diseño y s
 
 ---
 
+## 🚀 Versión 2.9.0 (`v2.9.0`) — Motor de Fondos HD Offline + Tema Oficial **Marc Márquez #93 · MotoGP** + Pulido Visual 10-Foot y TV Aura
+**Fecha:** 29 de noviembre de 2026
+
+- **🖼️ Corrección Integral del Cambio de Fondo de Pantalla al Elegir Tema:**
+  - Los **26 fondos HD oficiales** (incluyendo el nuevo tema **Marc Márquez #93**) ahora van empaquetados offline dentro del APK (`assets/themes/`) para aplicarse al instante sin depender de descargas externas ni fallos silenciosos.
+  - Nueva capa dedicada de fondo con `CENTER_CROP` (sin deformar fotos verticales) y **crossfade suave de 350 ms**, sustituyendo el scrim opaco `#heroScrim` que ocultaba los fondos por una viñeta direccional equilibrada.
+  - Separación de la paleta Material You (`m3_color_palette`) respecto al archivo de fondo para que cada tema conserve sus colores de acento, `WeakReference` a la actividad viva tras `recreate()` y anulación automática de `WallpaperPlayer` heredado (`CHOICE_NONE`).
+- **🏍️ Nuevo Tema Oficial `Marc Márquez #93 · MotoGP` (37 Temas HD):** Fondo cinematográfico 16:9 nocturno en circuito con superbike #93 rojo/carbono y nueva paleta Material You `PRESET_RACING` (carmesí + obsidiana + halo de foco).
+- **🎨 Pulido UI 10-Foot y Rendimiento:**
+  - Corregido el contraste blanco sobre blanco en todos los botones enfocados de modales y Control Hub (`SmartTvFeatures` y `dialog_fmtv_drawer.xml`).
+  - Miniaturas HD reales con caché `LruCache` en la Galería Visual y en *"Mis Fotos"*, botón **"🎲 Sorpréndeme"**, acceso directo desde Ajustes del Launcher, píldoras superiores tintadas dinámicamente, transición suave de color en `GlassView`, base ahumada en `DockDecoration` sobre fondos claros, salvapantallas sincronizado (`ClockScene`) y renderizado sin asignaciones por frame en `ScreensaverCanvasView`.
+- **📱 Paridad en TV Aura (App Móvil + Web PWA `:8765`):** Soporte de autenticación **Token QR (`X-Aura-Token`)**, galería categorizada completa de 37 temas con muestras de color, control deslizante de atenuación (*Dimmer* `0%–70%`), botón de tema aleatorio y sincronización en vivo del Look Sheet sin borrar fondos HD.
+
+---
+
 ## 🚀 Versión 2.8.0 (`v2.8.0`) — Rebranding Completo a **Aura TV Home** + Ecosistema Unificado **TV Aura**
 **Fecha:** 28 de noviembre de 2026
 

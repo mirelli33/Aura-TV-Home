@@ -5,6 +5,23 @@
     android:layout_height="match_parent"
     android:background="#FF000000">
 
+    <!-- Full-screen Material You / ThemeGallery / Custom Photo wallpaper layers (aspect-safe crossfade). -->
+    <ImageView
+        android:id="@+id/wallpaperBack"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="centerCrop"
+        android:visibility="gone"
+        android:importantForAccessibility="no" />
+
+    <ImageView
+        android:id="@+id/wallpaperFront"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="centerCrop"
+        android:visibility="gone"
+        android:importantForAccessibility="no" />
+
     <!-- Time-of-day backdrop, drawn once a minute (config.xml sky_intensity; 0 keeps it hidden). -->
     <com.gathin.tvhome.SkyView
         android:id="@+id/sky"

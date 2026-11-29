@@ -3,9 +3,12 @@ package com.gathin.tvhome;
 import android.app.Dialog;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
 import android.graphics.LinearGradient;
+import android.graphics.Outline;
 import android.graphics.Paint;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
@@ -17,12 +20,17 @@ import android.graphics.drawable.Drawable;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.TextUtils;
+import android.util.Log;
+import android.util.LruCache;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewOutlineProvider;
 import android.view.Window;
+import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -34,30 +42,67 @@ import org.json.JSONObject;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.lang.ref.WeakReference;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
+import java.util.Random;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Visual On-TV Theme Gallery (v2.7.0) — 7 Material You Palettes + 29 Official CleanYourTV Themes
- * + Custom Photos. Keeps APK tiny (<700 KB) by rendering crisp 16:9 vector previews on-device
- * and downloading official HD theme wallpapers on demand from GitHub with local disk caching.
+ * Visual On-TV Theme Gallery (v2.8) — 7 Material You Palettes + 29 Official CleanYourTV Themes
+ * (25 bundled offline HD wallpapers in assets/themes/) + Custom Photos.
  */
 public final class ThemeGallery {
 
+    private static final String TAG = "TvHome.ThemeGallery";
     public static final String KEY_ACTIVE_THEME_ID = "m3_active_theme_id";
     private static final String RAW_BASE = "https://raw.githubusercontent.com/mirelli33/Aura-TV-Home/main/themes/";
 
     private static final ExecutorService DOWNLOAD_POOL = Executors.newFixedThreadPool(2);
+    private static final ExecutorService THUMB_POOL = Executors.newFixedThreadPool(2);
+    private static final ConcurrentHashMap<String, String> BUNDLED_ASSET_CACHE = new ConcurrentHashMap<>();
+    private static volatile WeakReference<MainActivity> activeActivityRef = new WeakReference<>(null);
     private static Handler mainHandler;
 
     private static Handler main() {
         if (mainHandler == null) mainHandler = new Handler(Looper.getMainLooper());
         return mainHandler;
+    }
+
+    public static void setActiveActivity(MainActivity activity) {
+        activeActivityRef = new WeakReference<>(activity);
+    }
+
+    private static MainActivity getLiveActivity() {
+        MainActivity a = activeActivityRef.get();
+        if (a == null || a.isFinishing() || a.isDestroyed()) return null;
+        return a;
+    }
+
+    public static String getBundledAssetPath(Context ctx, ThemeSpec spec) {
+        if (ctx == null || spec == null || spec.wallpaperRelPath == null || spec.wallpaperRelPath.isEmpty()) {
+            return null;
+        }
+        String cached = BUNDLED_ASSET_CACHE.get(spec.id);
+        if (cached != null) {
+            return cached.isEmpty() ? null : cached;
+        }
+        String ext = spec.wallpaperRelPath.endsWith(".png") ? ".png" : ".jpg";
+        String candidate = "themes/" + spec.id + ext;
+        try (InputStream is = ctx.getAssets().open(candidate)) {
+            BUNDLED_ASSET_CACHE.put(spec.id, candidate);
+            return candidate;
+        } catch (Throwable ignored) {
+            BUNDLED_ASSET_CACHE.put(spec.id, "");
+            return null;
+        }
     }
 
     public static final class ThemeSpec {
@@ -150,7 +195,9 @@ public final class ThemeGallery {
         l.add(new ThemeSpec("dussehra", "🌼 Dussehra Festivo", "festival", "Campana + caléndulas + HD", MaterialThemeHelper.PRESET_SUNSET,
                 "wallpaper.jpg", 5, 0, true, false, "halo", 0, "dussehra", 0xFF3A140A, 0xFF120809, 0xFFFFB23C));
 
-        // --- 26 Official CleanYourTV Themes ---
+        // --- 27 Official HD & Special Themes ---
+        l.add(new ThemeSpec("marc-marquez-93", "🏍️ Marc Márquez #93 · MotoGP", "cleanyourtv", "Rojo racing · Halo carmesí + HD", MaterialThemeHelper.PRESET_RACING,
+                "wallpaper.jpg", 5, 0, true, false, "halo", 0, "", 0xFF8E0F1D, 0xFF0A0608, 0xFFFF4D4F));
         l.add(new ThemeSpec("dock-glass", "💎 Dock Glass (1 Fila)", "cleanyourtv", "Cristal esmerilado Apple TV", MaterialThemeHelper.PRESET_INDIGO,
                 "", 5, 0, true, true, "glass", 0, "", 0xFF23253A, 0xFF0B0C14, 0xFFD0BCFF));
         l.add(new ThemeSpec("ambient-glass", "🏔️ Ambient Glass", "cleanyourtv", "Alpes suizos + Dock cristal", MaterialThemeHelper.PRESET_OCEAN,
@@ -212,6 +259,7 @@ public final class ThemeGallery {
         String activeId = getActiveThemeId(ctx);
         for (ThemeSpec t : ALL_THEMES) {
             try {
+                boolean bundled = getBundledAssetPath(ctx, t) != null;
                 arr.put(new JSONObject()
                         .put("id", t.id)
                         .put("name", t.name)
@@ -222,6 +270,10 @@ public final class ThemeGallery {
                         .put("singleRow", t.singleRow)
                         .put("festival", t.festival)
                         .put("hasHdWallpaper", !t.wallpaperRelPath.isEmpty())
+                        .put("bundled", bundled)
+                        .put("bgTop", String.format(Locale.US, "#%06X", t.bgTop & 0xFFFFFF))
+                        .put("bgBottom", String.format(Locale.US, "#%06X", t.bgBottom & 0xFFFFFF))
+                        .put("accent", String.format(Locale.US, "#%06X", t.accent & 0xFFFFFF))
                         .put("active", t.id.equals(activeId)));
             } catch (Throwable ignored) {
             }
@@ -231,6 +283,7 @@ public final class ThemeGallery {
 
     public static void applyTheme(final MainActivity activity, final ThemeSpec spec) {
         if (activity == null || spec == null) return;
+        setActiveActivity(activity);
         SharedPreferences sp = activity.getSharedPreferences(Config.SETTINGS_NAME, Context.MODE_PRIVATE);
         Config oldCfg = Config.load(activity);
         String oldFest = sp.getString("festival", "");
@@ -243,14 +296,23 @@ public final class ThemeGallery {
                 || oldCfg.skyIntensity != spec.skyIntensity
                 || !spec.festival.equals(oldFest);
 
-        File cachedImg = getCachedWallpaperFile(activity, spec);
-        String presetToSet = (cachedImg != null && cachedImg.isFile() && cachedImg.length() > 1024)
-                ? ("file:" + cachedImg.getAbsolutePath())
-                : spec.preset;
+        String bundledAsset = getBundledAssetPath(activity, spec);
+        File cachedImg = (bundledAsset == null) ? getCachedWallpaperFile(activity, spec) : null;
+        boolean hasCachedFile = cachedImg != null && cachedImg.isFile() && cachedImg.length() > 1024;
+        String presetToSet;
+        if (bundledAsset != null) {
+            presetToSet = "asset:" + bundledAsset;
+        } else if (hasCachedFile) {
+            presetToSet = "file:" + cachedImg.getAbsolutePath();
+        } else {
+            presetToSet = spec.preset;
+        }
 
         SharedPreferences.Editor ed = sp.edit();
         ed.putString(KEY_ACTIVE_THEME_ID, spec.id);
+        ed.putString(MaterialThemeHelper.KEY_COLOR_PALETTE, spec.preset);
         ed.putString(MaterialThemeHelper.KEY_WALLPAPER_PRESET, presetToSet);
+        ed.putString(Config.WALLPAPER_CHOICE_KEY, WallpaperRotation.CHOICE_NONE);
         ed.putInt("columns", spec.columns);
         ed.putInt(Config.ROWS_BELOW_DOCK_KEY, spec.rowsBelow);
         ed.putBoolean("dock_glass", spec.dockGlass);
@@ -266,23 +328,40 @@ public final class ThemeGallery {
         if (layoutChanged) {
             activity.recreate();
         } else {
+            activity.syncSettingsRevision();
             activity.refreshCompanionUi();
         }
 
-        if (!spec.wallpaperRelPath.isEmpty() && (cachedImg == null || !cachedImg.isFile() || cachedImg.length() <= 1024)) {
+        if (!spec.wallpaperRelPath.isEmpty() && bundledAsset == null && !hasCachedFile) {
             Toast.makeText(activity, "🎨 Tema " + spec.name + " aplicado · Descargando fondo HD...", Toast.LENGTH_SHORT).show();
-            downloadThemeWallpaperAsync(activity.getApplicationContext(), activity, spec);
+            downloadThemeWallpaperAsync(activity.getApplicationContext(), spec);
         } else {
             Toast.makeText(activity, "🎨 Tema aplicado: " + spec.name, Toast.LENGTH_SHORT).show();
         }
     }
 
+    public static void applyRandomTheme(MainActivity activity) {
+        if (activity == null || ALL_THEMES.isEmpty()) return;
+        String currentId = getActiveThemeId(activity);
+        List<ThemeSpec> candidates = new ArrayList<>();
+        for (ThemeSpec t : ALL_THEMES) {
+            if (!t.id.equalsIgnoreCase(currentId)) {
+                candidates.add(t);
+            }
+        }
+        if (candidates.isEmpty()) candidates.addAll(ALL_THEMES);
+        ThemeSpec chosen = candidates.get(new Random().nextInt(candidates.size()));
+        applyTheme(activity, chosen);
+    }
+
     public static void applyCustomPhoto(MainActivity activity, File photo) {
         if (activity == null || photo == null || !photo.isFile()) return;
+        setActiveActivity(activity);
         SharedPreferences sp = activity.getSharedPreferences(Config.SETTINGS_NAME, Context.MODE_PRIVATE);
         sp.edit()
                 .putString(KEY_ACTIVE_THEME_ID, "photo:" + photo.getAbsolutePath())
                 .putString(MaterialThemeHelper.KEY_WALLPAPER_PRESET, "file:" + photo.getAbsolutePath())
+                .putString(Config.WALLPAPER_CHOICE_KEY, WallpaperRotation.CHOICE_NONE)
                 .apply();
         MaterialThemeHelper.invalidateWallpaperCache();
         activity.refreshCompanionUi();
@@ -297,19 +376,22 @@ public final class ThemeGallery {
         return new File(dir, spec.id + ext);
     }
 
-    private static void downloadThemeWallpaperAsync(final Context appCtx, final MainActivity activity, final ThemeSpec spec) {
+    private static void downloadThemeWallpaperAsync(final Context appCtx, final ThemeSpec spec) {
         DOWNLOAD_POOL.execute(() -> {
             HttpURLConnection conn = null;
+            boolean ok = false;
             try {
                 String urlStr = RAW_BASE + spec.id + "/" + spec.wallpaperRelPath;
                 File dest = getCachedWallpaperFile(appCtx, spec);
                 if (dest == null) return;
                 File tmp = new File(dest.getAbsolutePath() + ".tmp");
                 conn = (HttpURLConnection) new URL(urlStr).openConnection();
+                conn.setInstanceFollowRedirects(true);
                 conn.setConnectTimeout(6000);
                 conn.setReadTimeout(12000);
                 conn.setRequestProperty("User-Agent", "AuraTVHome/2.8");
-                if (conn.getResponseCode() == 200) {
+                int code = conn.getResponseCode();
+                if (code == HttpURLConnection.HTTP_OK) {
                     try (InputStream in = conn.getInputStream(); FileOutputStream out = new FileOutputStream(tmp)) {
                         byte[] buf = new byte[8192];
                         int n;
@@ -318,24 +400,38 @@ public final class ThemeGallery {
                     if (tmp.length() > 1024) {
                         if (dest.exists()) dest.delete();
                         tmp.renameTo(dest);
+                        ok = true;
                         SharedPreferences sp = appCtx.getSharedPreferences(Config.SETTINGS_NAME, Context.MODE_PRIVATE);
                         if (spec.id.equals(sp.getString(KEY_ACTIVE_THEME_ID, ""))) {
                             sp.edit().putString(MaterialThemeHelper.KEY_WALLPAPER_PRESET, "file:" + dest.getAbsolutePath()).apply();
                             MaterialThemeHelper.invalidateWallpaperCache();
                             main().post(() -> {
-                                if (!activity.isFinishing()) {
-                                    activity.refreshCompanionUi();
-                                    Toast.makeText(activity, "🖼️ Fondo HD listo: " + spec.name, Toast.LENGTH_SHORT).show();
+                                MainActivity live = getLiveActivity();
+                                if (live != null) {
+                                    live.refreshCompanionUi();
+                                    Toast.makeText(live, "🖼️ Fondo HD listo: " + spec.name, Toast.LENGTH_SHORT).show();
                                 }
                             });
                         }
                     } else {
+                        Log.w(TAG, "Downloaded wallpaper too small for " + spec.id + " (" + tmp.length() + " B)");
                         tmp.delete();
                     }
+                } else {
+                    Log.w(TAG, "HTTP " + code + " downloading wallpaper for " + spec.id + " (" + urlStr + ")");
                 }
-            } catch (Throwable ignored) {
+            } catch (Throwable t) {
+                Log.w(TAG, "Failed downloading wallpaper for " + spec.id + ": " + t.getMessage(), t);
             } finally {
                 if (conn != null) conn.disconnect();
+            }
+            if (!ok) {
+                main().post(() -> {
+                    MainActivity live = getLiveActivity();
+                    if (live != null) {
+                        Toast.makeText(live, "⚠️ Sin conexión para fondo HD · Usando paleta del tema", Toast.LENGTH_SHORT).show();
+                    }
+                });
             }
         });
     }
@@ -357,6 +453,19 @@ public final class ThemeGallery {
             w.setDimAmount(0.74f);
         }
 
+        // Per-dialog RGB_565 thumbnail cache (~240x135 ≈ 64 KB each, capped at ~6 MB)
+        final LruCache<String, Bitmap> thumbCache = new LruCache<String, Bitmap>(6 * 1024) {
+            @Override
+            protected int sizeOf(String key, Bitmap value) {
+                return Math.max(1, value.getByteCount() / 1024);
+            }
+        };
+        final AtomicBoolean dialogDismissed = new AtomicBoolean(false);
+        dialog.setOnDismissListener(d -> {
+            dialogDismissed.set(true);
+            thumbCache.evictAll();
+        });
+
         LinearLayout root = new LinearLayout(activity);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundResource(R.drawable.glass_panel);
@@ -375,7 +484,7 @@ public final class ThemeGallery {
         titleBox.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         TextView kicker = new TextView(activity);
-        kicker.setText("🎨 GALERÍA VISUAL AURA TV HOME · 36 TEMAS HD + MIS FOTOS");
+        kicker.setText("🎨 GALERÍA VISUAL AURA TV HOME · 37 TEMAS HD + MIS FOTOS");
         kicker.setTextColor(0xFFD0BCFF);
         kicker.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
         kicker.setTypeface(Typeface.DEFAULT_BOLD);
@@ -389,6 +498,14 @@ public final class ThemeGallery {
         sub.setPadding(0, dp(activity, 2), 0, 0);
         titleBox.addView(sub);
         header.addView(titleBox);
+
+        TextView btnSurprise = SmartTvFeatures.createActionPill(activity, "🎲 Sorpréndeme", v -> {
+            dialog.dismiss();
+            applyRandomTheme(activity);
+        });
+        LinearLayout.LayoutParams surpLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(activity, 36));
+        surpLp.rightMargin = dp(activity, 8);
+        header.addView(btnSurprise, surpLp);
 
         TextView btnAdvanced = SmartTvFeatures.createActionPill(activity, "⚙️ Ajustes Finos", v -> {
             dialog.dismiss();
@@ -425,9 +542,9 @@ public final class ThemeGallery {
         gridContainer.setPadding(dp(activity, 4), dp(activity, 4), dp(activity, 4), dp(activity, 12));
 
         final String[][] cats = {
-                {"all", "✨ Todos (36)"},
+                {"all", "✨ Todos (37)"},
                 {"m3", "🎨 Material You (7)"},
-                {"cleanyourtv", "🖼️ Galería HD (26)"},
+                {"cleanyourtv", "🖼️ Galería HD (27)"},
                 {"festival", "🎉 Festivales (3)"},
                 {"photos", "📷 Mis Fotos"}
         };
@@ -466,7 +583,7 @@ public final class ThemeGallery {
                     }
                     final File f = photos.get(i);
                     boolean isAct = ("photo:" + f.getAbsolutePath()).equals(currentActiveId);
-                    View card = buildPhotoCard(activity, f, isAct, () -> {
+                    View card = buildPhotoCard(activity, f, isAct, thumbCache, dialogDismissed, () -> {
                         dialog.dismiss();
                         applyCustomPhoto(activity, f);
                     });
@@ -504,7 +621,7 @@ public final class ThemeGallery {
                 }
                 final ThemeSpec spec = filtered.get(i);
                 boolean isAct = spec.id.equals(currentActiveId);
-                View card = buildThemeCard(activity, spec, isAct, () -> {
+                View card = buildThemeCard(activity, spec, isAct, thumbCache, dialogDismissed, () -> {
                     dialog.dismiss();
                     applyTheme(activity, spec);
                 });
@@ -555,7 +672,9 @@ public final class ThemeGallery {
         }
     }
 
-    private static View buildThemeCard(Context ctx, ThemeSpec spec, boolean isActive, Runnable onClick) {
+    private static View buildThemeCard(Context ctx, ThemeSpec spec, boolean isActive,
+                                       LruCache<String, Bitmap> thumbCache, AtomicBoolean dismissed,
+                                       Runnable onClick) {
         LinearLayout card = new LinearLayout(ctx);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setBackgroundResource(R.drawable.fmtv_card_frame);
@@ -565,10 +684,59 @@ public final class ThemeGallery {
         card.setOnClickListener(v -> onClick.run());
         SmartTvFeatures.attachMicroSpring(card);
 
-        // 16:9 Vector Mini TV Mockup Preview
-        View preview = new View(ctx);
-        preview.setBackground(new ThemePreviewDrawable(spec, isActive, dp(ctx, 10)));
-        card.addView(preview, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(ctx, 96)));
+        // 16:9 Mini TV Mockup Preview (instant vector placeholder + async real HD thumbnail)
+        int radiusPx = dp(ctx, 10);
+        FrameLayout previewFrame = new FrameLayout(ctx);
+        clipRounded(previewFrame, radiusPx);
+
+        ImageView thumbIv = new ImageView(ctx);
+        thumbIv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        thumbIv.setVisibility(View.GONE);
+        previewFrame.addView(thumbIv, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        ThemePreviewDrawable overlayDrawable = new ThemePreviewDrawable(spec, isActive, radiusPx, dp(ctx, 1));
+        View overlayView = new View(ctx);
+        overlayView.setBackground(overlayDrawable);
+        previewFrame.addView(overlayView, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        card.addView(previewFrame, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(ctx, 96)));
+
+        // Load real HD thumbnail asynchronously if bundled or cached
+        String bundledAsset = getBundledAssetPath(ctx, spec);
+        File cachedImg = (bundledAsset == null) ? getCachedWallpaperFile(ctx, spec) : null;
+        final String thumbKey = bundledAsset != null ? ("asset:" + bundledAsset)
+                : (cachedImg != null && cachedImg.isFile() && cachedImg.length() > 1024
+                ? ("file:" + cachedImg.getAbsolutePath()) : null);
+        if (thumbKey != null) {
+            Bitmap cachedBmp = thumbCache.get(thumbKey);
+            if (cachedBmp != null && !cachedBmp.isRecycled()) {
+                thumbIv.setImageBitmap(cachedBmp);
+                thumbIv.setVisibility(View.VISIBLE);
+                overlayDrawable.setHasThumbnail(true);
+            } else {
+                final Context appCtx = ctx.getApplicationContext();
+                final String assetPath = bundledAsset;
+                final File fileRef = cachedImg;
+                THUMB_POOL.execute(() -> {
+                    if (dismissed.get()) return;
+                    Bitmap bmp = assetPath != null
+                            ? decodeAssetThumbnail(appCtx, assetPath, 240, 135)
+                            : decodeFileThumbnail(fileRef, 240, 135);
+                    if (bmp == null || dismissed.get()) return;
+                    thumbCache.put(thumbKey, bmp);
+                    main().post(() -> {
+                        if (dismissed.get()) return;
+                        thumbIv.setImageBitmap(bmp);
+                        thumbIv.setAlpha(0f);
+                        thumbIv.setVisibility(View.VISIBLE);
+                        thumbIv.animate().alpha(1f).setDuration(160).start();
+                        overlayDrawable.setHasThumbnail(true);
+                    });
+                });
+            }
+        }
 
         TextView title = new TextView(ctx);
         title.setText((isActive ? "✓ " : "") + spec.name);
@@ -594,31 +762,70 @@ public final class ThemeGallery {
         return card;
     }
 
-    private static View buildPhotoCard(Context ctx, File photo, boolean isActive, Runnable onClick) {
+    private static View buildPhotoCard(Context ctx, File photo, boolean isActive,
+                                       LruCache<String, Bitmap> thumbCache, AtomicBoolean dismissed,
+                                       Runnable onClick) {
         LinearLayout card = new LinearLayout(ctx);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setBackgroundResource(R.drawable.fmtv_card_frame);
-        card.setPadding(dp(ctx, 12), dp(ctx, 12), dp(ctx, 12), dp(ctx, 12));
+        card.setPadding(dp(ctx, 10), dp(ctx, 10), dp(ctx, 10), dp(ctx, 10));
         card.setFocusable(true);
         card.setClickable(true);
         card.setOnClickListener(v -> onClick.run());
         SmartTvFeatures.attachMicroSpring(card);
 
-        TextView icon = new TextView(ctx);
-        icon.setText(isActive ? "✅ 📷 Foto Activa" : "📷 Foto Personalizada");
-        icon.setTextColor(isActive ? 0xFF80D5C8 : 0xFFD0BCFF);
-        icon.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
-        icon.setTypeface(Typeface.DEFAULT_BOLD);
-        card.addView(icon);
+        // 16:9 Photo Thumbnail Preview
+        int radiusPx = dp(ctx, 10);
+        FrameLayout previewFrame = new FrameLayout(ctx);
+        clipRounded(previewFrame, radiusPx);
+
+        ImageView thumbIv = new ImageView(ctx);
+        thumbIv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        thumbIv.setVisibility(View.GONE);
+        previewFrame.addView(thumbIv, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        ThemeSpec photoStub = new ThemeSpec("photo", photo.getName(), "photos", "", MaterialThemeHelper.PRESET_INDIGO,
+                "photo", 5, 0, true, false, "glass", 0, "", 0xFF2B2440, 0xFF100E17, 0xFFD0BCFF);
+        ThemePreviewDrawable overlayDrawable = new ThemePreviewDrawable(photoStub, isActive, radiusPx, dp(ctx, 1));
+        View overlayView = new View(ctx);
+        overlayView.setBackground(overlayDrawable);
+        previewFrame.addView(overlayView, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        card.addView(previewFrame, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(ctx, 96)));
+
+        final String thumbKey = "photo:" + photo.getAbsolutePath() + "@" + photo.lastModified();
+        Bitmap cachedBmp = thumbCache.get(thumbKey);
+        if (cachedBmp != null && !cachedBmp.isRecycled()) {
+            thumbIv.setImageBitmap(cachedBmp);
+            thumbIv.setVisibility(View.VISIBLE);
+            overlayDrawable.setHasThumbnail(true);
+        } else {
+            THUMB_POOL.execute(() -> {
+                if (dismissed.get()) return;
+                Bitmap bmp = decodeFileThumbnail(photo, 240, 135);
+                if (bmp == null || dismissed.get()) return;
+                thumbCache.put(thumbKey, bmp);
+                main().post(() -> {
+                    if (dismissed.get()) return;
+                    thumbIv.setImageBitmap(bmp);
+                    thumbIv.setAlpha(0f);
+                    thumbIv.setVisibility(View.VISIBLE);
+                    thumbIv.animate().alpha(1f).setDuration(160).start();
+                    overlayDrawable.setHasThumbnail(true);
+                });
+            });
+        }
 
         TextView name = new TextView(ctx);
-        name.setText(photo.getName());
-        name.setTextColor(0xFFFFFFFF);
-        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
+        name.setText((isActive ? "✓ " : "📷 ") + photo.getName());
+        name.setTextColor(isActive ? 0xFF80D5C8 : 0xFFFFFFFF);
+        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
         name.setTypeface(Typeface.DEFAULT_BOLD);
         name.setSingleLine(true);
         name.setEllipsize(TextUtils.TruncateAt.END);
-        name.setPadding(0, dp(ctx, 6), 0, dp(ctx, 2));
+        name.setPadding(dp(ctx, 2), dp(ctx, 8), dp(ctx, 2), dp(ctx, 2));
         card.addView(name);
 
         TextView size = new TextView(ctx);
@@ -626,22 +833,94 @@ public final class ThemeGallery {
         size.setText(kb + " KB · Pulsa OK para aplicar");
         size.setTextColor(0xB3F3EDF7);
         size.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+        size.setPadding(dp(ctx, 2), 0, dp(ctx, 2), 0);
         card.addView(size);
         return card;
     }
 
-    /** Crisp 16:9 vector TV home mockup preview drawable (zero bitmap allocations). */
+    private static Bitmap decodeAssetThumbnail(Context ctx, String relPath, int reqW, int reqH) {
+        try {
+            BitmapFactory.Options opts = new BitmapFactory.Options();
+            opts.inJustDecodeBounds = true;
+            try (InputStream is = ctx.getAssets().open(relPath)) {
+                BitmapFactory.decodeStream(is, null, opts);
+            }
+            if (opts.outWidth <= 0 || opts.outHeight <= 0) return null;
+            int sample = 1;
+            while (opts.outWidth / (sample * 2) >= reqW && opts.outHeight / (sample * 2) >= reqH) {
+                sample *= 2;
+            }
+            opts.inJustDecodeBounds = false;
+            opts.inSampleSize = sample;
+            opts.inPreferredConfig = Bitmap.Config.RGB_565;
+            try (InputStream is = ctx.getAssets().open(relPath)) {
+                return BitmapFactory.decodeStream(is, null, opts);
+            }
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static Bitmap decodeFileThumbnail(File file, int reqW, int reqH) {
+        if (file == null || !file.isFile()) return null;
+        try {
+            BitmapFactory.Options opts = new BitmapFactory.Options();
+            opts.inJustDecodeBounds = true;
+            BitmapFactory.decodeFile(file.getPath(), opts);
+            if (opts.outWidth <= 0 || opts.outHeight <= 0) return null;
+            int sample = 1;
+            while (opts.outWidth / (sample * 2) >= reqW && opts.outHeight / (sample * 2) >= reqH) {
+                sample *= 2;
+            }
+            opts.inJustDecodeBounds = false;
+            opts.inSampleSize = sample;
+            opts.inPreferredConfig = Bitmap.Config.RGB_565;
+            return BitmapFactory.decodeFile(file.getPath(), opts);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static void clipRounded(View v, final float radiusPx) {
+        v.setOutlineProvider(new ViewOutlineProvider() {
+            @Override
+            public void getOutline(View view, Outline outline) {
+                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), radiusPx);
+            }
+        });
+        v.setClipToOutline(true);
+    }
+
+    /**
+     * Crisp 16:9 TV home mockup preview drawable.
+     * Renders full vector gradient placeholder before an HD thumbnail finishes decoding,
+     * then switches to a translucent scrim + mini dock/clock silhouette + HD/ACTIVO badges over the photo.
+     */
     private static final class ThemePreviewDrawable extends Drawable {
         private final ThemeSpec spec;
         private final boolean active;
         private final float radius;
+        private final float dpPx;
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF rf = new RectF();
+        private final RectF badgeRf = new RectF();
+        private boolean hasThumbnail;
 
-        ThemePreviewDrawable(ThemeSpec spec, boolean active, float radius) {
+        ThemePreviewDrawable(ThemeSpec spec, boolean active, float radius, float dpPx) {
             this.spec = spec;
             this.active = active;
             this.radius = radius;
+            this.dpPx = Math.max(1f, dpPx);
+            textPaint.setTypeface(Typeface.DEFAULT_BOLD);
+            textPaint.setTextSize(8.5f * this.dpPx);
+        }
+
+        void setHasThumbnail(boolean hasThumb) {
+            if (this.hasThumbnail != hasThumb) {
+                this.hasThumbnail = hasThumb;
+                invalidateSelf();
+            }
         }
 
         @Override
@@ -650,32 +929,44 @@ public final class ThemeGallery {
             if (b.width() <= 0 || b.height() <= 0) return;
             rf.set(b);
 
-            // 1. Background gradient
             paint.setStyle(Paint.Style.FILL);
-            paint.setShader(new LinearGradient(b.left, b.top, b.right, b.bottom,
-                    spec.bgTop, spec.bgBottom, Shader.TileMode.CLAMP));
-            c.drawRoundRect(rf, radius, radius, paint);
-            paint.setShader(null);
+            if (!hasThumbnail) {
+                // 1. Placeholder background gradient + subtle accent glow
+                paint.setShader(new LinearGradient(b.left, b.top, b.right, b.bottom,
+                        spec.bgTop, spec.bgBottom, Shader.TileMode.CLAMP));
+                c.drawRoundRect(rf, radius, radius, paint);
+                paint.setShader(null);
 
-            // 2. Subtle top-right accent glow
-            paint.setColor((0x44 << 24) | (spec.accent & 0x00FFFFFF));
-            c.drawCircle(b.right - b.width() * 0.22f, b.top + b.height() * 0.28f, b.height() * 0.34f, paint);
+                paint.setColor((0x44 << 24) | (spec.accent & 0x00FFFFFF));
+                c.drawCircle(b.right - b.width() * 0.22f, b.top + b.height() * 0.28f, b.height() * 0.34f, paint);
+            } else {
+                // 1b. Subtle top+bottom scrim over real HD thumbnail for crisp silhouette & badges
+                paint.setShader(new LinearGradient(0, b.top, 0, b.bottom,
+                        new int[]{0x55000000, 0x08000000, 0x8A000000},
+                        new float[]{0f, 0.48f, 1f}, Shader.TileMode.CLAMP));
+                c.drawRoundRect(rf, radius, radius, paint);
+                paint.setShader(null);
+            }
 
-            // 3. Mini clock bar top-left & status pills top-right
-            paint.setColor(0xDDFFFFFF);
-            c.drawRoundRect(b.left + b.width() * 0.07f, b.top + b.height() * 0.14f,
-                    b.left + b.width() * 0.28f, b.top + b.height() * 0.27f, 4f, 4f, paint);
-            paint.setColor(0x66FFFFFF);
-            c.drawRoundRect(b.right - b.width() * 0.26f, b.top + b.height() * 0.16f,
-                    b.right - b.width() * 0.07f, b.top + b.height() * 0.24f, 6f, 6f, paint);
+            // 2. Mini clock bar top-left (hidden when ✓ ACTIVO badge occupies top-left) & status pill top-right
+            if (!active) {
+                paint.setColor(hasThumbnail ? 0xCCFFFFFF : 0xDDFFFFFF);
+                c.drawRoundRect(b.left + b.width() * 0.07f, b.top + b.height() * 0.14f,
+                        b.left + b.width() * 0.26f, b.top + b.height() * 0.25f, 4f, 4f, paint);
+            }
+            if (spec.wallpaperRelPath.isEmpty()) {
+                paint.setColor(0x66FFFFFF);
+                c.drawRoundRect(b.right - b.width() * 0.24f, b.top + b.height() * 0.16f,
+                        b.right - b.width() * 0.07f, b.top + b.height() * 0.23f, 6f, 6f, paint);
+            }
 
-            // 4. Mini Dock tray at bottom
+            // 3. Mini Dock tray at bottom
             float dockL = b.left + b.width() * 0.06f;
             float dockR = b.right - b.width() * 0.06f;
-            float dockT = b.bottom - b.height() * (spec.singleRow ? 0.36f : 0.42f);
+            float dockT = b.bottom - b.height() * (spec.singleRow ? 0.34f : 0.40f);
             float dockB = b.bottom - b.height() * 0.10f;
             if (spec.dockGlass) {
-                paint.setColor(0x28FFFFFF);
+                paint.setColor(hasThumbnail ? 0x36FFFFFF : 0x28FFFFFF);
                 c.drawRoundRect(dockL, dockT, dockR, dockB, 8f, 8f, paint);
             }
 
@@ -688,7 +979,7 @@ public final class ThemeGallery {
             for (int i = 0; i < cols; i++) {
                 float tl = dockL + gap + i * (tileW + gap);
                 paint.setStyle(Paint.Style.FILL);
-                paint.setColor(i == 0 ? ((0xAA << 24) | (spec.accent & 0x00FFFFFF)) : 0x38FFFFFF);
+                paint.setColor(i == 0 ? ((0xCC << 24) | (spec.accent & 0x00FFFFFF)) : 0x45FFFFFF);
                 c.drawRoundRect(tl, tileT, tl + tileW, tileB, 5f, 5f, paint);
                 if (i == 0) {
                     paint.setStyle(Paint.Style.STROKE);
@@ -699,14 +990,36 @@ public final class ThemeGallery {
                 }
             }
 
-            // 5. Active indicator border
+            // 4. HD badge top-right
+            if (!spec.wallpaperRelPath.isEmpty()) {
+                drawBadge(c, "HD", b.right - 6f * dpPx, b.top + 6f * dpPx, true, 0xB80A0C12, 0xFFFFFFFF);
+            }
+
+            // 5. ✓ ACTIVO badge top-left & active teal border
             if (active) {
+                drawBadge(c, "✓ ACTIVO", b.left + 6f * dpPx, b.top + 6f * dpPx, false, 0xE60D4A43, 0xFF80D5C8);
                 paint.setStyle(Paint.Style.STROKE);
-                paint.setStrokeWidth(3f);
+                paint.setStrokeWidth(2.6f * dpPx);
                 paint.setColor(0xFF80D5C8);
                 c.drawRoundRect(rf, radius, radius, paint);
                 paint.setStyle(Paint.Style.FILL);
             }
+        }
+
+        private void drawBadge(Canvas c, String label, float anchorX, float topY, boolean alignRight, int bgColor, int fgColor) {
+            float textW = textPaint.measureText(label);
+            float padH = 5f * dpPx;
+            float badgeH = 14f * dpPx;
+            float badgeW = textW + padH * 2f;
+            float left = alignRight ? (anchorX - badgeW) : anchorX;
+            badgeRf.set(left, topY, left + badgeW, topY + badgeH);
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(bgColor);
+            c.drawRoundRect(badgeRf, 5f * dpPx, 5f * dpPx, paint);
+            textPaint.setColor(fgColor);
+            Paint.FontMetrics fm = textPaint.getFontMetrics();
+            float baseline = badgeRf.centerY() - (fm.ascent + fm.descent) / 2f;
+            c.drawText(label, left + padH, baseline, textPaint);
         }
 
         @Override public void setAlpha(int alpha) {}

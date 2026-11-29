@@ -17,7 +17,10 @@ import android.net.nsd.NsdServiceInfo;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.text.Editable;
 import android.text.InputType;
+import android.text.TextUtils;
+import android.text.TextWatcher;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
@@ -71,10 +74,36 @@ public class PhoneMainActivity extends Activity {
 
     private static final String PREFS = "tvaura_companion";
     private static final String KEY_HOST = "tv_host";
+    private static final String KEY_TOKEN = "tv_aura_token";
     private static final String KEY_BACKUP_SNAPSHOT = "tv_backup_json";
     private static final int PORT = 8765;
     private static final int REQ_PICK_WALLPAPER = 401;
     private static final String NSD_TYPE = "_tvaura._tcp.";
+
+    private static final class ThemeItem {
+        final String id;
+        final String name;
+        final String category;
+        final String subtitle;
+        final boolean hasHdWallpaper;
+        boolean active;
+        final int bgTop;
+        final int bgBottom;
+        final int accent;
+
+        ThemeItem(String id, String name, String category, String subtitle,
+                  boolean hasHdWallpaper, boolean active, int bgTop, int bgBottom, int accent) {
+            this.id = id;
+            this.name = name;
+            this.category = category;
+            this.subtitle = subtitle;
+            this.hasHdWallpaper = hasHdWallpaper;
+            this.active = active;
+            this.bgTop = bgTop;
+            this.bgBottom = bgBottom;
+            this.accent = accent;
+        }
+    }
 
     private static final String[] KNOWN_TV_IPS = {
             "192.168.68.71",
@@ -90,7 +119,9 @@ public class PhoneMainActivity extends Activity {
 
     private float dp;
     private String currentHost;
+    private volatile String currentToken = "";
     private EditText ipInput;
+    private EditText tokenInput;
     private EditText searchInput;
     private TextView statusBadge;
     private TextView tvHeadline;
@@ -101,13 +132,19 @@ public class PhoneMainActivity extends Activity {
     private ProgressBar ramProgressBar;
     private LinearLayout quickRow;
     private LinearLayout planContainer;
+    private LinearLayout themeCategoryRow;
+    private GridLayout themesGrid;
     private GridLayout dynamicAppsGrid;
     private TextView trackpadLabel;
     private final Map<String, String> discoveredTvs = new LinkedHashMap<>();
+    private final List<ThemeItem> catalogThemes = new ArrayList<>();
+    private String selectedThemeCategory = "all";
+    private String activeThemeId = "";
     private NsdManager nsdManager;
     private NsdManager.DiscoveryListener nsdDiscoveryListener;
     private boolean nsdActive = false;
     private boolean appsLoadedForHost = false;
+    private boolean themesLoadedForHost = false;
 
     private final Runnable autoRefreshTick = new Runnable() {
         @Override
@@ -130,6 +167,7 @@ public class PhoneMainActivity extends Activity {
 
         SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
         currentHost = prefs.getString(KEY_HOST, KNOWN_TV_IPS[0]);
+        currentToken = prefs.getString(KEY_TOKEN, "");
 
         ScrollView scroll = new ScrollView(this);
         scroll.setBackgroundColor(0xFF0E131F);
@@ -217,6 +255,10 @@ public class PhoneMainActivity extends Activity {
         ipRow.addView(ipInput, editLp);
 
         TextView connectBtn = createActionButton("Conectar", 0xFF233858, 0xFFA8C7FA, v -> {
+            if (tokenInput != null) {
+                currentToken = tokenInput.getText().toString().trim();
+                getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(KEY_TOKEN, currentToken).apply();
+            }
             String entered = ipInput.getText().toString().trim();
             if (!entered.isEmpty()) {
                 selectHost(entered);
@@ -224,6 +266,36 @@ public class PhoneMainActivity extends Activity {
         });
         ipRow.addView(connectBtn);
         connectCard.addView(ipRow, ipRowLp);
+
+        LinearLayout tokenRow = new LinearLayout(this);
+        tokenRow.setOrientation(LinearLayout.HORIZONTAL);
+        tokenRow.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams tokRowLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        tokRowLp.topMargin = dp(8);
+
+        tokenInput = new EditText(this);
+        tokenInput.setText(currentToken);
+        tokenInput.setHint("🔒 Token QR / PIN (opcional)");
+        tokenInput.setHintTextColor(0xFF6E7B94);
+        tokenInput.setTextColor(0xFFECF0F8);
+        tokenInput.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
+        tokenInput.setSingleLine(true);
+        tokenInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS);
+        tokenInput.setPadding(dp(12), dp(8), dp(12), dp(8));
+        tokenInput.setBackground(roundRect(0xFF101726, 0xFF2D3C59, 12));
+        tokenInput.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+            @Override
+            public void afterTextChanged(Editable s) {
+                currentToken = s != null ? s.toString().trim() : "";
+                getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(KEY_TOKEN, currentToken).apply();
+            }
+        });
+        tokenRow.addView(tokenInput, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        connectCard.addView(tokenRow, tokRowLp);
 
         ramProgressBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         ramProgressBar.setMax(100);
@@ -466,12 +538,22 @@ public class PhoneMainActivity extends Activity {
         wpLp.bottomMargin = dp(8);
         lookCard.addView(btnUploadWp, wpLp);
 
-        TextView btnOpenGalleryTv = createActionButton("🎨 Abrir Galería Visual de 36 Temas en la TV",
+        GridLayout galleryActionsGrid = new GridLayout(this);
+        galleryActionsGrid.setColumnCount(2);
+        TextView btnOpenGalleryTv = createActionButton("🎨 Galería en TV",
                 0xFF1B4D3E, 0xFFCFFFCF, v -> sendAction("cmd=theme_gallery", false));
-        LinearLayout.LayoutParams tgLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        tgLp.bottomMargin = dp(8);
-        lookCard.addView(btnOpenGalleryTv, tgLp);
+        TextView btnRandomTheme = createActionButton("🎲 Sorpréndeme",
+                0xFF3A2810, 0xFFFFDC96, v -> applyRandomTheme());
+        TextView[] gBtns = {btnOpenGalleryTv, btnRandomTheme};
+        for (TextView gb : gBtns) {
+            GridLayout.LayoutParams glp = new GridLayout.LayoutParams();
+            glp.width = 0;
+            glp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+            glp.columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f);
+            glp.setMargins(dp(4), 0, dp(4), dp(8));
+            galleryActionsGrid.addView(gb, glp);
+        }
+        lookCard.addView(galleryActionsGrid);
 
         TextView btnCheckOta = createActionButton("🔄 Buscar Actualización del Launcher en GitHub (OTA)",
                 0xFF33260F, 0xFFFFDC96, v -> sendAction("cmd=check_update", true));
@@ -488,11 +570,7 @@ public class PhoneMainActivity extends Activity {
                 {"🕒 Galería Salvapantallas", "cmd=screensaver"},
                 {"👤 Cambiar Perfil TV", "cmd=profile_cycle"},
                 {"🛡️ Alternar AdGuard DNS", "cmd=adguard_toggle"},
-                {"🔍 Inspector Hardware TV", "cmd=inspector"},
-                {"☀️ Tema Ciclo Solar", "cmd=theme&value=preset%3Asolar"},
-                {"💜 Tema Lavanda M3", "cmd=theme&value=preset%3Aindigo"},
-                {"💚 Tema Aurora Esmeralda", "cmd=theme&value=preset%3Aaurora"},
-                {"🖤 Tema Negro Puro OLED", "cmd=theme&value=preset%3Aamoled"}
+                {"🔍 Inspector Hardware TV", "cmd=inspector"}
         };
         for (Object[] item : lookActions) {
             final String query = (String) item[1];
@@ -506,6 +584,34 @@ public class PhoneMainActivity extends Activity {
             lookGrid.addView(btn, glp);
         }
         lookCard.addView(lookGrid);
+
+        // Categorized 36-Theme Picker (with fallback to 4 basic M3 presets)
+        TextView themeSectionLbl = new TextView(this);
+        themeSectionLbl.setText("🎨 Selector de Temas (M3 · HD · Festivos)");
+        themeSectionLbl.setTextColor(0xFFA8C7FA);
+        themeSectionLbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
+        themeSectionLbl.setTypeface(Typeface.DEFAULT_BOLD);
+        LinearLayout.LayoutParams tslLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        tslLp.topMargin = dp(12);
+        tslLp.bottomMargin = dp(6);
+        lookCard.addView(themeSectionLbl, tslLp);
+
+        HorizontalScrollView catScroll = new HorizontalScrollView(this);
+        catScroll.setHorizontalScrollBarEnabled(false);
+        themeCategoryRow = new LinearLayout(this);
+        themeCategoryRow.setOrientation(LinearLayout.HORIZONTAL);
+        catScroll.addView(themeCategoryRow);
+        LinearLayout.LayoutParams catLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        catLp.bottomMargin = dp(8);
+        lookCard.addView(catScroll, catLp);
+
+        themesGrid = new GridLayout(this);
+        themesGrid.setColumnCount(2);
+        lookCard.addView(themesGrid);
+        rebuildThemeCategoryPills();
+        renderThemePicker();
 
         // Card 6: Dynamic Installed TV Apps Launcher (Tap = Open · Long-Press = Assign to Mi Button 1x)
         LinearLayout appsCard = createCard(root, "6 · Apps Instaladas (Tocar = Abrir · Mantener = Botón Mi)");
@@ -632,6 +738,212 @@ public class PhoneMainActivity extends Activity {
         }
     }
 
+    private void attachAuthHeader(HttpURLConnection conn) {
+        String tok = currentToken;
+        if (tok != null) {
+            tok = tok.trim();
+            if (!tok.isEmpty()) {
+                conn.setRequestProperty("X-Aura-Token", tok);
+            }
+        }
+    }
+
+    private void showTokenRequiredToast() {
+        uiHandler.post(() -> Toast.makeText(this,
+                "🔒 Token QR requerido o incorrecto (revisa la TV)",
+                Toast.LENGTH_LONG).show());
+    }
+
+    private static int parseColorSafe(String hex, int fallback) {
+        if (hex == null || hex.trim().isEmpty()) return fallback;
+        try {
+            return Color.parseColor(hex.trim());
+        } catch (Throwable ignored) {
+            return fallback;
+        }
+    }
+
+    private void rebuildThemeCategoryPills() {
+        if (themeCategoryRow == null) return;
+        themeCategoryRow.removeAllViews();
+        String[][] cats = {
+                {"all", "Todos"},
+                {"m3", "M3"},
+                {"cleanyourtv", "HD"},
+                {"festival", "Festivos"}
+        };
+        for (String[] c : cats) {
+            final String key = c[0];
+            boolean sel = key.equals(selectedThemeCategory);
+            themeCategoryRow.addView(createChipButton(c[1], sel, v -> {
+                selectedThemeCategory = key;
+                rebuildThemeCategoryPills();
+                renderThemePicker();
+            }));
+        }
+    }
+
+    private void renderThemePicker() {
+        if (themesGrid == null) return;
+        themesGrid.removeAllViews();
+
+        if (catalogThemes.isEmpty()) {
+            // Graceful fallback to the 4 basic M3 presets until /api/themes loads
+            Object[][] fallbackPresets = {
+                    {"m3_solar", "☀️ Ciclo Solar", "preset%3Asolar", 0xFF15588D, 0xFF0C131B, 0xFF9ECAFF},
+                    {"m3_indigo", "💜 Lavanda M3", "preset%3Aindigo", 0xFF3E2970, 0xFF121017, 0xFFD0BCFF},
+                    {"m3_aurora", "💚 Aurora Esmeralda", "preset%3Aaurora", 0xFF126E62, 0xFF0C1513, 0xFF80D5C8},
+                    {"m3_amoled", "🖤 Negro Puro OLED", "preset%3Aamoled", 0xFF14141A, 0xFF000000, 0xFFD0BCFF}
+            };
+            for (Object[] fp : fallbackPresets) {
+                final String id = (String) fp[0];
+                final String label = (String) fp[1];
+                final String presetEnc = (String) fp[2];
+                int top = (Integer) fp[3];
+                int bot = (Integer) fp[4];
+                int acc = (Integer) fp[5];
+                boolean isAct = id.equals(activeThemeId);
+                addThemeChipView(label, false, isAct, top, bot, acc,
+                        v -> sendAction("cmd=theme&value=" + presetEnc, true));
+            }
+            return;
+        }
+
+        int shown = 0;
+        for (ThemeItem t : catalogThemes) {
+            if (!"all".equals(selectedThemeCategory) && !selectedThemeCategory.equals(t.category)) {
+                continue;
+            }
+            final String themeId = t.id;
+            boolean isAct = !activeThemeId.isEmpty() ? themeId.equals(activeThemeId) : t.active;
+            addThemeChipView(t.name, t.hasHdWallpaper, isAct, t.bgTop, t.bgBottom, t.accent,
+                    v -> applyThemeById(themeId));
+            shown++;
+        }
+        if (shown == 0) {
+            TextView empty = new TextView(this);
+            empty.setText("Sin temas en esta categoría");
+            empty.setTextColor(0xFFA4B0C6);
+            empty.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+            empty.setPadding(dp(6), dp(8), dp(6), dp(8));
+            themesGrid.addView(empty);
+        }
+    }
+
+    private void addThemeChipView(String name, boolean hasHd, boolean active,
+                                  int bgTop, int bgBottom, int accent,
+                                  View.OnClickListener listener) {
+        TextView chip = new TextView(this);
+        String prefix = active ? "✓ " : "";
+        String suffix = hasHd ? " · HD" : "";
+        chip.setText(prefix + name + suffix);
+        chip.setTextColor(active ? 0xFFCFFFCF : 0xFFECF0F8);
+        chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+        chip.setTypeface(Typeface.DEFAULT_BOLD);
+        chip.setSingleLine(true);
+        chip.setEllipsize(TextUtils.TruncateAt.END);
+        chip.setGravity(Gravity.CENTER_VERTICAL);
+        chip.setPadding(dp(10), dp(11), dp(10), dp(11));
+
+        GradientDrawable gd = new GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                new int[]{bgTop, bgBottom});
+        gd.setCornerRadius(dp(12));
+        gd.setStroke(dp(active ? 2 : 1), active ? 0xFF4BE08A : Color.argb(140,
+                Color.red(accent), Color.green(accent), Color.blue(accent)));
+        chip.setBackground(gd);
+
+        chip.setOnClickListener(v -> {
+            v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+            listener.onClick(v);
+        });
+
+        GridLayout.LayoutParams glp = new GridLayout.LayoutParams();
+        glp.width = 0;
+        glp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+        glp.columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f);
+        glp.setMargins(dp(4), dp(4), dp(4), dp(4));
+        themesGrid.addView(chip, glp);
+    }
+
+    private void applyThemeById(final String themeId) {
+        activeThemeId = themeId;
+        renderThemePicker();
+        try {
+            sendAction("cmd=apply_theme&id=" + URLEncoder.encode(themeId, "UTF-8"), true);
+        } catch (Throwable ignored) {}
+        uiHandler.postDelayed(() -> {
+            fetchStatus(false);
+            fetchThemes();
+        }, 400L);
+    }
+
+    private void applyRandomTheme() {
+        sendAction("cmd=random_theme", true);
+        uiHandler.postDelayed(() -> {
+            fetchStatus(false);
+            fetchThemes();
+        }, 450L);
+    }
+
+    private void fetchThemes() {
+        final String host = currentHost;
+        netPool.execute(() -> {
+            try {
+                URL url = new URL("http://" + host + ":" + PORT + "/api/themes");
+                HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+                conn.setConnectTimeout(1800);
+                conn.setReadTimeout(2500);
+                conn.setRequestMethod("GET");
+                attachAuthHeader(conn);
+                int code = conn.getResponseCode();
+                if (code == 403) {
+                    showTokenRequiredToast();
+                    return;
+                }
+                if (code == 200) {
+                    StringBuilder sb = new StringBuilder();
+                    try (BufferedReader br = new BufferedReader(
+                            new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
+                        String l;
+                        while ((l = br.readLine()) != null) sb.append(l);
+                    }
+                    JSONArray arr = new JSONObject(sb.toString()).optJSONArray("themes");
+                    if (arr != null && arr.length() > 0) {
+                        final List<ThemeItem> parsed = new ArrayList<>();
+                        String foundActive = "";
+                        for (int i = 0; i < arr.length(); i++) {
+                            JSONObject o = arr.optJSONObject(i);
+                            if (o == null) continue;
+                            boolean act = o.optBoolean("active", false);
+                            String id = o.optString("id", "");
+                            if (act && !id.isEmpty()) foundActive = id;
+                            parsed.add(new ThemeItem(
+                                    id,
+                                    o.optString("name", id),
+                                    o.optString("category", "cleanyourtv"),
+                                    o.optString("subtitle", ""),
+                                    o.optBoolean("hasHdWallpaper", false),
+                                    act,
+                                    parseColorSafe(o.optString("bgTop", ""), 0xFF23253A),
+                                    parseColorSafe(o.optString("bgBottom", ""), 0xFF0E0F14),
+                                    parseColorSafe(o.optString("accent", ""), 0xFFD0BCFF)
+                            ));
+                        }
+                        final String resolvedActive = foundActive;
+                        uiHandler.post(() -> {
+                            catalogThemes.clear();
+                            catalogThemes.addAll(parsed);
+                            if (!resolvedActive.isEmpty()) activeThemeId = resolvedActive;
+                            themesLoadedForHost = true;
+                            renderThemePicker();
+                        });
+                    }
+                }
+            } catch (Throwable ignored) {}
+        });
+    }
+
     private void uploadWallpaperUri(final Uri uri) {
         Toast.makeText(this, "⏳ Enviando imagen a la TV...", Toast.LENGTH_SHORT).show();
         final String host = currentHost;
@@ -650,15 +962,26 @@ public class PhoneMainActivity extends Activity {
                 conn.setReadTimeout(6000);
                 conn.setRequestMethod("POST");
                 conn.setDoOutput(true);
+                attachAuthHeader(conn);
                 conn.setRequestProperty("Content-Type", "application/octet-stream");
                 conn.setFixedLengthStreamingMode(bytes.length);
                 try (OutputStream os = conn.getOutputStream()) {
                     os.write(bytes);
                 }
                 int code = conn.getResponseCode();
-                uiHandler.post(() -> Toast.makeText(this,
-                        code == 200 ? "🖼️ Fondo personalizado aplicado en la TV" : "Error al subir fondo (" + code + ")",
-                        Toast.LENGTH_LONG).show());
+                if (code == 403) {
+                    showTokenRequiredToast();
+                    return;
+                }
+                uiHandler.post(() -> {
+                    Toast.makeText(this,
+                            code == 200 ? "🖼️ Fondo personalizado aplicado en la TV" : "Error al subir fondo (" + code + ")",
+                            Toast.LENGTH_LONG).show();
+                    if (code == 200) {
+                        fetchStatus(false);
+                        fetchThemes();
+                    }
+                });
             } catch (Throwable t) {
                 uiHandler.post(() -> Toast.makeText(this, "Error subiendo imagen: " + t.getMessage(), Toast.LENGTH_LONG).show());
             }
@@ -674,7 +997,13 @@ public class PhoneMainActivity extends Activity {
                 conn.setConnectTimeout(2000);
                 conn.setReadTimeout(3000);
                 conn.setRequestMethod("POST");
-                if (conn.getResponseCode() == 200) {
+                attachAuthHeader(conn);
+                int code = conn.getResponseCode();
+                if (code == 403) {
+                    showTokenRequiredToast();
+                    return;
+                }
+                if (code == 200) {
                     StringBuilder sb = new StringBuilder();
                     try (BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
                         String l; while ((l = br.readLine()) != null) sb.append(l);
@@ -699,7 +1028,12 @@ public class PhoneMainActivity extends Activity {
                 URL url = new URL("http://" + host + ":" + PORT + "/api/confirm");
                 HttpURLConnection conn = (HttpURLConnection) url.openConnection();
                 conn.setRequestMethod("POST");
-                conn.getResponseCode();
+                attachAuthHeader(conn);
+                int code = conn.getResponseCode();
+                if (code == 403) {
+                    showTokenRequiredToast();
+                    return;
+                }
                 uiHandler.post(() -> {
                     if (watchdogConfirmBtn != null) watchdogConfirmBtn.setVisibility(View.GONE);
                     Toast.makeText(this, "✓ Cambios Look Sheet confirmados", Toast.LENGTH_SHORT).show();
@@ -717,7 +1051,13 @@ public class PhoneMainActivity extends Activity {
                 HttpURLConnection conn = (HttpURLConnection) url.openConnection();
                 conn.setConnectTimeout(2500);
                 conn.setReadTimeout(12000);
-                if (conn.getResponseCode() == 200) {
+                attachAuthHeader(conn);
+                int code = conn.getResponseCode();
+                if (code == 403) {
+                    showTokenRequiredToast();
+                    return;
+                }
+                if (code == 200) {
                     StringBuilder sb = new StringBuilder();
                     try (BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
                         String l; while ((l = br.readLine()) != null) sb.append(l);
@@ -755,7 +1095,13 @@ public class PhoneMainActivity extends Activity {
                 HttpURLConnection conn = (HttpURLConnection) url.openConnection();
                 conn.setConnectTimeout(2000);
                 conn.setReadTimeout(3000);
-                if (conn.getResponseCode() == 200) {
+                attachAuthHeader(conn);
+                int code = conn.getResponseCode();
+                if (code == 403) {
+                    showTokenRequiredToast();
+                    return;
+                }
+                if (code == 200) {
                     StringBuilder sb = new StringBuilder();
                     try (BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
                         String l; while ((l = br.readLine()) != null) sb.append(l);
@@ -789,9 +1135,14 @@ public class PhoneMainActivity extends Activity {
                 HttpURLConnection conn = (HttpURLConnection) url.openConnection();
                 conn.setRequestMethod("POST");
                 conn.setDoOutput(true);
+                attachAuthHeader(conn);
                 conn.setRequestProperty("Content-Type", "application/json");
                 try (OutputStream os = conn.getOutputStream()) { os.write(bytes); }
                 int code = conn.getResponseCode();
+                if (code == 403) {
+                    showTokenRequiredToast();
+                    return;
+                }
                 uiHandler.post(() -> {
                     Toast.makeText(this, code == 200 ? "♻️ Copia restaurada en la TV" : "Error al restaurar", Toast.LENGTH_LONG).show();
                     fetchStatus(false);
@@ -806,7 +1157,13 @@ public class PhoneMainActivity extends Activity {
             try {
                 URL url = new URL("http://" + host + ":" + PORT + "/api/diagnostics");
                 HttpURLConnection conn = (HttpURLConnection) url.openConnection();
-                if (conn.getResponseCode() == 200) {
+                attachAuthHeader(conn);
+                int code = conn.getResponseCode();
+                if (code == 403) {
+                    showTokenRequiredToast();
+                    return;
+                }
+                if (code == 200) {
                     StringBuilder sb = new StringBuilder();
                     try (BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
                         String l; while ((l = br.readLine()) != null) sb.append(l);
@@ -832,7 +1189,13 @@ public class PhoneMainActivity extends Activity {
                 HttpURLConnection conn = (HttpURLConnection) url.openConnection();
                 conn.setConnectTimeout(1800);
                 conn.setReadTimeout(2500);
-                if (conn.getResponseCode() == 200) {
+                attachAuthHeader(conn);
+                int code = conn.getResponseCode();
+                if (code == 403) {
+                    showTokenRequiredToast();
+                    return;
+                }
+                if (code == 200) {
                     StringBuilder sb = new StringBuilder();
                     try (BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
                         String l; while ((l = br.readLine()) != null) sb.append(l);
@@ -979,6 +1342,7 @@ public class PhoneMainActivity extends Activity {
     private void selectHost(String host) {
         currentHost = host.contains(":") ? host.substring(0, host.indexOf(':')) : host;
         appsLoadedForHost = false;
+        themesLoadedForHost = false;
         if (ipInput != null) ipInput.setText(currentHost);
         getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(KEY_HOST, currentHost).apply();
         rebuildTvChips();
@@ -1025,7 +1389,13 @@ public class PhoneMainActivity extends Activity {
                 conn.setConnectTimeout(1800);
                 conn.setReadTimeout(2200);
                 conn.setRequestMethod("GET");
-                if (conn.getResponseCode() == 200) {
+                attachAuthHeader(conn);
+                int code = conn.getResponseCode();
+                if (code == 403) {
+                    showTokenRequiredToast();
+                    return;
+                }
+                if (code == 200) {
                     StringBuilder sb = new StringBuilder();
                     try (BufferedReader br = new BufferedReader(
                             new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
@@ -1080,6 +1450,12 @@ public class PhoneMainActivity extends Activity {
         discoveredTvs.put(host, model + " (" + shortIp + ")");
         rebuildTvChips();
         if (!appsLoadedForHost) fetchDynamicApps();
+        String srvActiveTheme = d.optString("activeThemeId", "");
+        if (!srvActiveTheme.isEmpty() && !srvActiveTheme.equals(activeThemeId)) {
+            activeThemeId = srvActiveTheme;
+            renderThemePicker();
+        }
+        if (!themesLoadedForHost) fetchThemes();
 
         statusBadge.setText("● ON AIR · TV AURA · " + host);
         statusBadge.setTextColor(0xFFCFFFCF);
@@ -1139,7 +1515,12 @@ public class PhoneMainActivity extends Activity {
                 conn.setConnectTimeout(1500);
                 conn.setReadTimeout(2200);
                 conn.setRequestMethod("POST");
+                attachAuthHeader(conn);
                 int code = conn.getResponseCode();
+                if (code == 403) {
+                    showTokenRequiredToast();
+                    return;
+                }
                 if (code == 200) {
                     StringBuilder sb = new StringBuilder();
                     try (BufferedReader br = new BufferedReader(
@@ -1193,7 +1574,11 @@ public class PhoneMainActivity extends Activity {
                         HttpURLConnection conn = (HttpURLConnection) url.openConnection();
                         conn.setConnectTimeout(800);
                         conn.setReadTimeout(900);
-                        if (conn.getResponseCode() == 200) {
+                        attachAuthHeader(conn);
+                        int code = conn.getResponseCode();
+                        if (code == 403) {
+                            showTokenRequiredToast();
+                        } else if (code == 200) {
                             StringBuilder sb = new StringBuilder();
                             try (BufferedReader br = new BufferedReader(
                                     new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
@@ -1228,6 +1613,8 @@ public class PhoneMainActivity extends Activity {
                     discoveredTvs.putAll(foundMap);
                     if (!discoveredTvs.containsKey(currentHost)) {
                         currentHost = discoveredTvs.keySet().iterator().next();
+                        appsLoadedForHost = false;
+                        themesLoadedForHost = false;
                         if (ipInput != null) ipInput.setText(currentHost);
                         getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(KEY_HOST, currentHost).apply();
                     }

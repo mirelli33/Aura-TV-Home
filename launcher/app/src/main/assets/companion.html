@@ -57,8 +57,9 @@ h1{font-size:22px;font-weight:700;margin-top:6px;letter-spacing:-.02em;}
 .toast.show{opacity:1;}
 /* Look Sheet 16:9 TV Preview */
 .preview{width:100%;aspect-ratio:16/9;border-radius:14px;border:1px solid var(--line);background:linear-gradient(135deg,#181426,#102338);padding:12px;display:flex;flex-direction:column;justify-content:space-between;margin-bottom:12px;position:relative;overflow:hidden;}
-.prev-top{display:flex;justify-content:space-between;font-size:11px;color:#e6e0e9;opacity:.9;}
-.prev-dock{display:grid;gap:6px;padding:7px;border-radius:10px;background:rgba(255,255,255,.1);}
+.prev-dim{position:absolute;inset:0;background:#000;opacity:.2;pointer-events:none;transition:opacity .12s;}
+.prev-top{display:flex;justify-content:space-between;font-size:11px;color:#e6e0e9;opacity:.92;position:relative;z-index:1;}
+.prev-dock{display:grid;gap:6px;padding:7px;border-radius:10px;background:rgba(255,255,255,.1);position:relative;z-index:1;}
 .prev-tile{height:24px;border-radius:6px;background:rgba(208,188,255,.22);border:1px solid rgba(255,255,255,.14);}
 .watchdog{display:none;background:#33260f;border:1px solid rgba(255,220,150,.5);color:var(--amber);border-radius:14px;padding:12px;margin-bottom:12px;align-items:center;justify-content:space-between;gap:10px;}
 .watchdog.show{display:flex;}
@@ -66,6 +67,21 @@ label.lbl{display:block;font-size:12px;color:var(--sub);margin:8px 0 4px;}
 select.inp,input[type=range]{width:100%;}
 .apps-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;}
 @media(min-width:600px){.apps-grid{grid-template-columns:repeat(3,1fr);}}
+/* Theme Gallery Pills & Swatch Cards */
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;}
+.pill{background:var(--card2);color:var(--sub);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer;transition:.15s;}
+.pill.active{background:#24355a;color:#fff;border-color:rgba(122,176,255,.65);}
+.themes-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;}
+@media(min-width:600px){.themes-grid{grid-template-columns:repeat(3,1fr);}}
+.th-card{display:flex;flex-direction:column;align-items:flex-start;text-align:left;background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:13px;padding:8px;cursor:pointer;transition:.15s;min-width:0;}
+.th-card:active{transform:scale(.97);}
+.th-card.active{border-color:var(--green);background:#12241a;box-shadow:0 0 0 1px rgba(75,224,138,.45);}
+.th-swatch{width:100%;height:42px;border-radius:8px;margin-bottom:7px;position:relative;overflow:hidden;border:1px solid rgba(255,255,255,.14);display:flex;align-items:flex-end;padding:5px;}
+.th-bar{height:5px;width:46%;border-radius:999px;opacity:.92;}
+.th-hd{position:absolute;top:4px;right:5px;font-size:9.5px;font-weight:800;letter-spacing:.05em;padding:2px 5px;border-radius:5px;background:rgba(0,0,0,.65);color:#fff;border:1px solid rgba(255,255,255,.22);}
+.th-act{position:absolute;top:4px;left:5px;font-size:9.5px;font-weight:800;padding:2px 6px;border-radius:999px;background:#143827;color:var(--mint);border:1px solid rgba(75,224,138,.55);}
+.th-name{font-size:12.5px;font-weight:700;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%;}
+.th-sub{font-size:11px;color:var(--sub);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%;}
 </style>
 </head>
 <body>
@@ -176,9 +192,10 @@ select.inp,input[type=range]{width:100%;}
 
   <!-- TAB 2: LOOK SHEET & DYNAMIC APPS -->
   <section class="panel" id="tab2">
-    <div class="card">
+    <div class="card" id="lookCard">
       <h2>Look Sheet Remoto · Vista Previa 16:9 en Vivo</h2>
       <div class="preview" id="tvPreview">
+        <div class="prev-dim" id="prevDim"></div>
         <div class="prev-top"><span id="prevTitle">Aura TV Home</span><span id="prevMeta">5 columnas · glass</span></div>
         <div class="prev-dock" id="prevDock"></div>
       </div>
@@ -190,6 +207,7 @@ select.inp,input[type=range]{width:100%;}
         <div>
           <label class="lbl">Tema Material 3</label>
           <select id="cfgTheme" class="inp" onchange="renderPreview()">
+            <option value="">(Mantener fondo HD / actual)</option>
             <option value="preset:solar">☀️ Ciclo Solar</option>
             <option value="preset:indigo">💜 Lavanda M3</option>
             <option value="preset:aurora">💚 Aurora Esmeralda</option>
@@ -233,6 +251,10 @@ select.inp,input[type=range]{width:100%;}
           </select>
         </div>
       </div>
+      <div style="margin-top:8px">
+        <label class="lbl">🔅 Atenuación del Fondo (Dimmer): <b id="dimVal">20%</b></label>
+        <input type="range" id="cfgDim" min="0" max="70" value="20" oninput="onDimInput(this.value)" onchange="onDimCommit(this.value)">
+      </div>
       <div class="grid2" style="margin-top:12px">
         <button class="btn btn-green" onclick="applyLookSheet(true)">✨ Aplicar en TV (Prueba 90s)</button>
         <label class="btn btn-primary" style="cursor:pointer">🖼️ Subir Foto de Fondo<input type="file" accept="image/*" style="display:none" onchange="uploadWallpaper(this)"></label>
@@ -241,10 +263,17 @@ select.inp,input[type=range]{width:100%;}
 
     <div class="card">
       <h2>🎨 Galería Oficial de 36 Temas (1 Clic + Fondo HD en TV)</h2>
-      <div style="display:flex;gap:8px;margin-bottom:10px">
-        <button class="btn btn-primary" style="flex:1" onclick="act('theme_gallery')">📺 Abrir Galería Visual en la TV</button>
+      <div class="grid2" style="margin-bottom:10px">
+        <button class="btn btn-primary" onclick="act('theme_gallery')">📺 Galería en TV</button>
+        <button class="btn btn-amber" onclick="randomTheme()">🎲 Tema Aleatorio</button>
       </div>
-      <div class="apps-grid" id="themesBox"><button class="btn">Cargando 36 temas...</button></div>
+      <div class="pills" id="themePills">
+        <button class="pill active" data-cat="all" onclick="setThemeCat('all',this)">Todos</button>
+        <button class="pill" data-cat="m3" onclick="setThemeCat('m3',this)">Material You</button>
+        <button class="pill" data-cat="cleanyourtv" onclick="setThemeCat('cleanyourtv',this)">HD &amp; Paisajes</button>
+        <button class="pill" data-cat="festival" onclick="setThemeCat('festival',this)">Festivos</button>
+      </div>
+      <div class="themes-grid" id="themesBox"><button class="btn">Cargando 36 temas...</button></div>
     </div>
 
     <div class="card">
@@ -261,7 +290,19 @@ select.inp,input[type=range]{width:100%;}
 const urlTok = new URLSearchParams(location.search).get('token');
 if (urlTok) localStorage.setItem('aura_token', urlTok);
 let token = localStorage.getItem('aura_token') || '';
-let lookLoaded = false;
+let lastStatus = null;
+let allThemes = [];
+let themeCat = 'all';
+let lookInteracting = false;
+let dimTimer = null;
+let lastSentDim = null;
+
+function escHtml(s){
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function safeColor(c, fb){
+  return (typeof c === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(c.trim())) ? c.trim() : fb;
+}
 
 function hdrs(extra){
   const h = Object.assign({}, extra || {});
@@ -314,15 +355,29 @@ async function loadStatus(){
     });
     document.getElementById('planBox').innerHTML = h;
 
-    if (!lookLoaded && d.columns) {
-      lookLoaded = true;
+    lastStatus = d;
+    const lookCard = document.getElementById('lookCard');
+    const lookBusy = lookInteracting || (lookCard && document.activeElement && lookCard.contains(document.activeElement));
+    if (d.columns && !lookBusy) {
       document.getElementById('cfgCols').value = d.columns;
-      document.getElementById('cfgTheme').value = d.theme || 'preset:indigo';
+      const themeSel = document.getElementById('cfgTheme');
+      const curTheme = d.theme || '';
+      const hasPresetOpt = curTheme.startsWith('preset:') && Array.from(themeSel.options).some(o => o.value === curTheme);
+      themeSel.value = hasPresetOpt ? curTheme : '';
       document.getElementById('cfgGlass').value = d.glassStyle || 'glass';
       document.getElementById('cfgDock').value = d.singleRow ? 'single' : (d.dockGlass ? 'glass' : 'solid');
       document.getElementById('cfgSky').value = String(d.skyIntensity > 50 ? 70 : (d.skyIntensity > 0 ? 35 : 0));
       document.getElementById('cfgFest').value = d.festival || '';
+      if (typeof d.dimPercent === 'number') {
+        const clampedDim = Math.max(0, Math.min(70, d.dimPercent));
+        document.getElementById('cfgDim').value = clampedDim;
+        document.getElementById('dimVal').textContent = d.dimPercent + '%';
+        lastSentDim = clampedDim;
+      }
       renderPreview();
+    }
+    if (allThemes.length > 0) {
+      renderThemes();
     }
   }catch(e){}
 }
@@ -360,18 +415,81 @@ async function runNetCheck(){
   });
   document.getElementById('netHosts').innerHTML = h;
 }
-async function loadThemes(){
-  const r = await fetch('/api/themes', {headers: hdrs()});
-  const d = await r.json();
+function setThemeCat(cat, btn){
+  themeCat = cat;
+  document.querySelectorAll('#themePills .pill').forEach(p => p.classList.toggle('active', p === btn || p.dataset.cat === cat));
+  renderThemes();
+}
+function renderThemes(){
+  const box = document.getElementById('themesBox');
+  if (!box) return;
+  const activeId = (lastStatus && lastStatus.activeThemeId) ? lastStatus.activeThemeId : '';
+  const list = allThemes.filter(t => themeCat === 'all' || t.category === themeCat);
+  if (!list.length) {
+    box.innerHTML = '<span class="sub">Sin temas en esta categoría</span>';
+    return;
+  }
   let h = '';
-  (d.themes||[]).forEach(t=>{
-    h += `<button class="btn ${t.active?'btn-green':''}" onclick="applyThemeId('${t.id}')">${t.active?'✓ ':''}${t.name}</button>`;
+  list.forEach(t => {
+    const isAct = activeId ? (t.id === activeId) : !!t.active;
+    const bgTop = safeColor(t.bgTop, '#23253a');
+    const bgBot = safeColor(t.bgBottom, '#0e0f14');
+    const acc = safeColor(t.accent, '#d0bcff');
+    const safeId = String(t.id || '').replace(/'/g, '');
+    h += `<button class="th-card ${isAct ? 'active' : ''}" onclick="applyThemeId('${safeId}')">`
+       + `<div class="th-swatch" style="background:linear-gradient(135deg,${bgTop},${bgBot})">`
+       + (isAct ? `<span class="th-act">✓ ACTIVO</span>` : '')
+       + (t.hasHdWallpaper ? `<span class="th-hd">HD</span>` : '')
+       + `<span class="th-bar" style="background:${acc}"></span>`
+       + `</div>`
+       + `<div class="th-name">${escHtml(t.name)}</div>`
+       + (t.subtitle ? `<div class="th-sub">${escHtml(t.subtitle)}</div>` : '')
+       + `</button>`;
   });
-  document.getElementById('themesBox').innerHTML = h || '<span class="sub">Sin temas</span>';
+  box.innerHTML = h;
+}
+async function loadThemes(){
+  try{
+    const r = await fetch('/api/themes', {headers: hdrs()});
+    const d = await r.json();
+    allThemes = d.themes || [];
+    renderThemes();
+  }catch(e){}
 }
 async function applyThemeId(id){
   const r = await fetch('/api/action?cmd=apply_theme&id='+encodeURIComponent(id), {method:'POST', headers:hdrs()});
-  const d = await r.json(); toast(d.msg); loadThemes(); loadStatus();
+  const d = await r.json();
+  toast(d.msg);
+  if (lastStatus && d.ok) lastStatus.activeThemeId = id;
+  renderThemes();
+  setTimeout(()=>{ loadThemes(); loadStatus(); }, 350);
+}
+async function randomTheme(){
+  const r = await fetch('/api/action?cmd=random_theme', {method:'POST', headers:hdrs()});
+  const d = await r.json();
+  toast(d.msg || '🎲 Tema aleatorio aplicado');
+  setTimeout(()=>{ loadThemes(); loadStatus(); }, 400);
+}
+function onDimInput(v){
+  const val = Math.max(0, Math.min(70, Number(v) || 0));
+  document.getElementById('dimVal').textContent = val + '%';
+  renderPreview();
+  clearTimeout(dimTimer);
+  dimTimer = setTimeout(()=>sendDim(val), 240);
+}
+function onDimCommit(v){
+  const val = Math.max(0, Math.min(70, Number(v) || 0));
+  clearTimeout(dimTimer);
+  if (lastSentDim !== val) sendDim(val);
+}
+async function sendDim(val){
+  lastSentDim = val;
+  try{
+    const r = await fetch('/api/action?cmd=set_dim&value='+encodeURIComponent(val), {method:'POST', headers:hdrs()});
+    const d = await r.json();
+    if (d && d.msg) toast(d.msg);
+    if (lastStatus && typeof d.dimPercent === 'number') lastStatus.dimPercent = d.dimPercent;
+  }catch(e){}
 }
 async function setMiKey(pkg){
   const r = await fetch('/api/action?cmd=set_mi_key&taps=1&target='+encodeURIComponent(pkg), {method:'POST', headers:hdrs()});
@@ -393,10 +511,19 @@ function renderPreview(){
   const dock = document.getElementById('cfgDock').value;
   const theme = document.getElementById('cfgTheme').value;
   const fest = document.getElementById('cfgFest').value;
+  const dim = Number(document.getElementById('cfgDim').value) || 0;
   document.getElementById('colVal').textContent = cols;
-  document.getElementById('prevMeta').textContent = cols + ' cols · ' + glass + (fest ? ' · ' + fest : '');
+  document.getElementById('dimVal').textContent = dim + '%';
+  document.getElementById('prevMeta').textContent = cols + ' cols · ' + glass + ' · dim ' + dim + '%' + (fest ? ' · ' + fest : '');
   const bgMap = {'preset:amoled':'#000','preset:aurora':'linear-gradient(135deg,#0c1513,#126e62)','preset:ocean':'linear-gradient(135deg,#0c131b,#15588d)','preset:sunset':'linear-gradient(135deg,#18100e,#8c382b)','preset:forest':'linear-gradient(135deg,#0f1510,#2e6036)'};
-  document.getElementById('tvPreview').style.background = bgMap[theme] || 'linear-gradient(135deg,#121017,#452e7a)';
+  let bg = bgMap[theme];
+  if (!bg && !theme && lastStatus && lastStatus.activeThemeId && allThemes.length) {
+    const cur = allThemes.find(x => x.id === lastStatus.activeThemeId);
+    if (cur) bg = `linear-gradient(135deg,${safeColor(cur.bgTop,'#181426')},${safeColor(cur.bgBottom,'#102338')})`;
+  }
+  document.getElementById('tvPreview').style.background = bg || 'linear-gradient(135deg,#121017,#452e7a)';
+  const prevDim = document.getElementById('prevDim');
+  if (prevDim) prevDim.style.opacity = String(Math.max(0, Math.min(0.8, dim / 100)));
   const dk = document.getElementById('prevDock');
   dk.style.gridTemplateColumns = `repeat(${cols},1fr)`;
   dk.style.background = dock==='solid' ? 'rgba(18,18,22,.85)' : 'rgba(255,255,255,.12)';
@@ -412,6 +539,7 @@ async function applyLookSheet(trial){
     single_row: dock==='single' ? 'true' : 'false',
     sky_intensity: document.getElementById('cfgSky').value,
     festival: document.getElementById('cfgFest').value,
+    dim: document.getElementById('cfgDim').value,
     trial: trial ? '1' : '0'
   });
   const r = await fetch('/api/config?' + body.toString(), {method:'POST', headers:hdrs()});
@@ -475,6 +603,15 @@ document.addEventListener('keydown', e=>{
   const map = {ArrowUp:'UP',ArrowDown:'DOWN',ArrowLeft:'LEFT',ArrowRight:'RIGHT',Enter:'OK',Escape:'BACK',Backspace:'BACK'};
   if (map[e.key]) { e.preventDefault(); key(map[e.key]); }
 });
+// Track active touch/drag inside Look Sheet so polling won't overwrite user edits
+(function(){
+  const lc = document.getElementById('lookCard');
+  if (lc) {
+    lc.addEventListener('pointerdown', ()=>{ lookInteracting = true; });
+    window.addEventListener('pointerup', ()=>{ lookInteracting = false; });
+    window.addEventListener('pointercancel', ()=>{ lookInteracting = false; });
+  }
+})();
 loadStatus();
 setInterval(loadStatus, 6000);
 </script>

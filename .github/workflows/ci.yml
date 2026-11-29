@@ -44,7 +44,7 @@ jobs:
           phone_size=$(stat -c %s TVAura-release.apk)
           echo "Aura TV Home Release APK size: $((tv_size / 1024)) KB"
           echo "TV Aura Companion APK size: $((phone_size / 1024)) KB"
-          test "$tv_size" -lt 1048576 || { echo "TV APK is over 1 MB"; exit 1; }
+          test "$tv_size" -lt 8388608 || { echo "TV APK is over 8 MB"; exit 1; }
 
       - name: Upload APK Artifacts
         uses: actions/upload-artifact@v4

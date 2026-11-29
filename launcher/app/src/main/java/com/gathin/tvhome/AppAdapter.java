@@ -430,6 +430,7 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         h.inDock = dockKind;
         boolean focused = h.card.isFocused();
         h.name.setAlpha(focused ? 1f : restNameAlpha);
+        h.name.setTranslationY(focused && animations ? 4f * ctx.getResources().getDisplayMetrics().density : 0f);
         h.card.setScaleX(focused && animations ? focusScale() : 1f);
         h.card.setScaleY(focused && animations ? focusScale() : 1f);
         h.card.setTranslationY(focused && advancedEffects && !dockKind ? -4f * ctx.getResources().getDisplayMetrics().density : 0f);
@@ -923,7 +924,7 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                             .setInterpolator(new DecelerateInterpolator())
                             .start();
                     name.setAlpha(focused ? 1f : restNameAlpha);
-                    if (focused) name.setTranslationY(density * 4f);
+                    name.setTranslationY(focused ? density * 4f : 0f);
                 } else {
                     view.animate().scaleX(s).scaleY(s)
                             .translationY(focused && advancedEffects && !inDock ? -4f * density : 0f)
@@ -936,7 +937,7 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                                 .setDuration(220).setInterpolator(EASE_OUT_EMIL).start();
                     }
                     name.animate().alpha(focused ? 1f : restNameAlpha)
-                            .translationY(focused ? density * 4f : -density * 4f)
+                            .translationY(focused ? density * 4f : (restNameAlpha > 0f ? 0f : -density * 4f))
                             .setDuration(150)
                             .setInterpolator(EASE_OUT_EMIL)
                             .start();

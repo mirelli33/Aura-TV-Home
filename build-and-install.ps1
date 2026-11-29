@@ -8,7 +8,7 @@
 )
 
 $ErrorActionPreference = "Stop"
-$appVersion = "2.8.0"
+$appVersion = "2.9.0"
 $javaBin = (Get-Command java).Source
 $env:JAVA_HOME = Split-Path (Split-Path $javaBin -Parent) -Parent
 $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"

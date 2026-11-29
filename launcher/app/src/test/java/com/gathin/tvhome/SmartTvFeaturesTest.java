@@ -47,7 +47,8 @@ public class SmartTvFeaturesTest {
                 MaterialThemeHelper.PRESET_SUNSET,
                 MaterialThemeHelper.PRESET_FOREST,
                 MaterialThemeHelper.PRESET_AMOLED,
-                MaterialThemeHelper.PRESET_SOLAR
+                MaterialThemeHelper.PRESET_SOLAR,
+                MaterialThemeHelper.PRESET_RACING
         };
         for (String preset : presets) {
             MaterialThemeHelper.Palette p = MaterialThemeHelper.getPaletteForPreset(preset);
@@ -57,17 +58,36 @@ public class SmartTvFeaturesTest {
     }
 
     @Test
-    public void themeGalleryContainsAll36ThemesWithUniqueIds() {
+    public void themeGalleryContainsAll37ThemesWithUniqueIds() {
         java.util.List<ThemeGallery.ThemeSpec> catalog = ThemeGallery.getCatalog();
-        assertEquals(36, catalog.size());
+        assertEquals(37, catalog.size());
         java.util.Set<String> seen = new java.util.HashSet<>();
         for (ThemeGallery.ThemeSpec t : catalog) {
             assertTrue("Duplicate theme id: " + t.id, seen.add(t.id));
             assertTrue(t.columns >= 4 && t.columns <= 7);
             assertNotNull(ThemeGallery.findById(t.id));
         }
+        assertNotNull(ThemeGallery.findById("marc-marquez-93"));
         assertNotNull(ThemeGallery.findById("halloween"));
         assertNotNull(ThemeGallery.findById("dock-glass"));
         assertNotNull(ThemeGallery.findById("m3_solar"));
+    }
+
+    @Test
+    public void allHdThemesHaveBundledAssetWallpapers() {
+        java.io.File assetsThemesDir = new java.io.File("src/main/assets/themes");
+        assertTrue("Expected bundled assets/themes directory at " + assetsThemesDir.getAbsolutePath(),
+                assetsThemesDir.isDirectory());
+        int hdCount = 0;
+        for (ThemeGallery.ThemeSpec t : ThemeGallery.getCatalog()) {
+            if (t.wallpaperRelPath != null && !t.wallpaperRelPath.isEmpty()) {
+                hdCount++;
+                String ext = t.wallpaperRelPath.endsWith(".png") ? ".png" : ".jpg";
+                java.io.File bundled = new java.io.File(assetsThemesDir, t.id + ext);
+                assertTrue("Missing bundled wallpaper asset for theme " + t.id + ": " + bundled.getPath(),
+                        bundled.isFile() && bundled.length() > 1024);
+            }
+        }
+        assertEquals("Expected 26 bundled HD theme wallpapers", 26, hdCount);
     }
 }

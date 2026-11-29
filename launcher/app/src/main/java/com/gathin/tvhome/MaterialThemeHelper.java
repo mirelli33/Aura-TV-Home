@@ -19,15 +19,22 @@ import android.graphics.Shader;
 import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
 import android.os.Environment;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
 import android.provider.Settings;
+import android.util.Log;
 
 import java.io.File;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Material Design 3 (Material You) theme engine, procedural & custom wallpaper renderer (RGB_565 single-layer),
@@ -36,7 +43,10 @@ import java.util.Set;
  */
 public final class MaterialThemeHelper {
 
+    private static final String TAG = "TvHome.Theme";
+
     public static final String KEY_WALLPAPER_PRESET = "m3_wallpaper_preset";
+    public static final String KEY_COLOR_PALETTE = "m3_color_palette";
     public static final String KEY_WALLPAPER_DIM = "m3_wallpaper_dim";
     public static final String KEY_MI_BUTTON_PKG = "m3_mi_button_pkg";
     public static final String KEY_SHOW_STATUS_CHIP = "m3_show_status_chip";
@@ -49,12 +59,39 @@ public final class MaterialThemeHelper {
     public static final String PRESET_FOREST = "preset:forest";
     public static final String PRESET_AMOLED = "preset:amoled";
     public static final String PRESET_SOLAR = "preset:solar";
+    public static final String PRESET_RACING = "preset:racing";
+
+    public interface WallpaperCallback {
+        void onReady(Bitmap bmp, String cacheKey);
+    }
 
     private static long sleepDeadlineElapsed = 0L;
     private static int sleepDurationMinutes = 0;
 
+    private static final Object WALLPAPER_LOCK = new Object();
     private static Bitmap cachedWallpaper;
     private static String cachedWallpaperKey;
+    private static final ExecutorService WALLPAPER_EXECUTOR = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "aura-wallpaper");
+        t.setDaemon(true);
+        return t;
+    });
+    private static volatile Handler mainHandler;
+    private static final AtomicInteger WALLPAPER_GEN = new AtomicInteger(0);
+
+    private static Handler getMainHandler() {
+        Handler h = mainHandler;
+        if (h == null) {
+            synchronized (WALLPAPER_LOCK) {
+                h = mainHandler;
+                if (h == null) {
+                    h = new Handler(Looper.getMainLooper());
+                    mainHandler = h;
+                }
+            }
+        }
+        return h;
+    }
 
     private static long prevCpuTotal = -1L;
     private static long prevCpuIdle = -1L;
@@ -94,8 +131,34 @@ public final class MaterialThemeHelper {
     }
 
     public static void setCurrentPreset(Context ctx, String preset) {
+        SharedPreferences.Editor ed = ctx.getSharedPreferences(Config.SETTINGS_NAME, Context.MODE_PRIVATE).edit();
+        ed.putString(KEY_WALLPAPER_PRESET, preset);
+        if (preset != null && preset.startsWith("preset:")) {
+            ed.putString(KEY_COLOR_PALETTE, preset);
+        }
+        ed.apply();
+    }
+
+    public static String getColorPalettePreset(Context ctx) {
+        SharedPreferences prefs = ctx.getSharedPreferences(Config.SETTINGS_NAME, Context.MODE_PRIVATE);
+        String saved = prefs.getString(KEY_COLOR_PALETTE, "");
+        if (saved != null && !saved.isEmpty()) {
+            return saved;
+        }
+        String current = getCurrentPreset(ctx);
+        if (current != null && current.startsWith("preset:")) {
+            return current;
+        }
+        ThemeGallery.ThemeSpec active = ThemeGallery.findById(ThemeGallery.getActiveThemeId(ctx));
+        if (active != null && active.preset != null && !active.preset.isEmpty()) {
+            return active.preset;
+        }
+        return PRESET_INDIGO;
+    }
+
+    public static void setColorPalettePreset(Context ctx, String preset) {
         ctx.getSharedPreferences(Config.SETTINGS_NAME, Context.MODE_PRIVATE)
-                .edit().putString(KEY_WALLPAPER_PRESET, preset).apply();
+                .edit().putString(KEY_COLOR_PALETTE, preset).apply();
     }
 
     public static int getDimPercent(Context ctx) {
@@ -289,7 +352,7 @@ public final class MaterialThemeHelper {
     }
 
     public static Palette getPalette(Context ctx) {
-        return getPaletteForPreset(getCurrentPreset(ctx));
+        return getPaletteForPreset(getColorPalettePreset(ctx));
     }
 
     public static Palette getPaletteForPreset(String preset) {
@@ -327,6 +390,12 @@ public final class MaterialThemeHelper {
                     0xFFA5D3A6, 0xFF0F3818, 0xFF264E2C,
                     0xFF2E6036, 0xFF183D2C);
         }
+        if (PRESET_RACING.equals(preset)) {
+            return new Palette(PRESET_RACING,
+                    0xFF12080A, 0xE6221013, 0xF02F151A,
+                    0xFFFF4D4F, 0xFF3B0609, 0xFF6B1418,
+                    0xFFC8102E, 0xFF5A0B14);
+        }
         if (PRESET_AMOLED.equals(preset)) {
             return new Palette(PRESET_AMOLED,
                     0xFF000000, 0xE618171C, 0xF0222028,
@@ -339,20 +408,77 @@ public final class MaterialThemeHelper {
                 0xFF52388E, 0xFF233268);
     }
 
+    private static String buildWallpaperCacheKey(String preset, Palette p, int dim, int screenW, int screenH) {
+        String extra = "";
+        if (preset != null && preset.startsWith("file:")) {
+            File f = new File(preset.substring(5));
+            extra = "|" + f.length() + "@" + f.lastModified();
+        }
+        return preset + "|" + p.id + "|" + dim + "|" + screenW + "x" + screenH + extra;
+    }
+
+    public static void renderWallpaperBitmapAsync(Context ctx, int screenW, int screenH, WallpaperCallback callback) {
+        if (ctx == null || callback == null) return;
+        final Context appCtx = ctx.getApplicationContext();
+        final String preset = getCurrentPreset(appCtx);
+        final int dim = getDimPercent(appCtx);
+        final Palette p = getPalette(appCtx);
+        final String cacheKey = buildWallpaperCacheKey(preset, p, dim, screenW, screenH);
+
+        synchronized (WALLPAPER_LOCK) {
+            if (cachedWallpaper != null && !cachedWallpaper.isRecycled() && cacheKey.equals(cachedWallpaperKey)) {
+                WALLPAPER_GEN.incrementAndGet();
+                callback.onReady(cachedWallpaper, cacheKey);
+                return;
+            }
+        }
+
+        boolean needsIo = preset != null && (preset.startsWith("asset:") || preset.startsWith("file:"));
+        if (!needsIo) {
+            WALLPAPER_GEN.incrementAndGet();
+            Bitmap bmp = renderWallpaperBitmap(appCtx, screenW, screenH);
+            callback.onReady(bmp, cacheKey);
+            return;
+        }
+
+        final int gen = WALLPAPER_GEN.incrementAndGet();
+        WALLPAPER_EXECUTOR.execute(() -> {
+            Bitmap bmp = renderWallpaperBitmap(appCtx, screenW, screenH);
+            getMainHandler().post(() -> {
+                if (gen != WALLPAPER_GEN.get()) return;
+                callback.onReady(bmp, cacheKey);
+            });
+        });
+    }
+
     public static Bitmap renderWallpaperBitmap(Context ctx, int screenW, int screenH) {
         String preset = getCurrentPreset(ctx);
         int dim = getDimPercent(ctx);
-        Palette p = getPaletteForPreset(preset);
-        String cacheKey = preset + "|" + p.id + "|" + dim + "|" + screenW + "x" + screenH;
-        if (cachedWallpaper != null && !cachedWallpaper.isRecycled() && cacheKey.equals(cachedWallpaperKey)) {
-            return cachedWallpaper;
+        Palette p = getPalette(ctx);
+        String cacheKey = buildWallpaperCacheKey(preset, p, dim, screenW, screenH);
+        synchronized (WALLPAPER_LOCK) {
+            if (cachedWallpaper != null && !cachedWallpaper.isRecycled() && cacheKey.equals(cachedWallpaperKey)) {
+                return cachedWallpaper;
+            }
         }
-        if (preset != null && preset.startsWith("file:")) {
+        if (preset != null && preset.startsWith("asset:")) {
+            String relPath = preset.substring(6);
+            Bitmap assetBmp = decodeAssetWallpaper(ctx, relPath, screenW, screenH, dim);
+            if (assetBmp != null) {
+                synchronized (WALLPAPER_LOCK) {
+                    cachedWallpaper = assetBmp;
+                    cachedWallpaperKey = cacheKey;
+                }
+                return assetBmp;
+            }
+        } else if (preset != null && preset.startsWith("file:")) {
             File f = new File(preset.substring(5));
             Bitmap custom = decodeCustomWallpaper(f, screenW, screenH, dim);
             if (custom != null) {
-                cachedWallpaper = custom;
-                cachedWallpaperKey = cacheKey;
+                synchronized (WALLPAPER_LOCK) {
+                    cachedWallpaper = custom;
+                    cachedWallpaperKey = cacheKey;
+                }
                 return custom;
             }
         }
@@ -389,9 +515,56 @@ public final class MaterialThemeHelper {
             dimPaint.setColor(((dim * 255 / 100) << 24));
             c.drawRect(0, 0, w, h, dimPaint);
         }
-        cachedWallpaper = bmp;
-        cachedWallpaperKey = cacheKey;
+        synchronized (WALLPAPER_LOCK) {
+            cachedWallpaper = bmp;
+            cachedWallpaperKey = cacheKey;
+        }
         return bmp;
+    }
+
+    private static Bitmap decodeAssetWallpaper(Context ctx, String relPath, int targetW, int targetH, int dim) {
+        if (ctx == null || relPath == null || relPath.isEmpty()) return null;
+        try {
+            BitmapFactory.Options opts = new BitmapFactory.Options();
+            opts.inJustDecodeBounds = true;
+            try (InputStream is = ctx.getAssets().open(relPath)) {
+                BitmapFactory.decodeStream(is, null, opts);
+            }
+            int outW = opts.outWidth;
+            int outH = opts.outHeight;
+            if (outW <= 0 || outH <= 0) return null;
+
+            int w = targetW > 0 ? Math.min(targetW, 1920) : 1280;
+            int h = targetH > 0 ? Math.min(targetH, 1080) : 720;
+            int sample = WallpaperSize.sampleSize(outW, outH, w, h);
+            int sampledW = Math.max(1, outW / sample);
+            int sampledH = Math.max(1, outH / sample);
+            if (!WallpaperSize.accepted(sampledW, sampledH)) {
+                Log.w(TAG, "Refusing oversized asset wallpaper " + relPath + " (" + outW + "x" + outH + ")");
+                return null;
+            }
+
+            opts.inJustDecodeBounds = false;
+            opts.inSampleSize = sample;
+            int[] scale = WallpaperSize.coverScale(sampledW, sampledH, w, h);
+            if (scale != null) {
+                opts.inScaled = true;
+                opts.inDensity = scale[0];
+                opts.inTargetDensity = scale[1];
+            }
+            opts.inPreferredConfig = Bitmap.Config.RGB_565;
+            opts.inMutable = true;
+
+            Bitmap decoded;
+            try (InputStream is = ctx.getAssets().open(relPath)) {
+                decoded = BitmapFactory.decodeStream(is, null, opts);
+            }
+            if (decoded == null) return null;
+            return applyWallpaperVignetteAndDim(decoded, dim);
+        } catch (Throwable t) {
+            Log.w(TAG, "Failed to decode asset wallpaper " + relPath + ": " + t.getMessage());
+            return null;
+        }
     }
 
     private static Bitmap decodeCustomWallpaper(File file, int targetW, int targetH, int dim) {
@@ -400,34 +573,77 @@ public final class MaterialThemeHelper {
             BitmapFactory.Options opts = new BitmapFactory.Options();
             opts.inJustDecodeBounds = true;
             BitmapFactory.decodeFile(file.getPath(), opts);
-            if (opts.outWidth <= 0 || opts.outHeight <= 0) return null;
-            int w = targetW > 0 ? Math.min(targetW, 1280) : 1280;
-            int h = targetH > 0 ? Math.min(targetH, 720) : 720;
-            int sample = 1;
-            while (opts.outWidth / (sample * 2) >= w && opts.outHeight / (sample * 2) >= h) {
-                sample *= 2;
+            int outW = opts.outWidth;
+            int outH = opts.outHeight;
+            if (outW <= 0 || outH <= 0) return null;
+
+            int w = targetW > 0 ? Math.min(targetW, 1920) : 1280;
+            int h = targetH > 0 ? Math.min(targetH, 1080) : 720;
+            int sample = WallpaperSize.sampleSize(outW, outH, w, h);
+            int sampledW = Math.max(1, outW / sample);
+            int sampledH = Math.max(1, outH / sample);
+            if (!WallpaperSize.accepted(sampledW, sampledH)) {
+                Log.w(TAG, "Refusing oversized custom wallpaper " + file.getName() + " (" + outW + "x" + outH + ")");
+                return null;
             }
+
             opts.inJustDecodeBounds = false;
             opts.inSampleSize = sample;
+            int[] scale = WallpaperSize.coverScale(sampledW, sampledH, w, h);
+            if (scale != null) {
+                opts.inScaled = true;
+                opts.inDensity = scale[0];
+                opts.inTargetDensity = scale[1];
+            }
             opts.inPreferredConfig = Bitmap.Config.RGB_565;
             opts.inMutable = true;
+
             Bitmap decoded = BitmapFactory.decodeFile(file.getPath(), opts);
             if (decoded == null) return null;
-            if (dim > 0) {
-                if (!decoded.isMutable()) {
-                    Bitmap copy = decoded.copy(Bitmap.Config.RGB_565, true);
-                    decoded.recycle();
-                    decoded = copy;
-                }
-                Canvas c = new Canvas(decoded);
-                Paint p = new Paint();
-                p.setColor((dim * 255 / 100) << 24);
-                c.drawRect(0, 0, decoded.getWidth(), decoded.getHeight(), p);
-            }
-            return decoded;
-        } catch (Throwable ignored) {
+            return applyWallpaperVignetteAndDim(decoded, dim);
+        } catch (Throwable t) {
+            Log.w(TAG, "Failed to decode custom wallpaper " + file.getName() + ": " + t.getMessage());
             return null;
         }
+    }
+
+    private static Bitmap applyWallpaperVignetteAndDim(Bitmap decoded, int dim) {
+        Bitmap target = decoded;
+        if (!target.isMutable() || target.getConfig() != Bitmap.Config.RGB_565) {
+            Bitmap copy = target.copy(Bitmap.Config.RGB_565, true);
+            if (copy != null) {
+                if (copy != target) target.recycle();
+                target = copy;
+            } else if (!target.isMutable()) {
+                Bitmap created = Bitmap.createBitmap(target.getWidth(), target.getHeight(), Bitmap.Config.RGB_565);
+                new Canvas(created).drawBitmap(target, 0f, 0f, null);
+                target.recycle();
+                target = created;
+            }
+        }
+        int bw = target.getWidth();
+        int bh = target.getHeight();
+        Canvas c = new Canvas(target);
+        Paint p = new Paint(Paint.DITHER_FLAG);
+
+        // Subtle directional top legibility gradient (28% height) for clock & top pills
+        p.setShader(new LinearGradient(0f, 0f, 0f, bh * 0.28f,
+                0x78000000, 0x00000000, Shader.TileMode.CLAMP));
+        c.drawRect(0f, 0f, bw, bh * 0.28f, p);
+
+        // Subtle directional bottom legibility gradient (34% height) for dock & app row
+        p.setShader(new LinearGradient(0f, bh * 0.66f, 0f, bh,
+                0x00000000, 0x88000000, Shader.TileMode.CLAMP));
+        c.drawRect(0f, bh * 0.66f, bw, bh, p);
+
+        // Gentle user dim overlay on top of the vignette
+        if (dim > 0) {
+            p.setShader(null);
+            int alpha = Math.max(0, Math.min(204, Math.round(dim * 255f * 0.65f / 100f)));
+            p.setColor(alpha << 24);
+            c.drawRect(0f, 0f, bw, bh, p);
+        }
+        return target;
     }
 
     public static List<File> findCustomWallpapers(Context ctx) {
@@ -702,8 +918,11 @@ public final class MaterialThemeHelper {
     }
 
     public static void invalidateWallpaperCache() {
-        cachedWallpaper = null;
-        cachedWallpaperKey = null;
+        synchronized (WALLPAPER_LOCK) {
+            cachedWallpaper = null;
+            cachedWallpaperKey = null;
+        }
+        WALLPAPER_GEN.incrementAndGet();
     }
 
     public static String toggleAdGuardDns(Context ctx) {

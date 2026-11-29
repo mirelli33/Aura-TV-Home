@@ -371,6 +371,9 @@ public final class PhoneCompanionServer {
                 obj.put("dnsActive", dnsActive);
                 obj.put("dnsHost", dnsHost != null ? dnsHost : "dns.adguard-dns.com");
                 obj.put("theme", MaterialThemeHelper.getCurrentPreset(ctx));
+                obj.put("activeThemeId", ThemeGallery.getActiveThemeId(ctx));
+                obj.put("colorPalette", MaterialThemeHelper.getColorPalettePreset(ctx));
+                obj.put("dimPercent", MaterialThemeHelper.getDimPercent(ctx));
                 obj.put("nightLevel", MaterialThemeHelper.getNightModeLevel(ctx));
                 obj.put("nightLabel", MaterialThemeHelper.getNightModeLabel(ctx));
                 obj.put("sleepRemainingMin", MaterialThemeHelper.getSleepRemainingMinutes());
@@ -523,8 +526,29 @@ public final class PhoneCompanionServer {
                 ed.putInt("sky_intensity", Math.max(0, Math.min(100, Integer.parseInt(params.get("sky_intensity")))));
             }
             if (params.containsKey("festival")) ed.putString("festival", params.get("festival"));
-            if (params.containsKey("theme")) ed.putString(MaterialThemeHelper.KEY_WALLPAPER_PRESET, params.get("theme"));
+            if (params.containsKey("theme")) {
+                String themeVal = params.get("theme");
+                if (themeVal != null) {
+                    themeVal = themeVal.trim();
+                    if (!themeVal.isEmpty() && !"keep".equalsIgnoreCase(themeVal)) {
+                        if (themeVal.startsWith("preset:") || themeVal.startsWith("file:") || themeVal.startsWith("asset:")) {
+                            ed.putString(MaterialThemeHelper.KEY_WALLPAPER_PRESET, themeVal);
+                            if (themeVal.startsWith("preset:")) {
+                                ed.putString(MaterialThemeHelper.KEY_COLOR_PALETTE, themeVal);
+                                ed.putString(ThemeGallery.KEY_ACTIVE_THEME_ID, "m3_" + themeVal.substring(7));
+                                ed.putString(Config.WALLPAPER_CHOICE_KEY, WallpaperRotation.CHOICE_NONE);
+                            }
+                        }
+                    }
+                }
+            }
             ed.putLong(Config.SETTINGS_REVISION_KEY, sp.getLong(Config.SETTINGS_REVISION_KEY, 0L) + 1L).apply();
+            if (params.containsKey("dim")) {
+                try {
+                    int dim = Math.max(0, Math.min(80, Integer.parseInt(params.get("dim").trim())));
+                    MaterialThemeHelper.setDimPercent(ctx, dim);
+                } catch (Throwable ignored) {}
+            }
             MaterialThemeHelper.invalidateWallpaperCache();
 
             if (act != null) mainHandler.post(act::recreate);
@@ -571,8 +595,13 @@ public final class PhoneCompanionServer {
             try (FileOutputStream fos = new FileOutputStream(dest)) {
                 fos.write(data);
             }
+            SharedPreferences sp = ctx.getSharedPreferences(Config.SETTINGS_NAME, Context.MODE_PRIVATE);
+            sp.edit()
+                    .putString(MaterialThemeHelper.KEY_WALLPAPER_PRESET, "file:" + dest.getAbsolutePath())
+                    .putString(Config.WALLPAPER_CHOICE_KEY, WallpaperRotation.CHOICE_NONE)
+                    .putString(ThemeGallery.KEY_ACTIVE_THEME_ID, "photo:" + dest.getAbsolutePath())
+                    .apply();
             MaterialThemeHelper.invalidateWallpaperCache();
-            MaterialThemeHelper.setCurrentPreset(ctx, "file:" + dest.getAbsolutePath());
             if (act != null) mainHandler.post(act::refreshCompanionUi);
             res.put("ok", true).put("msg", "🖼️ Fondo personalizado aplicado en la TV");
         } catch (Throwable t) {
@@ -639,7 +668,21 @@ public final class PhoneCompanionServer {
                 }
                 case "theme": {
                     String theme = params.getOrDefault("value", MaterialThemeHelper.PRESET_SOLAR);
-                    MaterialThemeHelper.setCurrentPreset(ctx, theme);
+                    if (theme == null || theme.trim().isEmpty()) {
+                        theme = MaterialThemeHelper.PRESET_SOLAR;
+                    } else {
+                        theme = theme.trim();
+                    }
+                    SharedPreferences sp = ctx.getSharedPreferences(Config.SETTINGS_NAME, Context.MODE_PRIVATE);
+                    SharedPreferences.Editor ed = sp.edit()
+                            .putString(MaterialThemeHelper.KEY_WALLPAPER_PRESET, theme)
+                            .putString(Config.WALLPAPER_CHOICE_KEY, WallpaperRotation.CHOICE_NONE);
+                    if (theme.startsWith("preset:")) {
+                        ed.putString(MaterialThemeHelper.KEY_COLOR_PALETTE, theme);
+                        ed.putString(ThemeGallery.KEY_ACTIVE_THEME_ID, "m3_" + theme.substring(7));
+                    }
+                    ed.apply();
+                    MaterialThemeHelper.invalidateWallpaperCache();
                     if (act != null) mainHandler.post(act::refreshCompanionUi);
                     res.put("ok", true);
                     res.put("theme", theme);
@@ -811,6 +854,31 @@ public final class PhoneCompanionServer {
                         res.put("ok", false);
                         res.put("msg", "Tema no encontrado: " + id);
                     }
+                    break;
+                }
+                case "random_theme": {
+                    if (act != null) {
+                        mainHandler.post(() -> ThemeGallery.applyRandomTheme(act));
+                        res.put("ok", true);
+                        res.put("msg", "🎲 Tema aleatorio aplicado en la TV");
+                    } else {
+                        res.put("ok", false);
+                        res.put("msg", "TV no activa");
+                    }
+                    break;
+                }
+                case "set_dim": {
+                    int val = MaterialThemeHelper.getDimPercent(ctx);
+                    try {
+                        val = Integer.parseInt(params.getOrDefault("value", String.valueOf(val)).trim());
+                    } catch (Throwable ignored) {}
+                    val = Math.max(0, Math.min(80, val));
+                    MaterialThemeHelper.setDimPercent(ctx, val);
+                    MaterialThemeHelper.invalidateWallpaperCache();
+                    if (act != null) mainHandler.post(act::refreshCompanionUi);
+                    res.put("ok", true);
+                    res.put("dimPercent", val);
+                    res.put("msg", "🔅 Atenuación de fondo: " + val + "%");
                     break;
                 }
                 case "set_mi_key": {

@@ -131,11 +131,16 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
     private AppAdapter adapter;
     private RecyclerView grid;
     private FrameLayout root;
+    private ImageView wallpaperBack;
+    private ImageView wallpaperFront;
+    private String currentWallpaperKey;
     private View nightModeOverlay;
     private WallpaperPlayer wallpaperPlayer;
     private boolean hasThemeWallpapers;
     private GlassView glass;
     private View ambient;
+    private View heroScrim;
+    private int cinematicScrimPercent;
     private TextView heroName;
     private View hero;
     private TextView heroMeta;
@@ -406,7 +411,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
             updateM3StatusLine();
             updateNightModeFilter();
             if (sky != null && sky.getVisibility() == View.VISIBLE) sky.update();
-            wallpaperPlayer.update();
+            if (hasThemeWallpapers) wallpaperPlayer.update();
             handler.postDelayed(this, MINUTE_MS);
         }
     };
@@ -463,7 +468,11 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
         sourcePanelExtra = cfg.sourcePanelExtra;
         coocaaSources = cfg.coocaaSources;
 
+        ThemeGallery.setActiveActivity(this);
         root = findViewById(R.id.root);
+        wallpaperBack = findViewById(R.id.wallpaperBack);
+        wallpaperFront = findViewById(R.id.wallpaperFront);
+        heroScrim = findViewById(R.id.heroScrim);
         nightModeOverlay = findViewById(R.id.nightModeOverlay);
         root.setBackgroundColor(cfg.backgroundColor);
         getWindow().setBackgroundDrawable(null);
@@ -852,6 +861,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
             }
         }
         if (festive) applyFestiveSkin((TextView) btnInputs, (TextView) btnSettings);
+        applyDynamicTopBarTheme(MaterialThemeHelper.getPalette(this));
 
         getWindow().getDecorView().getViewTreeObserver().addOnGlobalFocusChangeListener(glassFocusListener);
 
@@ -996,6 +1006,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
     protected void onResume() {
         super.onResume();
         resumed = true;
+        ThemeGallery.setActiveActivity(this);
         if (festive != festival.active(LocalDate.now())) {
             recreate();
             return;
@@ -1043,7 +1054,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
         if (showStats) startStats();
         if (gameDay != null) gameDay.start();
         sky.update();
-        wallpaperPlayer.start();
+        if (hasThemeWallpapers) wallpaperPlayer.start();
         handler.postDelayed(minuteTick, MINUTE_MS);
         if (festive && lamp != null) {
             lamp.start();
@@ -1059,9 +1070,23 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
         return getSharedPreferences(Config.SETTINGS_NAME, MODE_PRIVATE).getLong(Config.SETTINGS_REVISION_KEY, 0);
     }
 
+    void syncSettingsRevision() {
+        settingsRevision = settingsRevision();
+    }
+
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == LAUNCHER_SETTINGS_REQUEST && data != null
+                && data.getBooleanExtra("open_theme_gallery", false)) {
+            syncSettingsRevision();
+            handler.post(() -> {
+                if (!isFinishing() && !isDestroyed()) {
+                    ThemeGallery.showThemeGalleryDialog(this);
+                }
+            });
+            return;
+        }
         if (requestCode == LAUNCHER_SETTINGS_REQUEST && resultCode == RESULT_OK
                 && data != null && data.getBooleanExtra(LauncherSettingsActivity.EXTRA_REORDER, false)) {
             getIntent().putExtra(LauncherSettingsActivity.EXTRA_REORDER, true);
@@ -1221,12 +1246,20 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
     @Override
     public void onTrimMemory(int level) {
         super.onTrimMemory(level);
+        MaterialThemeHelper.invalidateWallpaperCache();
         if (!MemoryTrimPolicy.shouldRelease(level, started)) return;
         adapter.clear();
         grid.setAdapter(null);
         grid.getRecycledViewPool().clear();
         heroArtCache.clear();
         heroArtKey = null;
+        currentWallpaperKey = null;
+        if (wallpaperBack != null) wallpaperBack.setImageDrawable(null);
+        if (wallpaperFront != null) {
+            wallpaperFront.animate().cancel();
+            wallpaperFront.setImageDrawable(null);
+            wallpaperFront.setVisibility(View.GONE);
+        }
         wallpaperPlayer.releaseForMemoryPressure();
         tileRefresh.invalidate();
     }
@@ -1753,12 +1786,13 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
             hero.setAlpha(1f);
             if (ambientGlow) {
                 setAmbient(color);
-                ambient.setAlpha(1f);
+                ambient.setAlpha(ambientTargetAlpha());
             }
             heroShown = true;
             return;
         }
 
+        float targetAmbient = ambientTargetAlpha();
         if (!heroShown) {
             stopAmbientAnimation();
             hero.animate().cancel();
@@ -1769,7 +1803,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
             hero.animate().alpha(1f).setDuration(260).start();
             if (ambientGlow) {
                 setAmbient(color);
-                ambient.animate().alpha(1f).setDuration(600).start();
+                ambient.animate().alpha(targetAmbient).setDuration(600).start();
             }
             heroShown = true;
         } else if (changed) {
@@ -1785,18 +1819,19 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
             } else if (ambientGlow && color != ambientColor && glowSnap) {
                 ambient.animate().cancel();
                 setAmbient(color);
-                ambient.setAlpha(1f);
+                ambient.setAlpha(targetAmbient);
             } else if (ambientGlow && color != ambientColor) {
-                ambient.animate().alpha(0.35f).setDuration(200).withEndAction(() -> {
+                float dip = Math.min(0.35f, targetAmbient * 0.5f);
+                ambient.animate().alpha(dip).setDuration(200).withEndAction(() -> {
                     setAmbient(color);
-                    ambient.animate().alpha(1f).setDuration(500).start();
+                    ambient.animate().alpha(ambientTargetAlpha()).setDuration(500).start();
                 }).start();
             }
         } else {
             hero.setY(y);
             if (hero.getAlpha() < 1f) hero.animate().alpha(1f).setDuration(260).start();
-            if (ambientGlow && color == ambientColor && ambient.getAlpha() < 1f) {
-                ambient.animate().alpha(1f).setDuration(600).start();
+            if (ambientGlow && color == ambientColor && Math.abs(ambient.getAlpha() - targetAmbient) > 0.02f) {
+                ambient.animate().alpha(targetAmbient).setDuration(600).start();
             }
         }
     }
@@ -1808,19 +1843,58 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
         updateHeroDots(position);
     }
 
+    private boolean isPhotoWallpaperActive() {
+        if (hasThemeWallpapers) return true;
+        String cur = MaterialThemeHelper.getCurrentPreset(this);
+        return cur != null && (cur.startsWith("asset:") || cur.startsWith("file:"));
+    }
+
+    private float ambientTargetAlpha() {
+        return isPhotoWallpaperActive() ? 0.28f : 1f;
+    }
+
+    private void updateHeroBackdrop() {
+        boolean trendingOn = trendingSection != null && trendingSection.getVisibility() == View.VISIBLE;
+        boolean photoActive = isPhotoWallpaperActive();
+        boolean allowHeroOverlay = cinematic && !trendingOn && !photoActive;
+        if (heroArt != null) {
+            if (!allowHeroOverlay || heroArtAlpha <= 0f) {
+                heroArt.animate().cancel();
+                heroArt.setAlpha(0f);
+                heroArt.setVisibility(View.GONE);
+            } else {
+                heroArt.setVisibility(View.VISIBLE);
+            }
+        }
+        if (heroScrim != null) {
+            if (!allowHeroOverlay || cinematicScrimPercent <= 0) {
+                heroScrim.setVisibility(View.GONE);
+            } else {
+                Drawable shade = heroScrim.getBackground();
+                if (shade == null) {
+                    shade = scrimDrawable();
+                    heroScrim.setBackground(shade);
+                }
+                shade.setAlpha(cinematicScrimPercent * 255 / 100);
+                heroScrim.setVisibility(View.VISIBLE);
+            }
+        }
+        if (ambient != null && ambientGlow && ambient.getAlpha() > 0f) {
+            float cap = ambientTargetAlpha();
+            if (ambient.getAlpha() > cap) {
+                ambient.setAlpha(cap);
+            }
+        }
+    }
+
     private void setUpCinematicShelf(int scrimPercent) {
+        cinematicScrimPercent = scrimPercent;
         heroName.setTextSize(TypedValue.COMPLEX_UNIT_SP, 68f);
         heroName.setLetterSpacing(-0.025f);
         heroMeta.setVisibility(View.INVISIBLE);
         heroDots.setVisibility(heroDotsShown ? View.VISIBLE : View.GONE);
-        heroArt.setVisibility(heroArtAlpha > 0f ? View.VISIBLE : View.GONE);
         heroArt.forceHasOverlappingRendering(false);
-        if (scrimPercent <= 0) return;
-        View scrim = findViewById(R.id.heroScrim);
-        Drawable shade = scrimDrawable();
-        shade.setAlpha(scrimPercent * 255 / 100);
-        scrim.setBackground(shade);
-        scrim.setVisibility(View.VISIBLE);
+        updateHeroBackdrop();
     }
 
     private Drawable scrimDrawable() {
@@ -1842,6 +1916,13 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
     }
 
     private void showHeroArt(int position) {
+        boolean trendingOn = trendingSection != null && trendingSection.getVisibility() == View.VISIBLE;
+        if (trendingOn || isPhotoWallpaperActive()) {
+            heroArt.animate().cancel();
+            heroArt.setAlpha(0f);
+            heroArt.setVisibility(View.GONE);
+            return;
+        }
         String key = adapter.keyAt(position);
         if (key == null) return;
         heroArt.animate().cancel();
@@ -1963,11 +2044,12 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
     private void transitionAmbient(int color) {
         stopAmbientAnimation();
         ambient.animate().cancel();
+        float target = ambientTargetAlpha();
         if (color == ambientColor) {
-            ambient.animate().alpha(1f).setDuration(180).start();
+            ambient.animate().alpha(target).setDuration(180).start();
             return;
         }
-        ambient.animate().alpha(1f).setDuration(180).start();
+        ambient.animate().alpha(target).setDuration(180).start();
         ambientAnimator = ValueAnimator.ofObject(new ArgbEvaluator(), ambientColor, color);
         ambientAnimator.setDuration(360);
         ambientAnimator.addUpdateListener(animation -> setAmbient((int) animation.getAnimatedValue()));
@@ -1991,23 +2073,25 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
         heroArt.setAlpha(0f);
         heroShown = false;
         if (!ambientGlow) return;
+        float target = ambientTargetAlpha();
         if (!animations || reducedMotion) {
             setAmbient(color);
-            ambient.setAlpha(1f);
+            ambient.setAlpha(target);
             return;
         }
         if (color == ambientColor && ambient.getBackground() != null) {
-            ambient.animate().alpha(1f).setDuration(300).start();
+            ambient.animate().alpha(target).setDuration(300).start();
             return;
         }
         if (glowSnap) {
             setAmbient(color);
-            ambient.setAlpha(1f);
+            ambient.setAlpha(target);
             return;
         }
-        ambient.animate().alpha(0.35f).setDuration(ambient.getAlpha() > 0.35f ? 200 : 0).withEndAction(() -> {
+        float dip = Math.min(0.35f, target * 0.5f);
+        ambient.animate().alpha(dip).setDuration(ambient.getAlpha() > dip ? 200 : 0).withEndAction(() -> {
             setAmbient(color);
-            ambient.animate().alpha(1f).setDuration(500).start();
+            ambient.animate().alpha(ambientTargetAlpha()).setDuration(500).start();
         }).start();
     }
 
@@ -3377,21 +3461,164 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
         if (stats != null) {
             stats.setTextColor(0xD9F3EDF7);
         }
-        if (!hasThemeWallpapers) {
-            int sw = getResources().getDisplayMetrics().widthPixels;
-            int sh = getResources().getDisplayMetrics().heightPixels;
-            Bitmap wp = MaterialThemeHelper.renderWallpaperBitmap(this, sw, sh);
-            if (wp != null && root != null) {
-                BitmapDrawable bd = new BitmapDrawable(getResources(), wp);
-                bd.setGravity(Gravity.FILL);
-                root.setBackground(bd);
+
+        SharedPreferences sp = getSharedPreferences(Config.SETTINGS_NAME, MODE_PRIVATE);
+        String wpChoice = sp.getString(Config.WALLPAPER_CHOICE_KEY, null);
+        String curPreset = MaterialThemeHelper.getCurrentPreset(this);
+        boolean galleryOrCustomActive = WallpaperRotation.CHOICE_NONE.equals(wpChoice)
+                || (wpChoice == null && (sp.contains(ThemeGallery.KEY_ACTIVE_THEME_ID)
+                || (curPreset != null && (curPreset.startsWith("asset:") || curPreset.startsWith("file:")))));
+
+        if (galleryOrCustomActive && hasThemeWallpapers) {
+            hasThemeWallpapers = false;
+            if (wallpaperPlayer != null) {
+                wallpaperPlayer.stop();
+                wallpaperPlayer.releaseForMemoryPressure();
+            }
+            if (root != null && root.getChildCount() > 0) {
+                View first = root.getChildAt(0);
+                if (first != wallpaperBack && first != wallpaperFront && first instanceof ImageView) {
+                    first.setVisibility(View.GONE);
+                    root.removeView(first);
+                }
             }
         }
+
+        if (!hasThemeWallpapers) {
+            if (root != null) {
+                root.setBackgroundColor(palette.surfaceBase);
+            }
+            int sw = getResources().getDisplayMetrics().widthPixels;
+            int sh = getResources().getDisplayMetrics().heightPixels;
+            MaterialThemeHelper.renderWallpaperBitmapAsync(this, sw, sh, (wp, cacheKey) -> {
+                if (isFinishing() || isDestroyed() || hasThemeWallpapers) return;
+                applyWallpaperWithCrossfade(wp, cacheKey);
+            });
+        }
+        updateHeroBackdrop();
         updateNightModeFilter();
         applyDynamicBillboardTheme(palette);
+        applyDynamicTopBarTheme(palette);
         if (adapter != null && lastFocused >= 0 && lastFocused < Math.min(COLUMNS, adapter.appCount())) {
             updateHeroDots(lastFocused);
         }
+    }
+
+    private void applyWallpaperWithCrossfade(Bitmap wp, String cacheKey) {
+        if (wp == null || wallpaperBack == null || wallpaperFront == null) return;
+        boolean sameKey = cacheKey != null && cacheKey.equals(currentWallpaperKey);
+        if (sameKey && wallpaperBack.getVisibility() == View.VISIBLE && wallpaperBack.getDrawable() != null) {
+            return;
+        }
+        boolean shouldAnimate = animations && !reducedMotion
+                && currentWallpaperKey != null
+                && !sameKey
+                && wallpaperBack.getVisibility() == View.VISIBLE
+                && wallpaperBack.getDrawable() != null;
+
+        currentWallpaperKey = cacheKey;
+        if (!shouldAnimate) {
+            wallpaperFront.animate().cancel();
+            wallpaperBack.animate().cancel();
+            wallpaperBack.setImageBitmap(wp);
+            wallpaperBack.setAlpha(1f);
+            wallpaperBack.setVisibility(View.VISIBLE);
+            wallpaperFront.setVisibility(View.GONE);
+            wallpaperFront.setImageDrawable(null);
+            return;
+        }
+
+        wallpaperFront.animate().cancel();
+        if (wallpaperFront.getVisibility() == View.VISIBLE && wallpaperFront.getDrawable() != null) {
+            wallpaperBack.setImageDrawable(wallpaperFront.getDrawable());
+            wallpaperBack.setAlpha(1f);
+            wallpaperBack.setVisibility(View.VISIBLE);
+        }
+        wallpaperFront.setImageBitmap(wp);
+        wallpaperFront.setAlpha(0f);
+        wallpaperFront.setVisibility(View.VISIBLE);
+        wallpaperFront.animate()
+                .alpha(1f)
+                .setDuration(350)
+                .withEndAction(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    if (!cacheKey.equals(currentWallpaperKey)) return;
+                    wallpaperBack.setImageBitmap(wp);
+                    wallpaperBack.setAlpha(1f);
+                    wallpaperBack.setVisibility(View.VISIBLE);
+                    wallpaperFront.setVisibility(View.GONE);
+                    wallpaperFront.setImageDrawable(null);
+                })
+                .start();
+    }
+
+    private void applyDynamicTopBarTheme(MaterialThemeHelper.Palette palette) {
+        if (palette == null) return;
+        ColorStateList pillInk = new ColorStateList(
+                new int[][]{
+                        new int[]{android.R.attr.state_focused},
+                        new int[]{android.R.attr.state_activated},
+                        new int[]{}
+                },
+                new int[]{
+                        palette.onPrimary,
+                        0xFFFFFFFF,
+                        0xFFF3EDF7
+                });
+
+        TextView btnSettings = findViewById(R.id.btnSettings);
+        TextView[] standardPills = {
+                btnInputs instanceof TextView ? (TextView) btnInputs : null,
+                btnWifi,
+                btnReorder instanceof TextView ? (TextView) btnReorder : null,
+                btnLibraryTop instanceof TextView ? (TextView) btnLibraryTop : null,
+                btnSettings
+        };
+        for (TextView pill : standardPills) {
+            if (pill == null) continue;
+            pill.setBackground(createDynamicPillDrawable(palette));
+            pill.setTextColor(pillInk);
+            boolean isWifiWithStatus = (pill == btnWifi && wifiOnlineTint != null);
+            boolean isFestiveIconPill = festive && (pill == btnInputs || pill == btnWifi || pill == btnSettings);
+            if (!isWifiWithStatus && !isFestiveIconPill) {
+                pill.setCompoundDrawableTintList(pillInk);
+            }
+        }
+        for (View appBtn : topAppButtons) {
+            if (appBtn != null) {
+                appBtn.setBackground(createDynamicPillDrawable(palette));
+            }
+        }
+    }
+
+    private android.graphics.drawable.StateListDrawable createDynamicPillDrawable(MaterialThemeHelper.Palette palette) {
+        int accentRgb = palette.primaryAccent & 0x00FFFFFF;
+        int surfaceRgb = palette.surfaceContainer & 0x00FFFFFF;
+        int secRgb = palette.secondaryContainer & 0x00FFFFFF;
+        float r = 22f * density;
+
+        GradientDrawable focused = new GradientDrawable();
+        focused.setShape(GradientDrawable.RECTANGLE);
+        focused.setCornerRadius(r);
+        focused.setColor(0xFF000000 | accentRgb);
+
+        GradientDrawable activated = new GradientDrawable();
+        activated.setShape(GradientDrawable.RECTANGLE);
+        activated.setCornerRadius(r);
+        activated.setColor(0xFF000000 | secRgb);
+        activated.setStroke(Math.max(1, (int) (1.5f * density)), 0xFF000000 | accentRgb);
+
+        GradientDrawable normal = new GradientDrawable();
+        normal.setShape(GradientDrawable.RECTANGLE);
+        normal.setCornerRadius(r);
+        normal.setColor(0xD9000000 | surfaceRgb);
+        normal.setStroke(Math.max(1, (int) (1.2f * density)), 0x55000000 | accentRgb);
+
+        android.graphics.drawable.StateListDrawable sld = new android.graphics.drawable.StateListDrawable();
+        sld.addState(new int[]{android.R.attr.state_focused}, focused);
+        sld.addState(new int[]{android.R.attr.state_activated}, activated);
+        sld.addState(new int[]{}, normal);
+        return sld;
     }
 
     private void applyDynamicBillboardTheme(MaterialThemeHelper.Palette palette) {
@@ -3721,8 +3948,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
                             transitionAmbient(accent);
                         } else {
                             setAmbient(accent);
+                            ambient.setAlpha(ambientTargetAlpha());
                         }
-                        ambient.setAlpha(1f);
                     }
                 }
                 springScale(v, hasFocus ? 1.038f : 1f);
@@ -3866,6 +4093,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
                 hero.setVisibility(View.VISIBLE);
             }
         }
+        updateHeroBackdrop();
         if (grid != null) grid.requestLayout();
     }
 
@@ -4665,7 +4893,11 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
             if (sel) focusIdx = i;
             String label = (sel ? "✓  " : "     ") + presets[i][1];
             addMenuTextRow(rows, popup, label, () -> {
+                getSharedPreferences(Config.SETTINGS_NAME, MODE_PRIVATE).edit()
+                        .putString(Config.WALLPAPER_CHOICE_KEY, WallpaperRotation.CHOICE_NONE)
+                        .apply();
                 MaterialThemeHelper.setCurrentPreset(this, id);
+                MaterialThemeHelper.invalidateWallpaperCache();
                 applyMaterialTheme();
                 Toast.makeText(this, R.string.wallpaper_applied, Toast.LENGTH_SHORT).show();
             });
@@ -4678,7 +4910,11 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
                 boolean sel = id.equals(current);
                 String label = (sel ? "✓  " : "     ") + "📷 " + f.getName();
                 addMenuTextRow(rows, popup, label, () -> {
+                    getSharedPreferences(Config.SETTINGS_NAME, MODE_PRIVATE).edit()
+                            .putString(Config.WALLPAPER_CHOICE_KEY, WallpaperRotation.CHOICE_NONE)
+                            .apply();
                     MaterialThemeHelper.setCurrentPreset(this, id);
+                    MaterialThemeHelper.invalidateWallpaperCache();
                     applyMaterialTheme();
                     Toast.makeText(this, R.string.wallpaper_applied, Toast.LENGTH_SHORT).show();
                 });

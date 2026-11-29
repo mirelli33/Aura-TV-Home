@@ -62,6 +62,11 @@ public class ScreensaverCanvasView extends View {
 
     private static final long FRAME_MS = 45L; // ~22 fps: silky and Mali-friendly
     private static final String MATRIX_CHARS = "0123456789ABCDEFGHJKLMNPQRSTUVWXYZアイウエオカキクケコサシスセソ";
+    private static final int[][] PHOTO_FALLBACK_PALETTES = {
+            {0xFF1A2A6C, 0xFFB21F1F},
+            {0xFF134E5E, 0xFF71B280},
+            {0xFF3A1C71, 0xFFD76D77}
+    };
 
     private static final ExecutorService IO_POOL = Executors.newSingleThreadExecutor();
 
@@ -70,6 +75,14 @@ public class ScreensaverCanvasView extends View {
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF tmpRect = new RectF();
+    private final char[] singleChar = new char[1];
+
+    // Pre-allocated shaders (rebuilt only in onSizeChanged)
+    private LinearGradient synthSkyGradient;
+    private LinearGradient synthSunGradient;
+    private LinearGradient koiWaterGradient;
+    private LinearGradient newsBgGradient;
+    private final LinearGradient[] photoFallbackGradients = new LinearGradient[PHOTO_FALLBACK_PALETTES.length];
 
     private int mode = MODE_CLOCK;
     private boolean running = false;
@@ -171,8 +184,12 @@ public class ScreensaverCanvasView extends View {
             setVisibility(VISIBLE);
             if (clamped == MODE_NEWS && !newsLoaded) {
                 fetchNewsAsync();
-            } else if (clamped == MODE_PHOTOS && !photosScanned) {
-                scanPhotosAsync();
+            } else if (clamped == MODE_PHOTOS) {
+                if (!photosScanned) {
+                    scanPhotosAsync();
+                } else if (currentPhoto == null && !photoFiles.isEmpty()) {
+                    decodeNextPhotoAsync();
+                }
             }
             if (running) {
                 handler.removeCallbacks(frameLoop);
@@ -185,6 +202,13 @@ public class ScreensaverCanvasView extends View {
     public void start() {
         running = true;
         if (mode != MODE_CLOCK) {
+            if (mode == MODE_PHOTOS && currentPhoto == null) {
+                if (!photosScanned) {
+                    scanPhotosAsync();
+                } else if (!photoFiles.isEmpty()) {
+                    decodeNextPhotoAsync();
+                }
+            }
             handler.removeCallbacks(frameLoop);
             handler.post(frameLoop);
         }
@@ -193,6 +217,22 @@ public class ScreensaverCanvasView extends View {
     public void stop() {
         running = false;
         handler.removeCallbacksAndMessages(null);
+        releaseCurrentPhoto();
+    }
+
+    private void releaseCurrentPhoto() {
+        if (currentPhoto != null) {
+            if (!currentPhoto.isRecycled()) {
+                currentPhoto.recycle();
+            }
+            currentPhoto = null;
+        }
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        stop();
+        super.onDetachedFromWindow();
     }
 
     @Override
@@ -208,6 +248,28 @@ public class ScreensaverCanvasView extends View {
             rainY[i] = rnd.nextFloat() * h;
             rainSpeed[i] = rainStep * (0.35f + rnd.nextFloat() * 0.65f);
             rainLen[i] = 6 + rnd.nextInt(10);
+        }
+
+        float horizon = h * 0.56f;
+        synthSkyGradient = new LinearGradient(0, 0, 0, horizon,
+                new int[]{0xFF090518, 0xFF210B3B, 0xFF561354},
+                new float[]{0f, 0.58f, 1f}, Shader.TileMode.CLAMP);
+
+        float sunR = h * 0.22f;
+        float sunCx = w * 0.5f;
+        float sunCy = horizon - sunR * 0.22f;
+        synthSunGradient = new LinearGradient(sunCx, sunCy - sunR, sunCx, sunCy + sunR,
+                0xFFFFD54F, 0xFFFF2E93, Shader.TileMode.CLAMP);
+
+        koiWaterGradient = new LinearGradient(0, 0, w, h,
+                0xFF061B24, 0xFF0A2A2F, Shader.TileMode.CLAMP);
+
+        newsBgGradient = new LinearGradient(0, 0, w, h,
+                0xFF0E111A, 0xFF181426, Shader.TileMode.CLAMP);
+
+        for (int i = 0; i < PHOTO_FALLBACK_PALETTES.length; i++) {
+            photoFallbackGradients[i] = new LinearGradient(0, 0, w, h,
+                    PHOTO_FALLBACK_PALETTES[i][0], PHOTO_FALLBACK_PALETTES[i][1], Shader.TileMode.CLAMP);
         }
     }
 
@@ -308,7 +370,8 @@ public class ScreensaverCanvasView extends View {
                     int alpha = Math.max(20, 235 - (k * 215 / len));
                     textPaint.setColor((alpha << 24) | 0x002BE66F);
                 }
-                c.drawText(String.valueOf(ch), x, y, textPaint);
+                singleChar[0] = ch;
+                c.drawText(singleChar, 0, 1, x, y, textPaint);
             }
         }
     }
@@ -317,9 +380,7 @@ public class ScreensaverCanvasView extends View {
         float horizon = h * 0.56f;
         // Twilight gradient sky
         paint.setStyle(Paint.Style.FILL);
-        paint.setShader(new LinearGradient(0, 0, 0, horizon,
-                new int[]{0xFF090518, 0xFF210B3B, 0xFF561354},
-                new float[]{0f, 0.58f, 1f}, Shader.TileMode.CLAMP));
+        paint.setShader(synthSkyGradient);
         c.drawRect(0, 0, w, horizon, paint);
         paint.setShader(null);
 
@@ -334,8 +395,7 @@ public class ScreensaverCanvasView extends View {
         float sunR = h * 0.22f;
         float sunCx = w * 0.5f;
         float sunCy = horizon - sunR * 0.22f;
-        paint.setShader(new LinearGradient(sunCx, sunCy - sunR, sunCx, sunCy + sunR,
-                0xFFFFD54F, 0xFFFF2E93, Shader.TileMode.CLAMP));
+        paint.setShader(synthSunGradient);
         c.drawCircle(sunCx, sunCy, sunR, paint);
         paint.setShader(null);
 
@@ -376,7 +436,7 @@ public class ScreensaverCanvasView extends View {
 
     private void drawKoiPond(Canvas c, int w, int h) {
         paint.setStyle(Paint.Style.FILL);
-        paint.setShader(new LinearGradient(0, 0, w, h, 0xFF061B24, 0xFF0A2A2F, Shader.TileMode.CLAMP));
+        paint.setShader(koiWaterGradient);
         c.drawRect(0, 0, w, h, paint);
         paint.setShader(null);
 
@@ -426,7 +486,7 @@ public class ScreensaverCanvasView extends View {
 
     private void drawNewsBoard(Canvas c, int w, int h) {
         paint.setStyle(Paint.Style.FILL);
-        paint.setShader(new LinearGradient(0, 0, w, h, 0xFF0E111A, 0xFF181426, Shader.TileMode.CLAMP));
+        paint.setShader(newsBgGradient);
         c.drawRect(0, 0, w, h, paint);
         paint.setShader(null);
 
@@ -482,13 +542,8 @@ public class ScreensaverCanvasView extends View {
             c.drawRect(0, 0, w, h, paint);
         } else {
             // Curated Polaroid ambient art showcase when no local photos are in Pictures/Wallpapers
-            int[][] palettes = {
-                    {0xFF1A2A6C, 0xFFB21F1F},
-                    {0xFF134E5E, 0xFF71B280},
-                    {0xFF3A1C71, 0xFFD76D77}
-            };
-            int idx = ((int) (phase * 0.06f)) % palettes.length;
-            paint.setShader(new LinearGradient(0, 0, w, h, palettes[idx][0], palettes[idx][1], Shader.TileMode.CLAMP));
+            int idx = Math.abs((int) (phase * 0.06f)) % photoFallbackGradients.length;
+            paint.setShader(photoFallbackGradients[idx]);
             c.drawRect(0, 0, w, h, paint);
             paint.setShader(null);
 
@@ -587,9 +642,11 @@ public class ScreensaverCanvasView extends View {
                 Bitmap bmp = BitmapFactory.decodeFile(target.getAbsolutePath(), opts);
                 if (bmp != null) {
                     handler.post(() -> {
-                        if (currentPhoto != null && !currentPhoto.isRecycled()) {
-                            currentPhoto.recycle();
+                        if (!running || mode != MODE_PHOTOS) {
+                            if (!bmp.isRecycled()) bmp.recycle();
+                            return;
                         }
+                        releaseCurrentPhoto();
                         currentPhoto = bmp;
                         invalidate();
                     });

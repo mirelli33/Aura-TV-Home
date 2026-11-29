@@ -18,6 +18,7 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import java.io.File;
+import java.io.InputStream;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
@@ -50,6 +51,8 @@ final class ClockScene {
     private int glowColor;
     private boolean wallpaperShown;
     private File wallpaperFile;
+    private String wallpaperAssetPath;
+    private Context wallpaperCtx;
     private int wallpaperShade;
     private Resources wallpaperRes;
     private int wallpaperGeneration;
@@ -95,7 +98,7 @@ final class ClockScene {
         handler.removeCallbacks(tick);
         handler.postDelayed(tick, MOVE_MS);
         clockRefresh.start();
-        if (wallpaperFile != null && !wallpaperShown) loadWallpaper();
+        if ((wallpaperFile != null || wallpaperAssetPath != null) && !wallpaperShown) loadWallpaper();
     }
 
     void stop() {
@@ -112,16 +115,34 @@ final class ClockScene {
         } catch (RuntimeException e) {
             return;
         }
-        if (!cfg.clockWallpaper) {
+        String wpChoice = ctx.getSharedPreferences(Config.SETTINGS_NAME, Context.MODE_PRIVATE)
+                .getString(Config.WALLPAPER_CHOICE_KEY, null);
+        String activePreset = MaterialThemeHelper.getCurrentPreset(ctx);
+        boolean hasGalleryPreset = activePreset != null
+                && (activePreset.startsWith("asset:") || activePreset.startsWith("file:"));
+
+        if (!cfg.clockWallpaper && !hasGalleryPreset) {
             if (!cfg.clockGlow) {
                 wallpaperShown = true;
                 ambient.setBackground(null);
             }
             return;
         }
-        if (cfg.wallpapers.isEmpty()) {
-            wallpaperFile = null;
-        } else {
+
+        wallpaperFile = null;
+        wallpaperAssetPath = null;
+        wallpaperCtx = ctx.getApplicationContext();
+
+        boolean useGalleryPreset = hasGalleryPreset
+                && (cfg.wallpapers.isEmpty() || WallpaperRotation.CHOICE_NONE.equals(wpChoice) || !cfg.clockWallpaper);
+        if (useGalleryPreset) {
+            if (activePreset.startsWith("asset:")) {
+                wallpaperAssetPath = activePreset.substring(6);
+            } else if (activePreset.startsWith("file:")) {
+                File f = new File(activePreset.substring(5));
+                if (f.isFile()) wallpaperFile = f;
+            }
+        } else if (!cfg.wallpapers.isEmpty()) {
             rotation = new ArrayList<>(cfg.wallpapers);
             String shown = ctx.getSharedPreferences("wallpaper_rotation", Context.MODE_PRIVATE)
                     .getString("image", "");
@@ -139,13 +160,17 @@ final class ClockScene {
 
     private void loadWallpaper() {
         File file = wallpaperFile;
+        String assetPath = wallpaperAssetPath;
+        Context appCtx = wallpaperCtx;
         int shade = wallpaperShade;
         Resources res = wallpaperRes;
         DisplayMetrics dm = res.getDisplayMetrics();
         int w = dm.widthPixels, h = dm.heightPixels;
         int generation = ++wallpaperGeneration;
         new Thread(() -> {
-            Bitmap bmp = decode(file, w, h);
+            Bitmap bmp = assetPath != null
+                    ? decodeAsset(appCtx, assetPath, w, h)
+                    : (file != null ? decode(file, w, h) : null);
             if (bmp == null) return;
             handler.post(() -> {
                 if (generation != wallpaperGeneration || wallpaperShown) {
@@ -158,6 +183,35 @@ final class ClockScene {
                         new BitmapDrawable(res, bmp), new ColorDrawable(shade)}));
             });
         }, "clock-wallpaper").start();
+    }
+
+    private static Bitmap decodeAsset(Context ctx, String relPath, int screenW, int screenH) {
+        if (ctx == null || relPath == null || relPath.isEmpty()) return null;
+        try {
+            BitmapFactory.Options options = new BitmapFactory.Options();
+            options.inJustDecodeBounds = true;
+            try (InputStream is = ctx.getAssets().open(relPath)) {
+                BitmapFactory.decodeStream(is, null, options);
+            }
+            int width = options.outWidth, height = options.outHeight;
+            if (width <= 0 || height <= 0) return null;
+            int sample = WallpaperSize.sampleSize(width, height, screenW, screenH);
+            if (!WallpaperSize.accepted(width / sample, height / sample)) return null;
+            options.inJustDecodeBounds = false;
+            options.inSampleSize = sample;
+            int[] scale = WallpaperSize.coverScale(width / sample, height / sample, screenW, screenH);
+            if (scale != null) {
+                options.inScaled = true;
+                options.inDensity = scale[0];
+                options.inTargetDensity = scale[1];
+            }
+            options.inPreferredConfig = Bitmap.Config.RGB_565;
+            try (InputStream is = ctx.getAssets().open(relPath)) {
+                return BitmapFactory.decodeStream(is, null, options);
+            }
+        } catch (Exception | OutOfMemoryError failure) {
+            return null;
+        }
     }
 
     private static Bitmap decode(File file, int screenW, int screenH) {
@@ -185,7 +239,7 @@ final class ClockScene {
     }
 
     private void advanceWallpaper() {
-        if (rotation == null || rotationMs <= 0 || rotation.size() < 2) return;
+        if (wallpaperFile == null || rotation == null || rotationMs <= 0 || rotation.size() < 2) return;
         shownMs += MOVE_MS;
         if (shownMs < rotationMs) return;
         shownMs = 0;

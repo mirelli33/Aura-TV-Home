@@ -21,6 +21,7 @@ public class DockDecoration extends RecyclerView.ItemDecoration {
     private final int dockSize;
     private final float density;
     private final Paint shadow = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint glassBase = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint surface = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint outline = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF rect = new RectF();
@@ -56,6 +57,7 @@ public class DockDecoration extends RecyclerView.ItemDecoration {
         this.singleRow = singleRow;
         this.bandAll = singleRow && bandAll;
         shadow.setColor(0x48000000);
+        glassBase.setColor(0x4D0C0E16);
         outline.setStyle(Paint.Style.STROKE);
         outline.setStrokeWidth(1.5f * density);
     }
@@ -143,20 +145,27 @@ public class DockDecoration extends RecyclerView.ItemDecoration {
             cachedBottom = rect.bottom;
             if (lightGlass) {
                 surface.setShader(new LinearGradient(0, rect.top, 0, rect.bottom,
-                        0x28FFFFFF, 0x10FFFFFF, Shader.TileMode.CLAMP));
+                        0x28FFFFFF, 0x0EFFFFFF, Shader.TileMode.CLAMP));
+                int botRim = (0x2E << 24) | (accentColor & 0x00FFFFFF);
+                outline.setShader(new LinearGradient(0, rect.top, 0, rect.bottom,
+                        new int[]{0x99FFFFFF, 0x33FFFFFF, botRim},
+                        new float[]{0f, 0.28f, 1f}, Shader.TileMode.CLAMP));
             } else {
                 surface.setShader(new LinearGradient(0, rect.top, 0, rect.bottom,
                         surfaceTopColor, surfaceBottomColor, Shader.TileMode.CLAMP));
+                int topRim = (0x88 << 24) | (accentColor & 0x00FFFFFF);
+                int botRim = (0x2E << 24) | (accentColor & 0x00FFFFFF);
+                outline.setShader(new LinearGradient(0, rect.top, 0, rect.bottom,
+                        topRim, botRim, Shader.TileMode.CLAMP));
             }
-            int topRim = (0x88 << 24) | (accentColor & 0x00FFFFFF);
-            int botRim = (0x2E << 24) | (accentColor & 0x00FFFFFF);
-            outline.setShader(new LinearGradient(0, rect.top, 0, rect.bottom,
-                    topRim, botRim, Shader.TileMode.CLAMP));
         }
 
         float drop = 8 * density;
         shadowRect.set(rect.left - 3 * density, rect.top + drop, rect.right + 3 * density, rect.bottom + drop);
         c.drawRoundRect(shadowRect, radius + 2 * density, radius + 2 * density, shadow);
+        if (lightGlass) {
+            c.drawRoundRect(rect, radius, radius, glassBase);
+        }
         c.drawRoundRect(rect, radius, radius, surface);
         c.drawRoundRect(rect, radius, radius, outline);
     }

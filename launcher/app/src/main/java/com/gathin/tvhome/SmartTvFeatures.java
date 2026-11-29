@@ -13,6 +13,7 @@ import android.content.SharedPreferences;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
+import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -457,7 +458,13 @@ public final class SmartTvFeatures {
             TextView pickAnyAppBtn = createActionPill(activity, "📱 Elegir CUALQUIER App instalada...", v ->
                     showAnyAppPickerDialog(activity, taps, () ->
                             currentTv.setText("Asignado a: " + describeAction(activity, getMiTapAction(activity, taps)))));
-            pickAnyAppBtn.setTextColor(0xFF80D5C8);
+            pickAnyAppBtn.setTextColor(new ColorStateList(
+                    new int[][]{
+                            new int[]{android.R.attr.state_focused},
+                            new int[0]
+                    },
+                    new int[]{0xFF1C1B1F, 0xFF80D5C8}
+            ));
             LinearLayout.LayoutParams anyLp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, dp(activity, 38));
             anyLp.rightMargin = dp(activity, 8);
@@ -2037,7 +2044,7 @@ public final class SmartTvFeatures {
     public static TextView createActionPill(Context ctx, String text, View.OnClickListener listener) {
         TextView tv = new TextView(ctx);
         tv.setText(text);
-        tv.setTextColor(0xFFFFFFFF);
+        tv.setTextColor(ctx.getColorStateList(R.drawable.fmtv_tab_text));
         tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
         tv.setTypeface(Typeface.DEFAULT_BOLD);
         tv.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
