@@ -1,9 +1,13 @@
 package com.gathin.tvhome;
 
 import android.app.ActivityManager;
+import android.app.Dialog;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.ColorDrawable;
 import android.media.AudioManager;
 import android.net.nsd.NsdManager;
 import android.net.nsd.NsdServiceInfo;
@@ -13,6 +17,12 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.StatFs;
 import android.provider.Settings;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.ViewGroup;
+import android.view.Window;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -37,28 +47,39 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Local Wi-Fi Companion Server (port 8765) for TV Aura (Android Phone App + On-Air Web PWA).
- * v2.6.0 Features:
+ * v3.1.0 Features:
  * - Zero-config mDNS/NSD advertisement (_tvaura._tcp.)
- * - Optional QR Pairing Token gate (X-Aura-Token / ?token=)
- * - Real Package Audit (TvPrivacyAudit) + Active NetCheck (/api/netcheck) + ADB Security status
- * - Dynamic Installed Apps (/api/apps), Look Sheet (/api/config + 90s Watchdog + /api/confirm)
- * - Custom Wallpaper Upload (/api/wallpaper) & 1-Tap Backup/Restore (/api/backup, /api/restore)
+ * - Secure-by-default QR Pairing Token gate (X-Aura-Token / ?token=) + 1-Click On-TV Pairing (/api/pair)
+ * - Hardened private-LAN CORS policy against drive-by browser CSRF
+ * - Streaming APK Sideloader (/api/install-apk, zero-heap streaming up to 80 MB)
+ * - Multi-Layout API (/api/layouts), App Folders (/api/folders), Aura Lock & Screen Time (/api/applock),
+ *   Multi-Brand Debloater Studio (/api/debloat), Real Package Audit, NetCheck, and 90s Watchdog Look Sheet
  */
 public final class PhoneCompanionServer {
 
     public static final int PORT = 8765;
+    public static final String APP_VERSION = "3.1.0";
     public static final String NSD_SERVICE_TYPE = "_tvaura._tcp.";
     private static final String KEY_AURA_TOKEN = "m3_aura_token";
     private static final String KEY_TOKEN_REQUIRED = "m3_aura_token_required";
-    private static final int MAX_UPLOAD_BYTES = 4 * 1024 * 1024; // 4 MB wallpaper cap
+    private static final int MAX_UPLOAD_BYTES = 4 * 1024 * 1024;       // 4 MB wallpaper cap
+    private static final long MAX_APK_UPLOAD_BYTES = 80L * 1024 * 1024; // 80 MB streaming APK cap
 
     private static ServerSocket serverSocket;
     private static volatile boolean running;
     private static volatile MainActivity currentActivity;
-    private static final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private static Handler mainHandler;
+
+    private static Handler main() {
+        if (mainHandler == null) mainHandler = new Handler(Looper.getMainLooper());
+        return mainHandler;
+    }
 
     private static NsdManager nsdManager;
     private static NsdManager.RegistrationListener nsdListener;
@@ -102,14 +123,59 @@ public final class PhoneCompanionServer {
         return tok;
     }
 
+    /** Secure by default in v3.0+: mutating endpoints require QR/Pairing token unless explicitly opened on TV. */
     public static boolean isTokenRequired(Context ctx) {
+        if (ctx == null) return true;
         return ctx.getSharedPreferences(Config.SETTINGS_NAME, Context.MODE_PRIVATE)
-                .getBoolean(KEY_TOKEN_REQUIRED, false);
+                .getBoolean(KEY_TOKEN_REQUIRED, true);
     }
 
     public static void setTokenRequired(Context ctx, boolean required) {
+        if (ctx == null) return;
         ctx.getSharedPreferences(Config.SETTINGS_NAME, Context.MODE_PRIVATE)
                 .edit().putBoolean(KEY_TOKEN_REQUIRED, required).apply();
+    }
+
+    /** Pure-JVM security check: returns true if an HTTP request modifies TV state and must be authenticated. */
+    public static boolean isMutatingRequest(String method, String path) {
+        if (path == null) return true;
+        if ("/api/pair".equals(path)) return false; // Pairing prompts physically on the TV screen
+        if ("POST".equalsIgnoreCase(method) || "PUT".equalsIgnoreCase(method) || "DELETE".equalsIgnoreCase(method)) {
+            return true;
+        }
+        return "/api/action".equals(path)
+                || "/api/confirm".equals(path)
+                || "/api/wallpaper".equals(path)
+                || "/api/restore".equals(path)
+                || "/api/install-apk".equals(path);
+    }
+
+    /** Pure-JVM CORS guard: permits same-LAN RFC-1918 / localhost / file origins, blocks public web CSRF. */
+    public static boolean isAllowedCorsOrigin(String origin) {
+        if (origin == null || origin.trim().isEmpty() || "null".equalsIgnoreCase(origin.trim())) {
+            return true;
+        }
+        String o = origin.trim().toLowerCase(Locale.US);
+        if (o.startsWith("file://")) return true;
+        if (!o.startsWith("http://") && !o.startsWith("https://")) return false;
+        String host = o.replaceFirst("^https?://", "");
+        int slash = host.indexOf('/');
+        if (slash >= 0) host = host.substring(0, slash);
+        int colon = host.indexOf(':');
+        if (colon >= 0) host = host.substring(0, colon);
+        if ("localhost".equals(host) || "127.0.0.1".equals(host) || host.endsWith(".local")) return true;
+        if (host.startsWith("192.168.") || host.startsWith("10.")) return true;
+        if (host.startsWith("172.")) {
+            String[] parts = host.split("\\.");
+            if (parts.length == 4) {
+                try {
+                    int second = Integer.parseInt(parts[1]);
+                    return second >= 16 && second <= 31;
+                } catch (NumberFormatException ignored) {
+                }
+            }
+        }
+        return false;
     }
 
     private static void registerNsd(Context ctx) {
@@ -118,7 +184,7 @@ public final class PhoneCompanionServer {
             NsdManager mgr = (NsdManager) ctx.getSystemService(Context.NSD_SERVICE);
             if (mgr == null) return;
             NsdServiceInfo info = new NsdServiceInfo();
-            String model = (Build.MODEL != null ? Build.MODEL : "XiaomiTV").replaceAll("[^A-Za-z0-9\\-_]", "");
+            String model = (Build.MODEL != null ? Build.MODEL : "AndroidTV").replaceAll("[^A-Za-z0-9\\-_]", "");
             info.setServiceName("TVAura-" + model);
             info.setServiceType(NSD_SERVICE_TYPE);
             info.setPort(PORT);
@@ -171,7 +237,7 @@ public final class PhoneCompanionServer {
 
     private static void handleClient(Socket client) {
         try (Socket sock = client) {
-            sock.setSoTimeout(8000);
+            sock.setSoTimeout(35000);
             BufferedInputStream in = new BufferedInputStream(sock.getInputStream());
             String requestLine = readAsciiLine(in);
             if (requestLine == null || requestLine.isEmpty()) return;
@@ -180,8 +246,9 @@ public final class PhoneCompanionServer {
             String method = parts.length > 0 ? parts[0] : "GET";
             String fullPath = parts.length > 1 ? parts[1] : "/";
 
-            int contentLength = 0;
+            long contentLength = 0L;
             String headerToken = "";
+            String originHeader = "";
             String line;
             while ((line = readAsciiLine(in)) != null && !line.isEmpty()) {
                 int colon = line.indexOf(':');
@@ -189,17 +256,22 @@ public final class PhoneCompanionServer {
                     String k = line.substring(0, colon).trim().toLowerCase(Locale.US);
                     String v = line.substring(colon + 1).trim();
                     if ("content-length".equals(k)) {
-                        try { contentLength = Integer.parseInt(v); } catch (NumberFormatException ignored) {}
+                        try { contentLength = Long.parseLong(v); } catch (NumberFormatException ignored) {}
                     } else if ("x-aura-token".equals(k)) {
                         headerToken = v;
+                    } else if ("origin".equals(k)) {
+                        originHeader = v;
                     }
                 }
             }
 
-            byte[] rawBody = new byte[0];
-            if (contentLength > 0 && contentLength <= MAX_UPLOAD_BYTES) {
-                rawBody = readExactBytes(in, contentLength);
+            OutputStream out = sock.getOutputStream();
+            if (!isAllowedCorsOrigin(originHeader)) {
+                sendResponse(out, "403 Forbidden", "application/json; charset=utf-8",
+                        "{\"ok\":false,\"msg\":\"Origen externo bloqueado por seguridad CORS\"}", null);
+                return;
             }
+            String allowedOrigin = (originHeader != null && !originHeader.isEmpty()) ? originHeader : null;
 
             String path = fullPath;
             String query = "";
@@ -208,72 +280,305 @@ public final class PhoneCompanionServer {
                 path = fullPath.substring(0, qIdx);
                 query = fullPath.substring(qIdx + 1);
             }
-            if (rawBody.length > 0 && !"/api/wallpaper".equals(path) && !"/api/restore".equals(path)) {
-                String bodyStr = new String(rawBody, StandardCharsets.UTF_8);
-                if (bodyStr.contains("=")) {
-                    query = query.isEmpty() ? bodyStr : (query + "&" + bodyStr);
-                }
-            }
-            Map<String, String> params = parseQuery(query);
 
-            OutputStream out = sock.getOutputStream();
             if ("OPTIONS".equalsIgnoreCase(method)) {
-                sendResponse(out, "200 OK", "text/plain; charset=utf-8", "OK");
+                sendResponse(out, "200 OK", "text/plain; charset=utf-8", "OK", allowedOrigin);
                 return;
             }
 
             MainActivity act = currentActivity;
             Context ctx = act != null ? act.getApplicationContext() : null;
+            Map<String, String> params = parseQuery(query);
 
-            // Enforce optional QR Token lock on mutating endpoints
-            if ("POST".equalsIgnoreCase(method) && ctx != null && isTokenRequired(ctx)) {
+            // Enforce QR/Pairing Token lock on all mutating endpoints BEFORE reading large uploads
+            if (ctx != null && isTokenRequired(ctx) && isMutatingRequest(method, path)) {
                 String provided = !headerToken.isEmpty() ? headerToken : params.getOrDefault("token", "");
                 if (!getOrCreateToken(ctx).equals(provided)) {
                     sendResponse(out, "403 Forbidden", "application/json; charset=utf-8",
-                            "{\"ok\":false,\"msg\":\"🔒 Token QR requerido. Escanea el código QR en tu TV.\"}");
+                            "{\"ok\":false,\"needToken\":true,\"msg\":\"🔒 Token QR requerido. Pulsa '📲 Emparejar en TV' o escanea el código QR.\"}",
+                            allowedOrigin);
                     return;
                 }
             }
 
-            if ("/api/status".equals(path)) {
-                sendResponse(out, "200 OK", "application/json; charset=utf-8", buildStatusJson(ctx).toString());
+            // Streaming zero-heap APK Sideloader
+            if ("/api/install-apk".equals(path) && "POST".equalsIgnoreCase(method)) {
+                JSONObject apkRes = handleStreamingApkUpload(act, ctx, in, contentLength);
+                sendResponse(out, "200 OK", "application/json; charset=utf-8", apkRes.toString(), allowedOrigin);
+                return;
+            }
+
+            byte[] rawBody = new byte[0];
+            if (contentLength > 0 && contentLength <= MAX_UPLOAD_BYTES) {
+                rawBody = readExactBytes(in, (int) contentLength);
+            }
+            if (rawBody.length > 0 && !"/api/wallpaper".equals(path) && !"/api/restore".equals(path)) {
+                String bodyStr = new String(rawBody, StandardCharsets.UTF_8);
+                if (bodyStr.contains("=")) {
+                    query = query.isEmpty() ? bodyStr : (query + "&" + bodyStr);
+                    params = parseQuery(query);
+                }
+            }
+
+            if ("/api/pair".equals(path) && "POST".equalsIgnoreCase(method)) {
+                String devName = params.getOrDefault("device", "Móvil TV Aura");
+                sendResponse(out, "200 OK", "application/json; charset=utf-8",
+                        handleOnTvPairingRequest(act, ctx, devName).toString(), allowedOrigin);
+            } else if ("/api/status".equals(path)) {
+                sendResponse(out, "200 OK", "application/json; charset=utf-8", buildStatusJson(ctx).toString(), allowedOrigin);
             } else if ("/api/action".equals(path)) {
-                sendResponse(out, "200 OK", "application/json; charset=utf-8", executeAction(act, ctx, params).toString());
+                sendResponse(out, "200 OK", "application/json; charset=utf-8", executeAction(act, ctx, params).toString(), allowedOrigin);
             } else if ("/api/netcheck".equals(path)) {
-                sendResponse(out, "200 OK", "application/json; charset=utf-8", TvPrivacyAudit.runNetCheck().toJson().toString());
+                sendResponse(out, "200 OK", "application/json; charset=utf-8", TvPrivacyAudit.runNetCheck().toJson().toString(), allowedOrigin);
             } else if ("/api/apps".equals(path)) {
-                sendResponse(out, "200 OK", "application/json; charset=utf-8", buildInstalledAppsJson(ctx).toString());
+                sendResponse(out, "200 OK", "application/json; charset=utf-8", buildInstalledAppsJson(ctx).toString(), allowedOrigin);
             } else if ("/api/themes".equals(path)) {
                 JSONObject th = new JSONObject();
                 try {
                     th.put("ok", true);
                     th.put("themes", ctx != null ? ThemeGallery.catalogToJson(ctx) : new JSONArray());
                 } catch (Throwable ignored) {}
-                sendResponse(out, "200 OK", "application/json; charset=utf-8", th.toString());
+                sendResponse(out, "200 OK", "application/json; charset=utf-8", th.toString(), allowedOrigin);
+            } else if ("/api/layouts".equals(path)) {
+                JSONObject lay = new JSONObject();
+                try {
+                    lay.put("ok", true);
+                    lay.put("activeLayout", AuraLayoutEngine.getActiveLayout(ctx));
+                    lay.put("layouts", AuraLayoutEngine.catalogToJson(ctx));
+                } catch (Throwable ignored) {}
+                sendResponse(out, "200 OK", "application/json; charset=utf-8", lay.toString(), allowedOrigin);
+            } else if ("/api/folders".equals(path)) {
+                if ("POST".equalsIgnoreCase(method)) {
+                    sendResponse(out, "200 OK", "application/json; charset=utf-8", handleFoldersMutation(act, ctx, params).toString(), allowedOrigin);
+                } else {
+                    sendResponse(out, "200 OK", "application/json; charset=utf-8", AuraFoldersManager.toApiJson(ctx).toString(), allowedOrigin);
+                }
+            } else if ("/api/applock".equals(path)) {
+                sendResponse(out, "200 OK", "application/json; charset=utf-8", AuraLockManager.toStatusJson(ctx).toString(), allowedOrigin);
+            } else if ("/api/debloat".equals(path)) {
+                if ("POST".equalsIgnoreCase(method)) {
+                    sendResponse(out, "200 OK", "application/json; charset=utf-8", handleDebloatMutation(ctx, params).toString(), allowedOrigin);
+                } else {
+                    sendResponse(out, "200 OK", "application/json; charset=utf-8", MultiBrandDebloater.buildDebloatReportJson(ctx).toString(), allowedOrigin);
+                }
             } else if ("/api/config".equals(path)) {
                 if ("POST".equalsIgnoreCase(method)) {
-                    sendResponse(out, "200 OK", "application/json; charset=utf-8", applyLookSheetConfig(act, ctx, params).toString());
+                    sendResponse(out, "200 OK", "application/json; charset=utf-8", applyLookSheetConfig(act, ctx, params).toString(), allowedOrigin);
                 } else {
-                    sendResponse(out, "200 OK", "application/json; charset=utf-8", buildBackupJson(ctx).toString());
+                    sendResponse(out, "200 OK", "application/json; charset=utf-8", buildBackupJson(ctx).toString(), allowedOrigin);
                 }
             } else if ("/api/confirm".equals(path)) {
                 cancelWatchdog();
                 sendResponse(out, "200 OK", "application/json; charset=utf-8",
-                        "{\"ok\":true,\"msg\":\"✓ Configuración Look Sheet confirmada\"}");
+                        "{\"ok\":true,\"msg\":\"✓ Configuración Look Sheet confirmada\"}", allowedOrigin);
             } else if ("/api/wallpaper".equals(path) && "POST".equalsIgnoreCase(method)) {
-                sendResponse(out, "200 OK", "application/json; charset=utf-8", handleWallpaperUpload(act, ctx, rawBody).toString());
+                sendResponse(out, "200 OK", "application/json; charset=utf-8", handleWallpaperUpload(act, ctx, rawBody).toString(), allowedOrigin);
             } else if ("/api/backup".equals(path)) {
-                sendResponse(out, "200 OK", "application/json; charset=utf-8", buildBackupJson(ctx).toString());
+                sendResponse(out, "200 OK", "application/json; charset=utf-8", buildBackupJson(ctx).toString(), allowedOrigin);
             } else if ("/api/restore".equals(path) && "POST".equalsIgnoreCase(method)) {
                 String jsonBody = new String(rawBody, StandardCharsets.UTF_8);
-                sendResponse(out, "200 OK", "application/json; charset=utf-8", restoreBackupJson(act, ctx, jsonBody).toString());
+                sendResponse(out, "200 OK", "application/json; charset=utf-8", restoreBackupJson(act, ctx, jsonBody).toString(), allowedOrigin);
             } else if ("/api/diagnostics".equals(path)) {
-                sendResponse(out, "200 OK", "application/json; charset=utf-8", buildSanitizedDiagnosticsJson(ctx).toString());
+                sendResponse(out, "200 OK", "application/json; charset=utf-8", buildSanitizedDiagnosticsJson(ctx).toString(), allowedOrigin);
             } else {
-                sendResponse(out, "200 OK", "text/html; charset=utf-8", loadWebAppHtml(ctx));
+                sendResponse(out, "200 OK", "text/html; charset=utf-8", loadWebAppHtml(ctx), allowedOrigin);
             }
         } catch (Throwable ignored) {
         }
+    }
+
+    private static JSONObject handleOnTvPairingRequest(final MainActivity act, final Context ctx, final String deviceName) {
+        JSONObject res = new JSONObject();
+        try {
+            if (act == null || ctx == null || act.isFinishing()) {
+                return res.put("ok", false).put("msg", "Abre la pantalla de Inicio en tu TV para aprobar el emparejamiento");
+            }
+            if (!isTokenRequired(ctx)) {
+                return res.put("ok", true).put("token", getOrCreateToken(ctx)).put("msg", "✅ Conectado a la TV");
+            }
+
+            final CountDownLatch latch = new CountDownLatch(1);
+            final AtomicBoolean approved = new AtomicBoolean(false);
+            final Dialog[] holder = new Dialog[1];
+            final String cleanDev = deviceName.replaceAll("[^A-Za-z0-9 _\\-\\(\\)]", "").trim();
+
+            main().post(() -> {
+                try {
+                    final Dialog dialog = new Dialog(act);
+                    holder[0] = dialog;
+                    dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+                    Window w = dialog.getWindow();
+                    if (w != null) {
+                        w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+                        int sw = act.getResources().getDisplayMetrics().widthPixels;
+                        w.setLayout((int) (sw * 0.62f), ViewGroup.LayoutParams.WRAP_CONTENT);
+                        w.setGravity(Gravity.CENTER);
+                        w.setDimAmount(0.78f);
+                    }
+                    float d = act.getResources().getDisplayMetrics().density;
+                    LinearLayout root = new LinearLayout(act);
+                    root.setOrientation(LinearLayout.VERTICAL);
+                    root.setBackgroundResource(R.drawable.glass_panel);
+                    int pad = Math.round(22 * d);
+                    root.setPadding(pad, pad, pad, pad);
+
+                    TextView title = new TextView(act);
+                    title.setText("📲 SOLICITUD DE EMPAREJAMIENTO TV AURA");
+                    title.setTextColor(0xFFD0BCFF);
+                    title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+                    title.setTypeface(Typeface.DEFAULT_BOLD);
+                    root.addView(title);
+
+                    TextView body = new TextView(act);
+                    body.setText("\n¿Permitir que '" + (cleanDev.isEmpty() ? "Dispositivo Wi-Fi" : cleanDev)
+                            + "' controle este televisor por red local?\n");
+                    body.setTextColor(0xFFFFFFFF);
+                    body.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f);
+                    root.addView(body);
+
+                    LinearLayout row = new LinearLayout(act);
+                    row.setOrientation(LinearLayout.HORIZONTAL);
+                    row.setGravity(Gravity.END);
+
+                    TextView btnAllow = SmartTvFeatures.createActionPill(act, "✅ Permitir Acceso", v -> {
+                        approved.set(true);
+                        dialog.dismiss();
+                        latch.countDown();
+                    });
+                    LinearLayout.LayoutParams aLp = new LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.WRAP_CONTENT, Math.round(44 * d));
+                    aLp.rightMargin = Math.round(10 * d);
+                    row.addView(btnAllow, aLp);
+
+                    TextView btnDeny = SmartTvFeatures.createActionPill(act, "❌ Rechazar", v -> {
+                        approved.set(false);
+                        dialog.dismiss();
+                        latch.countDown();
+                    });
+                    row.addView(btnDeny, new LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.WRAP_CONTENT, Math.round(44 * d)));
+
+                    root.addView(row);
+                    dialog.setOnCancelListener(d1 -> latch.countDown());
+                    dialog.setContentView(root);
+                    dialog.show();
+                    btnAllow.requestFocus();
+                } catch (Throwable t) {
+                    latch.countDown();
+                }
+            });
+
+            boolean finished = latch.await(28, TimeUnit.SECONDS);
+            if (!finished && holder[0] != null) {
+                main().post(() -> {
+                    try { if (holder[0].isShowing()) holder[0].dismiss(); } catch (Throwable ignored) {}
+                });
+            }
+            if (approved.get()) {
+                return res.put("ok", true)
+                        .put("token", getOrCreateToken(ctx))
+                        .put("msg", "✅ Emparejamiento aprobado en el televisor");
+            }
+            return res.put("ok", false).put("msg", "❌ Emparejamiento rechazado o tiempo agotado en la TV");
+        } catch (Throwable t) {
+            try { res.put("ok", false).put("msg", String.valueOf(t.getMessage())); } catch (Throwable ignored) {}
+            return res;
+        }
+    }
+
+    private static JSONObject handleStreamingApkUpload(final MainActivity act, final Context ctx,
+                                                       InputStream in, long contentLength) {
+        JSONObject res = new JSONObject();
+        try {
+            if (act == null || ctx == null) {
+                return res.put("ok", false).put("msg", "TV no activa");
+            }
+            if (contentLength <= 4096 || contentLength > MAX_APK_UPLOAD_BYTES) {
+                return res.put("ok", false).put("msg", "Tamaño de APK fuera de rango permitido (4 KB – 80 MB)");
+            }
+            File dest = UpdateFileProvider.getSideloadApkFile(ctx);
+            File tmp = new File(dest.getAbsolutePath() + ".tmp");
+            byte[] buf = new byte[8192];
+            long remaining = contentLength;
+            boolean checkedHeader = false;
+
+            try (FileOutputStream fos = new FileOutputStream(tmp)) {
+                while (remaining > 0) {
+                    int toRead = (int) Math.min(buf.length, remaining);
+                    int n = in.read(buf, 0, toRead);
+                    if (n < 0) break;
+                    if (!checkedHeader) {
+                        checkedHeader = true;
+                        if (!UpdateFileProvider.hasValidApkMagic(buf, n)) {
+                            fos.close();
+                            tmp.delete();
+                            return res.put("ok", false).put("msg", "El archivo enviado no es un paquete APK válido");
+                        }
+                    }
+                    fos.write(buf, 0, n);
+                    remaining -= n;
+                }
+            }
+
+            if (remaining != 0 || tmp.length() < 4096) {
+                tmp.delete();
+                return res.put("ok", false).put("msg", "Subida de APK interrumpida o incompleta");
+            }
+            if (dest.exists()) dest.delete();
+            tmp.renameTo(dest);
+
+            final long kb = dest.length() / 1024L;
+            main().post(() -> AuraLockManager.checkSettingsAndRun(act, "Instalador Sideload APK",
+                    () -> FirmwareHandoverHelper.launchSideloadInstaller(act, UpdateFileProvider.getSideloadApkUri(ctx))));
+            return res.put("ok", true).put("msg", "📦 APK recibido (" + kb + " KB). Confirma la instalación en la pantalla de tu TV.");
+        } catch (Throwable t) {
+            try { res.put("ok", false).put("msg", "Error recibiendo APK: " + t.getMessage()); } catch (Throwable ignored) {}
+            return res;
+        }
+    }
+
+    private static JSONObject handleFoldersMutation(MainActivity act, Context ctx, Map<String, String> params) {
+        JSONObject res = new JSONObject();
+        try {
+            String op = params.getOrDefault("op", "auto");
+            if ("auto".equals(op)) {
+                int count = AuraFoldersManager.generateSmartFolders(ctx);
+                if (act != null) main().post(act::refreshCompanionUi);
+                return res.put("ok", true).put("msg", "🪄 " + count + " carpetas inteligentes creadas en la TV");
+            } else if ("create".equals(op)) {
+                String name = params.getOrDefault("name", "Favoritos");
+                String emoji = params.getOrDefault("emoji", "📁");
+                AuraFoldersManager.createOrUpdateFolder(ctx, null, name, emoji);
+                if (act != null) main().post(act::refreshCompanionUi);
+                return res.put("ok", true).put("msg", "📁 Carpeta creada: " + name);
+            } else if ("delete".equals(op)) {
+                AuraFoldersManager.deleteFolder(ctx, params.get("id"));
+                if (act != null) main().post(act::refreshCompanionUi);
+                return res.put("ok", true).put("msg", "🗑️ Carpeta eliminada");
+            } else if ("toggle".equals(op)) {
+                AuraFoldersManager.togglePackageInFolder(ctx, params.get("id"), params.get("pkg"));
+                if (act != null) main().post(act::refreshCompanionUi);
+                return res.put("ok", true).put("msg", "📁 Carpeta actualizada");
+            } else if ("clear".equals(op)) {
+                AuraFoldersManager.saveFolders(ctx, Collections.emptyList());
+                if (act != null) main().post(act::refreshCompanionUi);
+                return res.put("ok", true).put("msg", "🧹 Carpetas ocultadas de Inicio");
+            }
+            return res.put("ok", false).put("msg", "Operación desconocida: " + op);
+        } catch (Throwable t) {
+            try { res.put("ok", false).put("msg", String.valueOf(t.getMessage())); } catch (Throwable ignored) {}
+            return res;
+        }
+    }
+
+    private static JSONObject handleDebloatMutation(Context ctx, Map<String, String> params) {
+        String op = params.getOrDefault("op", "snapshot");
+        if ("toggle".equals(op)) {
+            String pkg = params.getOrDefault("pkg", "");
+            boolean enable = Boolean.parseBoolean(params.getOrDefault("enable", "false"));
+            return MultiBrandDebloater.toggleBloatPackage(ctx, pkg, enable);
+        }
+        return MultiBrandDebloater.createRestoreSnapshot(ctx);
     }
 
     private static String readAsciiLine(InputStream in) throws Exception {
@@ -327,7 +632,7 @@ public final class PhoneCompanionServer {
             obj.put("ok", true);
             obj.put("app", "Aura TV Home");
             obj.put("companion", "TV Aura");
-            obj.put("version", "2.8.0");
+            obj.put("version", APP_VERSION);
             obj.put("model", Build.MODEL != null ? Build.MODEL : "Android TV");
             obj.put("device", Build.DEVICE != null ? Build.DEVICE : "tv");
             obj.put("ip", getLocalIpAddress());
@@ -349,7 +654,7 @@ public final class PhoneCompanionServer {
                 boolean dnsActive = MaterialThemeHelper.isAdGuardDnsActive(ctx);
 
                 FreeMyTvRepository.WeatherInfo wx = FreeMyTvRepository.get(ctx).getWeather();
-                String city = (wx != null && wx.city != null) ? wx.city : "Adra, Almería";
+                String city = (wx != null && wx.city != null) ? wx.city : "Madrid";
                 int temp = wx != null ? wx.tempC : 21;
                 String desc = wx != null ? wx.conditionSpanish() : "Despejado";
                 int maxT = wx != null ? wx.maxC : 23;
@@ -359,6 +664,7 @@ public final class PhoneCompanionServer {
                 SharedPreferences sp = ctx.getSharedPreferences(Config.SETTINGS_NAME, Context.MODE_PRIVATE);
                 TvPrivacyAudit.FullAudit audit = TvPrivacyAudit.auditPackages(ctx);
                 TvPrivacyAudit.AdbSecurityStatus adb = TvPrivacyAudit.inspectAdbSecurity(ctx);
+                String activeLayout = AuraLayoutEngine.getActiveLayout(ctx);
 
                 obj.put("ramFreeMb", freeMb);
                 obj.put("ramTotalMb", totalMb);
@@ -386,7 +692,15 @@ public final class PhoneCompanionServer {
                 obj.put("weatherMax", maxT);
                 obj.put("weatherMin", minT);
 
-                // Look Sheet current visual config
+                // Look Sheet + Multi-Layout + Folders + Aura Lock + Now Playing
+                obj.put("homeLayout", activeLayout);
+                obj.put("layoutTitle", AuraLayoutEngine.getLayoutTitle(activeLayout));
+                obj.put("foldersCount", AuraFoldersManager.loadFolders(ctx).size());
+                obj.put("pinConfigured", AuraLockManager.isPinConfigured(ctx));
+                obj.put("screenTimeMin", AuraLockManager.getTotalScreenTimeMinutesToday(ctx));
+                obj.put("nowPlaying", NowPlayingMonitor.getCompactSummary(ctx));
+                obj.put("defaultHome", FirmwareHandoverHelper.isAuraDefaultHome(ctx));
+
                 obj.put("columns", cfg.columns);
                 obj.put("rowsBelowDock", cfg.rowsBelowDock);
                 obj.put("glassStyle", cfg.glassStyle);
@@ -421,6 +735,7 @@ public final class PhoneCompanionServer {
                     arr.put(new JSONObject()
                             .put("pkg", item.pkg)
                             .put("label", item.label)
+                            .put("locked", AuraLockManager.isPackageLocked(ctx, item.pkg))
                             .put("lastUsed", item.lastTimeUsed));
                 }
             }
@@ -434,11 +749,13 @@ public final class PhoneCompanionServer {
     private static JSONObject buildBackupJson(Context ctx) {
         JSONObject out = new JSONObject();
         try {
-            out.put("format", "tvaura-backup-v1");
-            out.put("version", "2.6.0");
+            out.put("format", "tvaura-backup-v2");
+            out.put("version", APP_VERSION);
             if (ctx != null) {
                 SharedPreferences sp = ctx.getSharedPreferences(Config.SETTINGS_NAME, Context.MODE_PRIVATE);
                 Config cfg = Config.load(ctx);
+                out.put("home_layout", AuraLayoutEngine.getActiveLayout(ctx));
+                out.put("folders_json", sp.getString(AuraFoldersManager.KEY_FOLDERS_JSON, ""));
                 out.put("columns", cfg.columns);
                 out.put("rows_below_dock", cfg.rowsBelowDock);
                 out.put("glass_style", cfg.glassStyle);
@@ -479,6 +796,8 @@ public final class PhoneCompanionServer {
     private static void applySnapshotObject(MainActivity act, Context ctx, JSONObject obj) {
         SharedPreferences sp = ctx.getSharedPreferences(Config.SETTINGS_NAME, Context.MODE_PRIVATE);
         SharedPreferences.Editor ed = sp.edit();
+        if (obj.has("home_layout")) ed.putString(AuraLayoutEngine.KEY_HOME_LAYOUT, AuraLayoutEngine.normalizeLayout(obj.optString("home_layout", "hero")));
+        if (obj.has("folders_json")) ed.putString(AuraFoldersManager.KEY_FOLDERS_JSON, obj.optString("folders_json", ""));
         if (obj.has("columns")) ed.putInt("columns", Math.max(4, Math.min(8, obj.optInt("columns", 5))));
         if (obj.has("rows_below_dock")) ed.putInt(Config.ROWS_BELOW_DOCK_KEY, Math.max(0, Math.min(3, obj.optInt("rows_below_dock", 0))));
         if (obj.has("glass_style")) ed.putString("glass_style", obj.optString("glass_style", "glass"));
@@ -497,7 +816,7 @@ public final class PhoneCompanionServer {
         if (obj.has("screensaver_mode")) ed.putInt(SmartTvFeatures.KEY_SCREENSAVER_MODE, obj.optInt("screensaver_mode", 0));
         ed.putLong(Config.SETTINGS_REVISION_KEY, sp.getLong(Config.SETTINGS_REVISION_KEY, 0L) + 1L).apply();
         MaterialThemeHelper.invalidateWallpaperCache();
-        if (act != null) mainHandler.post(act::recreate);
+        if (act != null) main().post(act::recreate);
     }
 
     private static JSONObject applyLookSheetConfig(MainActivity act, Context ctx, Map<String, String> params) {
@@ -513,6 +832,9 @@ public final class PhoneCompanionServer {
 
             SharedPreferences sp = ctx.getSharedPreferences(Config.SETTINGS_NAME, Context.MODE_PRIVATE);
             SharedPreferences.Editor ed = sp.edit();
+            if (params.containsKey("home_layout")) {
+                ed.putString(AuraLayoutEngine.KEY_HOME_LAYOUT, AuraLayoutEngine.normalizeLayout(params.get("home_layout")));
+            }
             if (params.containsKey("columns")) {
                 ed.putInt("columns", Math.max(4, Math.min(8, Integer.parseInt(params.get("columns")))));
             }
@@ -551,7 +873,7 @@ public final class PhoneCompanionServer {
             }
             MaterialThemeHelper.invalidateWallpaperCache();
 
-            if (act != null) mainHandler.post(act::recreate);
+            if (act != null) main().post(act::recreate);
 
             if (trial) {
                 scheduleWatchdog(ctx);
@@ -574,12 +896,12 @@ public final class PhoneCompanionServer {
                 applySnapshotObject(currentActivity, ctx, snap);
             }
         };
-        mainHandler.postDelayed(watchdogRollbackTask, 90_000L);
+        main().postDelayed(watchdogRollbackTask, 90_000L);
     }
 
     private static void cancelWatchdog() {
         if (watchdogRollbackTask != null) {
-            mainHandler.removeCallbacks(watchdogRollbackTask);
+            main().removeCallbacks(watchdogRollbackTask);
             watchdogRollbackTask = null;
         }
         watchdogSnapshot = null;
@@ -602,7 +924,7 @@ public final class PhoneCompanionServer {
                     .putString(ThemeGallery.KEY_ACTIVE_THEME_ID, "photo:" + dest.getAbsolutePath())
                     .apply();
             MaterialThemeHelper.invalidateWallpaperCache();
-            if (act != null) mainHandler.post(act::refreshCompanionUi);
+            if (act != null) main().post(act::refreshCompanionUi);
             res.put("ok", true).put("msg", "🖼️ Fondo personalizado aplicado en la TV");
         } catch (Throwable t) {
             try { res.put("ok", false).put("msg", "Error subiendo imagen: " + t.getMessage()); } catch (Throwable ignored) {}
@@ -614,7 +936,7 @@ public final class PhoneCompanionServer {
         JSONObject obj = new JSONObject();
         try {
             obj.put("app", "Aura TV Home");
-            obj.put("version", "2.8.0");
+            obj.put("version", APP_VERSION);
             obj.put("model", Build.MODEL);
             obj.put("device", Build.DEVICE);
             obj.put("android", Build.VERSION.RELEASE);
@@ -622,6 +944,10 @@ public final class PhoneCompanionServer {
             if (ctx != null) {
                 TvPrivacyAudit.FullAudit audit = TvPrivacyAudit.auditPackages(ctx);
                 TvPrivacyAudit.AdbSecurityStatus adb = TvPrivacyAudit.inspectAdbSecurity(ctx);
+                obj.put("homeLayout", AuraLayoutEngine.getActiveLayout(ctx));
+                obj.put("foldersCount", AuraFoldersManager.loadFolders(ctx).size());
+                obj.put("pinConfigured", AuraLockManager.isPinConfigured(ctx));
+                obj.put("defaultHome", FirmwareHandoverHelper.isAuraDefaultHome(ctx));
                 obj.put("userAppCount", audit.userAppsCount);
                 obj.put("reactivatedBloatCount", audit.reactivatedBloat.size());
                 obj.put("adbLevel", adb.level());
@@ -642,16 +968,43 @@ public final class PhoneCompanionServer {
                 return res;
             }
             switch (cmd) {
+                case "set_layout": {
+                    String id = AuraLayoutEngine.normalizeLayout(params.get("id"));
+                    AuraLayoutEngine.setActiveLayout(ctx, id);
+                    if (act != null) main().post(act::recreate);
+                    res.put("ok", true);
+                    res.put("layout", id);
+                    res.put("msg", "📐 Diseño aplicado: " + AuraLayoutEngine.getLayoutTitle(id));
+                    break;
+                }
+                case "auralock_dialog": {
+                    if (act != null) main().post(() -> AuraLockManager.showAuraLockDashboardDialog(act));
+                    res.put("ok", true);
+                    res.put("msg", "🔒 Panel Aura Lock y Screen Time abierto en TV");
+                    break;
+                }
+                case "debloat_dialog": {
+                    if (act != null) main().post(() -> MultiBrandDebloater.showDebloatStudioDialog(act));
+                    res.put("ok", true);
+                    res.put("msg", "🧹 Asistente Debloat abierto en TV");
+                    break;
+                }
+                case "folders_dialog": {
+                    if (act != null) main().post(() -> AuraFoldersManager.showFoldersManagerDialog(act));
+                    res.put("ok", true);
+                    res.put("msg", "📁 Gestor de Carpetas abierto en TV");
+                    break;
+                }
                 case "boost": {
                     String summary = MaterialThemeHelper.optimizeRam(ctx);
-                    if (act != null) mainHandler.post(act::refreshCompanionUi);
+                    if (act != null) main().post(act::refreshCompanionUi);
                     res.put("ok", true);
                     res.put("msg", summary);
                     break;
                 }
                 case "night_cycle": {
                     int next = MaterialThemeHelper.cycleNightModeLevel(ctx);
-                    if (act != null) mainHandler.post(act::refreshCompanionUi);
+                    if (act != null) main().post(act::refreshCompanionUi);
                     res.put("ok", true);
                     res.put("nightLevel", next);
                     res.put("msg", "🌙 Filtro Nocturno: " + MaterialThemeHelper.getNightModeLabel(ctx));
@@ -660,7 +1013,7 @@ public final class PhoneCompanionServer {
                 case "night": {
                     int lvl = Integer.parseInt(params.getOrDefault("level", "0"));
                     MaterialThemeHelper.setNightModeLevel(ctx, lvl);
-                    if (act != null) mainHandler.post(act::refreshCompanionUi);
+                    if (act != null) main().post(act::refreshCompanionUi);
                     res.put("ok", true);
                     res.put("nightLevel", lvl);
                     res.put("msg", "🌙 Filtro Nocturno: " + MaterialThemeHelper.getNightModeLabel(ctx));
@@ -683,14 +1036,14 @@ public final class PhoneCompanionServer {
                     }
                     ed.apply();
                     MaterialThemeHelper.invalidateWallpaperCache();
-                    if (act != null) mainHandler.post(act::refreshCompanionUi);
+                    if (act != null) main().post(act::refreshCompanionUi);
                     res.put("ok", true);
                     res.put("theme", theme);
                     res.put("msg", "🎨 Tema Material 3 aplicado");
                     break;
                 }
                 case "screensaver": {
-                    mainHandler.post(() -> {
+                    main().post(() -> {
                         try {
                             Intent i = new Intent(ctx, ClockActivity.class);
                             i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -702,7 +1055,7 @@ public final class PhoneCompanionServer {
                     break;
                 }
                 case "bluetooth": {
-                    mainHandler.post(() -> MaterialThemeHelper.openBluetoothSettings(ctx));
+                    main().post(() -> MaterialThemeHelper.openBluetoothSettings(ctx));
                     res.put("ok", true);
                     res.put("msg", "🎧 Ajustes Bluetooth abiertos en TV");
                     break;
@@ -711,19 +1064,29 @@ public final class PhoneCompanionServer {
                     String reqPkg = params.get("pkg");
                     String pkg = MaterialThemeHelper.resolveInstalledPackage(ctx, reqPkg);
                     if (pkg != null && !pkg.isEmpty()) {
-                        mainHandler.post(() -> {
-                            try {
-                                Intent launch = ctx.getPackageManager().getLeanbackLaunchIntentForPackage(pkg);
-                                if (launch == null) launch = ctx.getPackageManager().getLaunchIntentForPackage(pkg);
-                                if (launch != null) {
-                                    launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                                    LastOpened.record(ctx, pkg);
-                                    ctx.startActivity(launch);
-                                }
-                            } catch (Throwable ignored) {}
+                        final String label = MaterialThemeHelper.getAppLabel(ctx, pkg);
+                        main().post(() -> {
+                            Runnable doLaunch = () -> {
+                                try {
+                                    Intent launch = ctx.getPackageManager().getLeanbackLaunchIntentForPackage(pkg);
+                                    if (launch == null) launch = ctx.getPackageManager().getLaunchIntentForPackage(pkg);
+                                    if (launch != null) {
+                                        launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                                        LastOpened.record(ctx, pkg);
+                                        ctx.startActivity(launch);
+                                    }
+                                } catch (Throwable ignored) {}
+                            };
+                            if (act != null) {
+                                AuraLockManager.checkAndRunProtected(act, pkg, label, doLaunch);
+                            } else if (!AuraLockManager.shouldInterceptLaunch(ctx, pkg)) {
+                                doLaunch.run();
+                            }
                         });
                         res.put("ok", true);
-                        res.put("msg", "▶ Abriendo " + MaterialThemeHelper.getAppLabel(ctx, pkg));
+                        res.put("msg", AuraLockManager.shouldInterceptLaunch(ctx, pkg)
+                                ? "🔒 Confirma el PIN en la pantalla de tu TV para abrir " + label
+                                : "▶ Abriendo " + label);
                     } else {
                         res.put("ok", false);
                         res.put("msg", "App no encontrada");
@@ -738,31 +1101,31 @@ public final class PhoneCompanionServer {
                     break;
                 }
                 case "drawer": {
-                    if (act != null) mainHandler.post(act::openCompanionDrawer);
+                    if (act != null) main().post(act::openCompanionDrawer);
                     res.put("ok", true);
                     res.put("msg", "✨ Centro TV alternado");
                     break;
                 }
                 case "library": {
-                    if (act != null) mainHandler.post(act::openCompanionLibrary);
+                    if (act != null) main().post(act::openCompanionLibrary);
                     res.put("ok", true);
                     res.put("msg", "⊞ Cajón de Apps alternado");
                     break;
                 }
                 case "inputs": {
-                    if (act != null) mainHandler.post(act::openCompanionInputs);
+                    if (act != null) main().post(act::openCompanionInputs);
                     res.put("ok", true);
                     res.put("msg", "🔌 Selector HDMI abierto");
                     break;
                 }
                 case "settings": {
-                    if (act != null) mainHandler.post(act::openCompanionSettings);
+                    if (act != null) main().post(act::openCompanionSettings);
                     res.put("ok", true);
                     res.put("msg", "⚙️ Ajustes abiertos en TV");
                     break;
                 }
                 case "sleep_cycle": {
-                    if (act != null) mainHandler.post(act::cycleCompanionSleepTimer);
+                    if (act != null) main().post(act::cycleCompanionSleepTimer);
                     else MaterialThemeHelper.cycleSleepTimerMinutes();
                     res.put("ok", true);
                     res.put("msg", "⏱️ Temporizador Sleep actualizado");
@@ -770,75 +1133,75 @@ public final class PhoneCompanionServer {
                 }
                 case "filter": {
                     String val = params.getOrDefault("value", "explore");
-                    if (act != null) mainHandler.post(() -> act.selectCompanionBillboardTab(val));
+                    if (act != null) main().post(() -> act.selectCompanionBillboardTab(val));
                     res.put("ok", true);
                     res.put("msg", "🎬 Cartelera: " + val);
                     break;
                 }
                 case "search": {
                     String q = params.getOrDefault("query", "");
-                    if (act != null && !q.isEmpty()) mainHandler.post(() -> act.performCompanionSearch(q));
+                    if (act != null && !q.isEmpty()) main().post(() -> act.performCompanionSearch(q));
                     res.put("ok", true);
                     res.put("msg", "🔎 Buscando en TV: " + q);
                     break;
                 }
                 case "recents": {
-                    if (act != null) mainHandler.post(act::openCompanionRecents);
+                    if (act != null) main().post(act::openCompanionRecents);
                     res.put("ok", true);
                     res.put("msg", "🗂️ Selector de Apps Recientes abierto");
                     break;
                 }
                 case "continue": {
-                    if (act != null) mainHandler.post(act::openCompanionContinue);
+                    if (act != null) main().post(act::openCompanionContinue);
                     res.put("ok", true);
                     res.put("msg", "🎬 Hub Seguir Viendo abierto");
                     break;
                 }
                 case "blackout": {
-                    if (act != null) mainHandler.post(act::openCompanionBlackout);
+                    if (act != null) main().post(act::openCompanionBlackout);
                     res.put("ok", true);
                     res.put("msg", "🌑 Modo Solo Audio (Pantalla Negra) activado");
                     break;
                 }
                 case "universal_search": {
-                    if (act != null) mainHandler.post(act::openCompanionUniversalSearch);
+                    if (act != null) main().post(act::openCompanionUniversalSearch);
                     res.put("ok", true);
                     res.put("msg", "🔎 Buscador Universal abierto");
                     break;
                 }
                 case "qr": {
-                    if (act != null) mainHandler.post(act::openCompanionQr);
+                    if (act != null) main().post(act::openCompanionQr);
                     res.put("ok", true);
                     res.put("msg", "📲 Código QR TV Aura mostrado en pantalla");
                     break;
                 }
                 case "profile_cycle": {
-                    if (act != null) mainHandler.post(act::cycleCompanionProfile);
+                    if (act != null) main().post(act::cycleCompanionProfile);
                     res.put("ok", true);
                     res.put("msg", "👤 Perfil cambiado en la TV");
                     break;
                 }
                 case "inspector": {
-                    if (act != null) mainHandler.post(act::openCompanionInspector);
+                    if (act != null) main().post(act::openCompanionInspector);
                     res.put("ok", true);
                     res.put("msg", "🔍 Inspector Hardware y Privacidad abierto");
                     break;
                 }
                 case "adguard_toggle": {
                     String msg = MaterialThemeHelper.toggleAdGuardDns(ctx);
-                    if (act != null) mainHandler.post(act::refreshCompanionUi);
+                    if (act != null) main().post(act::refreshCompanionUi);
                     res.put("ok", true);
                     res.put("msg", msg);
                     break;
                 }
                 case "theme_gallery": {
-                    if (act != null) mainHandler.post(act::openCompanionThemeGallery);
+                    if (act != null) main().post(act::openCompanionThemeGallery);
                     res.put("ok", true);
                     res.put("msg", "🎨 Galería Visual de Temas abierta en la TV");
                     break;
                 }
                 case "check_update": {
-                    if (act != null) mainHandler.post(act::openCompanionUpdater);
+                    if (act != null) main().post(act::openCompanionUpdater);
                     res.put("ok", true);
                     res.put("msg", "🔄 Comprobando actualizaciones OTA desde GitHub en la TV...");
                     break;
@@ -847,7 +1210,7 @@ public final class PhoneCompanionServer {
                     String id = params.getOrDefault("id", "");
                     ThemeGallery.ThemeSpec spec = ThemeGallery.findById(id);
                     if (act != null && spec != null) {
-                        mainHandler.post(() -> act.applyCompanionThemeById(id));
+                        main().post(() -> act.applyCompanionThemeById(id));
                         res.put("ok", true);
                         res.put("msg", "🎨 Tema aplicado en TV: " + spec.name);
                     } else {
@@ -858,7 +1221,7 @@ public final class PhoneCompanionServer {
                 }
                 case "random_theme": {
                     if (act != null) {
-                        mainHandler.post(() -> ThemeGallery.applyRandomTheme(act));
+                        main().post(() -> ThemeGallery.applyRandomTheme(act));
                         res.put("ok", true);
                         res.put("msg", "🎲 Tema aleatorio aplicado en la TV");
                     } else {
@@ -875,7 +1238,7 @@ public final class PhoneCompanionServer {
                     val = Math.max(0, Math.min(80, val));
                     MaterialThemeHelper.setDimPercent(ctx, val);
                     MaterialThemeHelper.invalidateWallpaperCache();
-                    if (act != null) mainHandler.post(act::refreshCompanionUi);
+                    if (act != null) main().post(act::refreshCompanionUi);
                     res.put("ok", true);
                     res.put("dimPercent", val);
                     res.put("msg", "🔅 Atenuación de fondo: " + val + "%");
@@ -921,7 +1284,7 @@ public final class PhoneCompanionServer {
             return;
         }
         if ("HOME".equalsIgnoreCase(code)) {
-            mainHandler.post(() -> {
+            main().post(() -> {
                 if (act != null) act.handleCompanionKey("BACK");
                 Intent home = new Intent(ctx, MainActivity.class);
                 home.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
@@ -930,17 +1293,21 @@ public final class PhoneCompanionServer {
             return;
         }
         if (act == null) return;
-        mainHandler.post(() -> act.handleCompanionKey(code));
+        main().post(() -> act.handleCompanionKey(code));
     }
 
-    private static void sendResponse(OutputStream out, String status, String contentType, String body) throws Exception {
+    private static void sendResponse(OutputStream out, String status, String contentType, String body, String allowedOrigin) throws Exception {
         byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
+        String corsLine = allowedOrigin != null
+                ? "Access-Control-Allow-Origin: " + allowedOrigin + "\r\nVary: Origin\r\n"
+                : "";
         String headers = "HTTP/1.1 " + status + "\r\n"
                 + "Content-Type: " + contentType + "\r\n"
                 + "Content-Length: " + bytes.length + "\r\n"
-                + "Access-Control-Allow-Origin: *\r\n"
+                + corsLine
                 + "Access-Control-Allow-Headers: Content-Type, X-Aura-Token\r\n"
                 + "Access-Control-Allow-Methods: GET, POST, OPTIONS\r\n"
+                + "X-Content-Type-Options: nosniff\r\n"
                 + "Cache-Control: no-store\r\n"
                 + "Connection: close\r\n\r\n";
         out.write(headers.getBytes(StandardCharsets.UTF_8));
@@ -959,6 +1326,6 @@ public final class PhoneCompanionServer {
             } catch (Throwable ignored) {
             }
         }
-        return "<!DOCTYPE html><html><body style='background:#050505;color:#fff;font-family:sans-serif;padding:24px'><h1>Aura TV Home &amp; TV Aura v2.8.0</h1><p>Servidor activo en puerto 8765.</p></body></html>";
+        return "<!DOCTYPE html><html><body style='background:#050505;color:#fff;font-family:sans-serif;padding:24px'><h1>Aura TV Home &amp; TV Aura v3.1.0</h1><p>Servidor activo en puerto 8765.</p></body></html>";
     }
 }

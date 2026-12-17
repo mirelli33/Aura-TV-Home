@@ -1,74 +1,52 @@
-# Contributing
+# 🤝 Guía de Contribución — Aura TV Home & TV Aura
 
-Thanks for helping more TVs lose their ads. Three kinds of contributions are especially welcome.
+¡Gracias por ayudar a construir una experiencia de Smart TV rápida, privada y 100 % libre de publicidad! Existen cuatro formas principales de contribuir a **Aura TV Home**.
 
-## 1. Add your TV model
+---
 
-Every brand ships different bloat. If you ran the prompt (or did it by hand) on a TV that isn't in
-`examples/`, add it:
+## 1. 📺 Añadir Perfiles de Limpieza (*Debloat*) para Nuevos Modelos de TV
 
-1. Create `examples/<brand>-<model>/debloat.txt`. Copy the format from
-   `examples/xiaomi-mi-tv-4a/debloat.txt`: one package per line, grouped with a comment that says
-   what the group is, and a trailing comment on anything non-obvious ("re-enable for firmware
-   updates", "needed for HDMI-CEC", etc.).
-2. Put the exact model name, Android version and firmware build in the header so people can tell
-   whether it matches theirs. `tools/tv.py --probe` prints all three.
-3. Only list packages you have actually disabled and lived with for a few days. Note anything that
-   broke and what you re-enabled.
-4. Add a row to `examples/README.md`.
-5. If your TV's Live TV app or stock launcher has a different package name, say so in the header;
-   `tools/restore.sh` and `launcher/build-and-install.sh` accept them as arguments.
+Cada fabricante preinstala paquetes distintos. Si has optimizado un televisor que aún no figura en [`examples/`](examples/) o en [`MultiBrandDebloater.java`](launcher/app/src/main/java/com/gathin/tvhome/MultiBrandDebloater.java):
 
-Never list packages to *uninstall*. Everything in this repo disables with `pm disable-user`, which
-is reversible from the TV's own settings if the tools are gone.
+1. Crea `examples/<marca>-<modelo>/debloat.txt` agrupando los paquetes por bloques comentados.
+2. Incluye en la cabecera el modelo exacto, versión de Android TV / Google TV y compilación de firmware (`python tools/tv.py --probe`).
+3. **Regla de oro:** Lista únicamente paquetes probados durante varios días usando **`pm disable-user --user 0`** (jamás `pm uninstall`). Documenta cualquier dependencia importante (HDMI-CEC, Google Cast, perfiles secundarios de Google TV o actualizaciones OTA del fabricante).
+4. Comprueba siempre que `tools/restore.sh` o `.\restore.ps1` devuelven el televisor a su estado original sin errores.
 
-## 2. Improve the launcher
+---
 
-The launcher lives in `launcher/` and is deliberately small: plain Java, AndroidX RecyclerView and
-DynamicAnimation, no Kotlin, no Compose, no network. It targets TVs with 1 GB of RAM, so:
+## 2. 🚀 Mejorar `Aura TV Home` (`launcher/app`) y `TV Aura` (`launcher/phone`)
 
-- No blur, no video backgrounds, no polling, no background services.
-- Anything that depends on a specific TV goes in `app/src/main/res/values/config.xml`, not in code.
-- Keep D-pad navigation deterministic. Test Up/Down/Left/Right from every edge.
-- Verify on a real TV, not only the emulator. The easiest way is remote key injection plus a
-  screenshot: `tools/tv.py 'input keyevent KEYCODE_DPAD_DOWN; screencap -p /sdcard/s.png'` then
-  `tools/tv.py --pull /sdcard/s.png s.png`. Include a screenshot in your pull request.
+El launcher está escrito deliberadamente en **Java 17 puro** para rendir a 60 FPS en televisores con `1 GB – 2 GB` de RAM y GPUs ARM Mali:
 
-Build with `TV_HOST=<ip> launcher/build-and-install.sh` (JDK 17, Android SDK platform 34 and
-build-tools 34.0.0; on macOS `brew install openjdk@17 android-commandlinetools` then
-`sdkmanager "platforms;android-34" "build-tools;34.0.0"`; with the newer command-line tools the form is
-`android sdk install platforms/android-34 build-tools/34.0.0`).
+- **Presupuesto estricto de APK (`< 8 MB`):** No añadas dependencias pesadas (sin Kotlin stdlib, Compose, OkHttp, Retrofit ni Glide). Utiliza las APIs nativas del SDK de Android.
+- **Respeto por GPUs de gama de entrada:**
+  - Evita `RenderEffect` blur en tiempo real o `LAYER_TYPE_SOFTWARE` sobre listas desplazables.
+  - En vistas animadas (`ScreensaverCanvasView`, `AudioVisualizerView`, `BauhausShapesView`), reutiliza objetos `Paint`/`Path`/`RectF` sin asignar memoria por fotograma (*zero-alloc rendering*) y prefiere `Bitmap.Config.RGB_565` para fondos y pósters.
+- **Navegación D-Pad determinista (*10-foot UI*):** Toda pantalla, teclado PIN o diálogo nuevo debe manejarse al 100 % con las 4 flechas del mando, `OK` y `Atrás`, con foco de alto contraste.
+- **Paridad y Seguridad TV ↔ TV Aura (`:8765`):** Todo endpoint que modifique estado en `PhoneCompanionServer` debe estar cubierto por `isMutatingRequest(...)` (exigiendo `X-Aura-Token`) y respetar el filtro `isAllowedCorsOrigin(...)`.
 
-Ideas that fit the direction: an idle screensaver with clock and ambient colour, per-TV icon packs
-for apps without banners, a settings screen to edit the dock from the TV, localisation.
-Ideas that don't: recommendation rows, content feeds, ads, telemetry.
+### Compilación y Tests Unitarios
 
-## 3. Improve the prompt and tools
+Antes de abrir un Pull Request, verifica que todas las suites **JUnit 4** pasan y que ambos APKs compilan en modo `release`:
 
-`PROMPT.md` is what most people will actually use. If your assistant got stuck somewhere, the fix
-usually belongs in the prompt as one extra sentence, not in a script. Keep it brand-neutral; put
-brand-specific knowledge in `examples/`.
+```bash
+cd launcher
+./gradlew --no-daemon testReleaseUnitTest assembleRelease
+```
 
-`tools/tv.py` and `tools/b64push.py` exist because the stock `adb` is blocked on recent macOS. If
-you find a cleaner workaround, open an issue first.
+---
 
-## 4. Show what you built
+## 3. 🎨 Añadir Nuevos Temas Visuales (`themes/`)
 
-Built your own launcher, a port to another platform, or an add-on that is too big or too personal
-for the shared launcher? Put it in its own repository and add one row to
-[`SHOWCASE.md`](SHOWCASE.md). That page is the place for alternative launchers, forks with a
-different look, and tools around the launcher; this repo keeps one small reference launcher and
-points at everything else. The rules for a row are on that page.
+1. Crea `themes/<nombre-del-tema>/config.json` con su vista previa y fondo `1920×1080` optimizado (idealmente `< 180 KB` en WebP o JPEG Q80 si se empaqueta offline en `launcher/app/src/main/assets/themes/`).
+2. Registra el tema y su paleta Material You en `ThemeGallery.java` e incluye la atribución/licencia en `CREDITS.md`.
 
-Things that stay in this repo: debloat lists, fixes and small, opt-in features for the reference
-launcher, prompt and tool improvements. Things that go in the showcase: a second launcher, a
-restyle, a platform port, anything with its own background services or network access.
+---
 
-## Pull requests
+## 4. 🛡️ Higiene y Privacidad en Pull Requests
 
-- One topic per PR. Small is fine.
-- Say which TV you tested on.
-- No new dependencies in the launcher without discussing it in an issue.
-- Be kind in reviews. Most contributors here are doing this for their parents.
-
-By contributing you agree your work is released under the repo's MIT licence.
+Nunca incluyas en commits, scripts o capturas:
+- Direcciones MAC físicas ni historiales de IPs privadas (usa `devices.local.json`, que está ignorado en `.gitignore`).
+- Tokens de emparejamiento (`X-Aura-Token`), claves `.jks` privadas ni credenciales Wi-Fi.
+- Utiliza `/api/diagnostics` para generar informes sanitizados al reportar un bug.

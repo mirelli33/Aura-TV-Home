@@ -94,15 +94,17 @@ public final class ThemeGallery {
         if (cached != null) {
             return cached.isEmpty() ? null : cached;
         }
-        String ext = spec.wallpaperRelPath.endsWith(".png") ? ".png" : ".jpg";
-        String candidate = "themes/" + spec.id + ext;
-        try (InputStream is = ctx.getAssets().open(candidate)) {
-            BUNDLED_ASSET_CACHE.put(spec.id, candidate);
-            return candidate;
-        } catch (Throwable ignored) {
-            BUNDLED_ASSET_CACHE.put(spec.id, "");
-            return null;
+        String[] exts = {".webp", ".jpg", ".png"};
+        for (String ext : exts) {
+            String candidate = "themes/" + spec.id + ext;
+            try (InputStream is = ctx.getAssets().open(candidate)) {
+                BUNDLED_ASSET_CACHE.put(spec.id, candidate);
+                return candidate;
+            } catch (Throwable ignored) {
+            }
         }
+        BUNDLED_ASSET_CACHE.put(spec.id, "");
+        return null;
     }
 
     public static final class ThemeSpec {

@@ -1131,7 +1131,7 @@ public final class SmartTvFeatures {
             }
         } catch (Throwable ignored) {
         }
-        return "192.168.68.71";
+        return "127.0.0.1";
     }
 
     public static void showCompanionQrDialog(Activity activity) {

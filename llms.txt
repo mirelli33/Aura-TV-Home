@@ -1,28 +1,26 @@
-# Aura TV Home v2.8.0 & TV Aura Companion
+# Aura TV Home v3.1.0 & TV Aura Companion
 
-> Ad-free, Material Design 3 + CleanYourTV v3.5 + tvOS-Launcher Android TV launcher and companion suite tuned for Xiaomi TVs (`MiTV-MSSP2` 720p / `volver` and `MiTV-MSSP3` 1080p / `machuca`).
+> Ad-free, pure-Java 17 Material Design 3 + CleanYourTV v3.5 Android TV / Google TV launcher and mobile/web companion suite tuned for low-RAM ARM Mali GPUs (`< 8 MB` APK budget, 53 JUnit test suites).
 
 ## Core Artifacts
-- TV Launcher APK: `backup/AuraTVHome-v2.8.0.apk` (`com.gathin.tvhome`, ~689 KB, Java 17, Android API 26–34)
-- Mobile Companion APK ("TV Aura"): `backup/TVAura-v2.8.0.apk` (`com.gathin.tvcompanion`, ~31 KB, mDNS `_tvaura._tcp.` + HTTP `:8765`)
+- TV Launcher APK: `AuraTVHome-release.apk` (`com.gathin.tvhome`, Java 17, Android API 26–34)
+- Mobile Companion APK ("TV Aura"): `TVAura-release.apk` (`com.gathin.tvcompanion`, mDNS `_tvaura._tcp.` + HTTP `:8765`)
 - Embedded On-Air Web PWA: `http://<TV-IP>:8765` (`launcher/app/src/main/assets/companion.html`)
-- Deployment script: `build-and-install.ps1` (supports `-TvIp`, `-DebloatXiaomi`, `-DisablePrivateDns`, `-CheckAdbSecurity`)
+- Deployment script: `build-and-install.ps1` (auto-discovers TVs via LAN `:8765`/`:5555` or optional git-ignored `devices.local.json`)
 - Rollback script: `restore.ps1` (device-aware backup detection + safe `private_dns_mode opportunistic` rollback)
 
-## Key Capabilities (v2.8.0)
-- **Mali GPU & 10-Foot UI Polish:** RenderNode `GlassView` (`LAYER_TYPE_NONE`), `SkyView` GONE when unused, RGB_565 cached wallpapers, proportional D-Pad mapping (`2.1:1:1`) with column memory, dynamic Material You tab tinting, 36dp popup rows.
-- **Smart TV Suite (`SmartTvFeatures.java`):** Visual Recent Apps killer (`DPAD_UP`), Continue Watching hub, Audio-Only Blackout mode, Universal Voice/Text Search + "¿Dónde ver?", native ISO QR Code (`io.nayuki.qrcodegen`), 1x/2x/3x Xiaomi Mi button mapper, 4 instant User Profiles, 5-day Weather + City Switcher, 60s Sleep Warning (`+15 min`), Bluetooth Quiet Guard, World Clock, File/USB Manager.
-- **6-Mode Multi-Screensaver Gallery (`ClockActivity` + `ScreensaverCanvasView`):** Classic M3 Clock, Matrix Digital Rain, Synthwave 80s, Koi Pond, Live Spanish News RSS, Photo Prints (Ken Burns) — switchable with DPAD_LEFT/RIGHT and Night Mode aware.
-- **Privacy, Real Package Audit & NetCheck (`TvPrivacyAudit.java`):** Real `PackageManager` bloat/telemetry audit (detects post-OTA reactivations), control-validated active tracker DNS test (`NetCheck`), ADB `:5555` / `ro.adb.secure` security indicator, safe `opportunistic` Private DNS rollback.
-- **TV Aura Companion (`PhoneMainActivity` + `PhoneCompanionServer`):** Zero-config mDNS (`_tvaura._tcp.`), Remote Look Sheet (columns 4–8, glass/rim/halo, dock style, festivals, custom wallpaper upload, 90s watchdog confirm), Dynamic Installed Apps, 1-tap JSON Backup/Restore, optional QR token lock, PC/Mac keyboard shortcuts.
+## Key Capabilities (v3.1.0)
+- **Multi-Layout & App Folders (`AuraLayoutEngine.java`, `AuraFoldersManager.java`):** 4 selectable Home layouts (`hero` Apple TV+ billboard, `carousel` single-row shelf, `bento` 4-card modular dashboard, `bauhaus` minimal zero-feed mode) + 1-click Smart App Folders (`Streaming`, `TDT`, `Juegos`, `Utilidades`).
+- **Parental Controls (`AuraLockManager.java`):** 4–6 digit SHA-256 salted PIN lock with 10-foot D-Pad keypad, background interception via `HomeKeyService`, and local daily `Screen Time` usage dashboard & limits.
+- **Hardened Companion & Streaming APK Sideloader (`PhoneCompanionServer.java`, `UpdateFileProvider.java`):** Default-on `X-Aura-Token` auth, 1-click on-TV pairing prompt (`POST /api/pair`), RFC-1918 private-LAN CORS guard, zero-heap streaming `.apk` sideloader (`POST /api/install-apk`, up to 80 MB), 90s Watchdog Look Sheet, and JSON Backup/Restore.
+- **Multi-Brand Safe Debloater & USB Reactivity (`MultiBrandDebloater.java`, `FirmwareHandoverHelper.java`):** Profiles for Xiaomi, Google TV/Chromecast, TCL, Sony BRAVIA, Philips & Hisense using reversible `pm disable-user`, automatic JSON restore snapshots, instant USB mount app detection, and Google TV secondary-profile retention guard.
+- **37 Offline HD Themes, Audio Visualizer & 6 Screensavers:** Bundled HD assets with 350ms `CENTER_CROP` crossfade (incl. Marc Márquez #93 MotoGP `PRESET_RACING`), 22 FPS zero-alloc 5-bar `AudioVisualizerView` + `NowPlayingMonitor`, 6-mode Mali-friendly screensaver gallery, active `NetCheck` DNS tracker probe, 1-click AdGuard DNS, and GitHub OTA self-updater (`OtaUpdater.java`).
 
 ## Documentation
-- `README.md` — Project overview and setup
-- `CHANGELOG.md` — Full version history (v1.0.0 – v2.6.0)
-- `docs/VERSION_2.0_DOCUMENTATION.md` — Complete v2.x feature documentation
+- `README.md` — Project overview, badges, and setup
+- `docs/COMPARISON_AND_ROADMAP.md` — Technical comparison with `CleanMyTV` and v3.1.0 implementation matrix
+- `docs/ARCHITECTURE.md` — Subsystem diagram, `:8765` REST API spec, security & Mali GPU budgets
+- `CHANGELOG.md` — Full version history (`v1.0.0` – `v3.1.0`)
 - `docs/USER_GUIDE.md` — Remote control & TV Aura user guide
-- `docs/ARCHITECTURE.md` — Component diagram & Mali GPU architecture
-- `docs/TV_OPTIMIZATION_GUIDE.md` — Xiaomi TV debloat, privacy, Advertising ID, Tailscale & DNS guide
-- `docs/index.html` — Static On-Air project showcase (Before/After slider + searchable Themes/Add-ons)
-- `themes/README.md` — 29 official CleanYourTV themes
-- `addons/README.md` — 36 modular Android TV add-ons
+- `docs/TV_OPTIMIZATION_GUIDE.md` — Android TV debloat, privacy, NetCheck & AdGuard DNS guide
+- `CONTRIBUTING.md` & `SECURITY.md` — Contribution rules (`< 8 MB` pure Java) and vulnerability reporting

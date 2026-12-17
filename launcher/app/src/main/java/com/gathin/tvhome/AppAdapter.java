@@ -424,7 +424,8 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         }
         h.card.setVisibility(View.VISIBLE);
         h.card.setFocusable(true);
-        h.name.setText(e.name);
+        boolean lockedPkg = e.kind == Entry.APP && AuraLockManager.isPackageLocked(ctx, e.pkg);
+        h.name.setText(lockedPkg ? ("🔒 " + e.name) : e.name);
         boolean dockKind = DockSlots.inDockRow(dockRow, singleRow, position, dockSize);
         h.name.setVisibility(dockKind && restNameAlpha == 0f ? View.INVISIBLE : View.VISIBLE);
         h.inDock = dockKind;
@@ -475,6 +476,15 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
     @SuppressWarnings("deprecation")
     private void launch(Entry e) {
+        if (e.kind == Entry.APP && ctx instanceof Activity) {
+            AuraLockManager.checkAndRunProtected((Activity) ctx, e.pkg, e.label, () -> launchUnlocked(e));
+            return;
+        }
+        launchUnlocked(e);
+    }
+
+    @SuppressWarnings("deprecation")
+    private void launchUnlocked(Entry e) {
         if (e.kind == Entry.HOME_SETTINGS) {
             ctx.startActivity(new Intent(ctx, HomeSettingsActivity.class)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));

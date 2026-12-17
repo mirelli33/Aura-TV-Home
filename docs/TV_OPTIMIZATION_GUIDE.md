@@ -1,9 +1,10 @@
-# ⚡ Guía de Optimización Xiaomi TV, Privacidad, NetCheck DNS y Seguridad (`v2.6.0`)
+# ⚡ Guía de Optimización Android TV / Xiaomi TV, Privacidad, NetCheck DNS y Seguridad (`v3.1.0`)
 
-Este documento recoge todas las optimizaciones a nivel de sistema, endurecimiento de privacidad y seguridad aplicadas sobre los dos televisores **Xiaomi TV** configurados en el proyecto:
+Este documento recoge todas las optimizaciones a nivel de sistema, endurecimiento de privacidad, control parental `Aura Lock` y asistente visual `MultiBrandDebloater` validados en hardware Android TV / Google TV (incluyendo los perfiles de referencia Xiaomi TV):
 
-- **Xiaomi TV #1:** `MiTV-MSSP2` (`volver`, SoC `m5621`, 720p, Android TV 9, 1.5 GB RAM) — IP `192.168.68.71:5555` *(antes `.65` / `.79`)*
-- **Xiaomi TV #2:** `MiTV-MSSP3` (`machuca`, SoC `m7322`, 1080p, Android TV 9, 2.0 GB RAM) — IP `192.168.68.56:5555` *(antes `.73` / `.57`)*
+- **Xiaomi TV #1 (Referencia 720p):** `MiTV-MSSP2` (`volver`, SoC `m5621`, 720p, Android TV 9, 1.5 GB RAM)
+- **Xiaomi TV #2 (Referencia 1080p):** `MiTV-MSSP3` (`machuca`, SoC `m7322`, 1080p, Android TV 9, 2.0 GB RAM)
+- **Perfiles Multi-Marca integrados (`MultiBrandDebloater.java`):** Xiaomi, Google TV / Chromecast, TCL, Sony BRAVIA, Philips e Hisense.
 
 ---
 

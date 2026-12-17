@@ -247,6 +247,16 @@
                         android:letterSpacing="0.08"
                         android:textAllCaps="true" />
 
+                    <view
+                        class="com.gathin.tvhome.NowPlayingMonitor$AudioVisualizerView"
+                        android:id="@+id/audioVisualizer"
+                        android:layout_width="28dp"
+                        android:layout_height="22dp"
+                        android:layout_gravity="bottom"
+                        android:layout_marginStart="12dp"
+                        android:layout_marginBottom="10dp"
+                        android:visibility="gone" />
+
                     <View
                         android:id="@+id/clockDivider"
                         android:layout_width="1dp"
@@ -691,6 +701,28 @@
                 </LinearLayout>
             </LinearLayout>
         </LinearLayout>
+
+        <!-- Aura Multi-Layout Dynamic Zone (Carousel Showcase / Modular Bento Grid / Zen Bauhaus) -->
+        <LinearLayout
+            android:id="@+id/auraDynamicLayoutZone"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="vertical"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:visibility="gone" />
+
+        <!-- Aura App Folders & Custom Categories Quick Bar -->
+        <LinearLayout
+            android:id="@+id/auraFolderBar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:orientation="vertical"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:visibility="gone" />
 
         <!-- The wrapper clips at the grid's edge; the grid itself must not clip so scaled tiles can overflow their cells. -->
         <FrameLayout

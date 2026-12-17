@@ -30,8 +30,21 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
+      - name: Restore optional Release Keystore from Secrets
+        env:
+          KEYSTORE_B64: ${{ secrets.AURA_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/aura-release.jks"
+            echo "AURA_KEYSTORE_PATH=$RUNNER_TEMP/aura-release.jks" >> "$GITHUB_ENV"
+          fi
+
       - name: Unit tests and Release APK build (TV + Phone)
         working-directory: launcher
+        env:
+          AURA_KEYSTORE_PASSWORD: ${{ secrets.AURA_KEYSTORE_PASSWORD }}
+          AURA_KEY_ALIAS: ${{ secrets.AURA_KEY_ALIAS }}
+          AURA_KEY_PASSWORD: ${{ secrets.AURA_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
           ./gradlew --no-daemon testReleaseUnitTest assembleRelease

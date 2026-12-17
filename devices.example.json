@@ -1,0 +1,9 @@
+{
+  "_comment": "Copia este archivo como devices.local.json (ignorado por Git) para registrar las MACs o IPs fijas de tus televisores Android TV / Google TV.",
+  "macs": [
+    "aa-bb-cc-dd-ee-ff"
+  ],
+  "ips": [
+    "192.168.1.100:5555"
+  ]
+}

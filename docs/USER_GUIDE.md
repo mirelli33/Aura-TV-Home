@@ -1,4 +1,4 @@
-# 🎮 Manual de Usuario y Controles del Mando (`Aura TV Home v2.8.0` + `TV Aura`)
+# 🎮 Manual de Usuario y Controles del Mando (`Aura TV Home v3.1.0` + `TV Aura`)
 
 Todo el control del launcher, la cartelera de tendencias `Free My TV`, las funciones Smart TV de `tvOS-Launcher`, la **Galería de 6 Salvapantallas**, el panel meteorológico de **5 Días con Selector de Ciudad**, el **Filtro Nocturno Cálido**, el **Quiet Guard Bluetooth**, el **Escudo AdGuard DNS en 1 Clic** y todas las mejoras de **`CleanYourTV v3.5`** están diseñados para manejarse **exclusivamente con el mando a distancia del televisor** (o desde tu móvil por Wi-Fi).
 
@@ -21,7 +21,7 @@ Todo el control del launcher, la cartelera de tendencias `Free My TV`, las funci
 
 Pulsando en el botón **`🌤️ [Ciudad] °C · Centro TV`** se abre el panel interactivo con:
 - **Fila Smart TV:** **`🗂️ Recientes`** · **`🎬 Seguir Viendo`** · **`🌑 Solo Audio`** · **`🔎 Buscar TV`** · **`📲 QR Móvil`** · **`👤 Perfiles`**.
-- **Fila CleanYourTV y Utilidades:** **`🌙 Filtro Noche`** · **`🎧 Audio BT` (con Batería % + *Quiet Guard*)** · **`🕒 Galería Reloj`** · **`🎨 Galería de Temas`** (**36 temas visuales con vista previa 16:9 + descarga HD + Mis Fotos**) · **`🔍 Inspector TV`** (Códecs AV1/HEVC/HDR + NetCheck + probador de mando) · **`🎮 Botón Mi (1x/2x/3x · cualquier app)`** · **`🌍 Reloj Mundial`** · **`📁 Archivos/USB`** · **`🔄 Actualizar TV` (OTA directo desde GitHub sin PC)**.
+- **Fila CleanYourTV, Layouts, Seguridad y Utilidades (`v3.1.0`):** **`🌙 Filtro Noche`** · **`🎧 Audio BT` (con Batería % + *Quiet Guard*)** · **`🕒 Galería Reloj`** · **`🎨 Galería de Temas` (37 temas HD offline + Mis Fotos)** · **`🔍 Inspector TV`** · **`🎮 Botón Mi (1x/2x/3x · cualquier app)`** · **`🌍 Reloj Mundial`** · **`📁 Archivos/USB`** · **`📐 Layouts (4 diseños: Hero, Carousel, Bento, Bauhaus)`** · **`📁 Carpetas Inteligentes`** · **`🔒 PIN Aura Lock & Tiempo de Pantalla`** · **`🧹 Debloat Multi-Marca`** · **`🔄 Actualizar TV` (OTA directo desde GitHub sin PC)**.
 - **Tarjetas Interactivas:**
   - **Tarjeta Clima (Izquierda):** Pulsa **`OK`** sobre la tarjeta para abrir la **Previsión de 5 Días** y cambiar de ciudad (*Adra, Almería, Granada, Málaga, Madrid, Barcelona, Sevilla, Valencia*).
   - **Tarjeta Estado Xiaomi TV (Derecha):** Muestra RAM libre, **CPU % y Temperatura °C en vivo**, almacenamiento interno, **AdGuard DNS en 1 Clic** (pulsa `OK` para activar/desactivar), **Botón Mi 1x/2x/3x** y **Marcador de Streaming** (pulsa `OK` para ver estadísticas y abrir plataformas).

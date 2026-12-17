@@ -89,10 +89,14 @@ select.inp,input[type=range]{width:100%;}
 <div class="wrap">
   <div class="hdr">
     <div>
-      <span class="live"><span class="live-dot"></span>ON AIR · AURA TV HOME v2.8</span>
+      <span class="live"><span class="live-dot"></span>ON AIR · AURA TV HOME v3.1</span>
       <h1 id="tvTitle">TV Aura Companion</h1>
-      <p class="sub" id="tvSub">Conectando con tu Xiaomi TV por Wi-Fi...</p>
+      <p class="sub" id="tvSub">Conectando con tu Android TV / Google TV por Wi-Fi...</p>
       <div class="chips" id="hdrChips"></div>
+    </div>
+    <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+      <input id="tokInp" class="inp" style="width:128px;padding:7px 10px" placeholder="🔒 Token QR" oninput="setManualTok(this.value)">
+      <button class="btn btn-primary" style="padding:8px 12px" onclick="pairOnTv()">📲 Emparejar en TV</button>
     </div>
   </div>
 
@@ -178,9 +182,13 @@ select.inp,input[type=range]{width:100%;}
     </div>
 
     <div class="card">
-      <h2>Seguridad ADB, Copias de Seguridad (Save a Copy) y Diagnóstico</h2>
+      <h2>Seguridad ADB, Sideloader APK, Aura Lock y Debloat Multi-Marca</h2>
       <p class="sub" id="adbDetail" style="margin-bottom:10px">Comprobando puerto ADB :5555...</p>
       <div class="grid2">
+        <label class="btn btn-primary" style="cursor:pointer">📦 Sideload APK a TV<input type="file" accept=".apk" style="display:none" onchange="uploadApk(this)"></label>
+        <button class="btn btn-amber" onclick="act('debloat_dialog')">🧹 Debloat en TV</button>
+        <button class="btn" onclick="act('auralock_dialog')">🔒 Aura Lock &amp; Tiempo</button>
+        <button class="btn" onclick="createRestoreSnap()">🛡️ Punto Restauración</button>
         <button class="btn btn-amber" onclick="downloadBackup()">💾 Guardar Copia (JSON)</button>
         <label class="btn" style="cursor:pointer">♻️ Restaurar JSON<input type="file" accept=".json" style="display:none" onchange="restoreBackup(this)"></label>
         <button class="btn" onclick="act('inspector')">🔍 Inspector TV</button>
@@ -192,6 +200,21 @@ select.inp,input[type=range]{width:100%;}
 
   <!-- TAB 2: LOOK SHEET & DYNAMIC APPS -->
   <section class="panel" id="tab2">
+    <div class="card">
+      <h2>📐 Motor Multi-Layout (4 Diseños) y 📁 Carpetas de Apps</h2>
+      <div class="grid2" style="margin-bottom:10px">
+        <button class="btn" onclick="setLayout('hero')">🎬 Cinema Hero (Apple TV+)</button>
+        <button class="btn" onclick="setLayout('carousel')">🎠 Carousel Showcase</button>
+        <button class="btn" onclick="setLayout('bento')">🍱 Modular Bento Grid</button>
+        <button class="btn" onclick="setLayout('bauhaus')">🏛️ Zen Bauhaus Minimal</button>
+      </div>
+      <div class="grid3">
+        <button class="btn btn-primary" onclick="folderOp('auto')">🪄 Auto-Carpetas</button>
+        <button class="btn" onclick="act('folders_dialog')">📁 Editar en TV</button>
+        <button class="btn" onclick="folderOp('clear')">🧹 Ocultar Barra</button>
+      </div>
+    </div>
+
     <div class="card" id="lookCard">
       <h2>Look Sheet Remoto · Vista Previa 16:9 en Vivo</h2>
       <div class="preview" id="tvPreview">
@@ -290,6 +313,50 @@ select.inp,input[type=range]{width:100%;}
 const urlTok = new URLSearchParams(location.search).get('token');
 if (urlTok) localStorage.setItem('aura_token', urlTok);
 let token = localStorage.getItem('aura_token') || '';
+const tokField = document.getElementById('tokInp');
+if (tokField && token) tokField.value = token;
+
+function setManualTok(v){
+  token = (v || '').trim().toUpperCase();
+  localStorage.setItem('aura_token', token);
+}
+async function pairOnTv(){
+  toast('📺 Mira tu televisor y pulsa "✅ Permitir Acceso"...');
+  try{
+    const r = await fetch('/api/pair?device=' + encodeURIComponent('TV Aura Web'), {method:'POST'});
+    const d = await r.json();
+    if (d.ok && d.token){
+      setManualTok(d.token);
+      if (tokField) tokField.value = d.token;
+      toast(d.msg || '✅ Emparejado con éxito');
+      loadStatus();
+    } else {
+      toast(d.msg || '❌ No se aprobó en la TV');
+    }
+  }catch(e){ toast('Error al solicitar emparejamiento'); }
+}
+async function setLayout(id){
+  const r = await fetch('/api/action?cmd=set_layout&id='+encodeURIComponent(id), {method:'POST', headers:hdrs()});
+  const d = await r.json(); toast(d.msg); loadStatus();
+}
+async function folderOp(op){
+  const r = await fetch('/api/folders?op='+encodeURIComponent(op), {method:'POST', headers:hdrs()});
+  const d = await r.json(); toast(d.msg); loadStatus();
+}
+async function createRestoreSnap(){
+  const r = await fetch('/api/debloat?op=snapshot', {method:'POST', headers:hdrs()});
+  const d = await r.json(); toast(d.ok ? '🛡️ Punto de restauración guardado en la TV' : d.msg);
+}
+async function uploadApk(input){
+  const f = input.files && input.files[0]; if(!f) return;
+  toast('📦 Enviando APK (' + Math.round(f.size/1024) + ' KB) en streaming a la TV...');
+  try{
+    const r = await fetch('/api/install-apk', {method:'POST', headers:hdrs({'Content-Type':'application/vnd.android.package-archive'}), body:f});
+    const d = await r.json();
+    toast(d.msg);
+  }catch(e){ toast('Error enviando APK'); }
+  input.value = '';
+}
 let lastStatus = null;
 let allThemes = [];
 let themeCat = 'all';
@@ -341,8 +408,11 @@ async function loadStatus(){
     document.getElementById('adbDetail').textContent = d.adbSummary || '';
 
     const chips = [];
+    if (d.layoutTitle) chips.push(`<span class="chip ok">📐 ${escHtml(d.layoutTitle)}</span>`);
+    if (d.nowPlaying) chips.push(`<span class="chip ok">${escHtml(d.nowPlaying)}</span>`);
     chips.push(`<span class="chip ${d.dnsActive?'ok':'warn'}">${d.dnsActive?'🛡️ AdGuard DNS':'🌐 DNS estándar'}</span>`);
     chips.push(`<span class="chip ${d.adbPortOpen?'warn':'ok'}">${d.adbPortOpen?'⚠️ ADB :5555':'🔐 ADB Seguro'}</span>`);
+    if (typeof d.screenTimeMin === 'number') chips.push(`<span class="chip">⏳ Hoy: ${d.screenTimeMin}m ${d.pinConfigured?'· 🔒 PIN':''}</span>`);
     if (d.postOtaAlert) chips.push(`<span class="chip bad">⚠️ ${d.reactivatedCount} paquete(s) bloat activos</span>`);
     else chips.push(`<span class="chip ok">✓ Limpieza verificada</span>`);
     document.getElementById('hdrChips').innerHTML = chips.join('');

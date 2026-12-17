@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Aura TV Home v2.8.0 + TV Aura — Launcher sin anuncios para Xiaomi TV</title>
-<meta name="description" content="Launcher minimalista Material Design 3 + CleanYourTV v3.5 + TV Aura para Xiaomi TV (MiTV-MSSP2 y MiTV-MSSP3): sin anuncios, 6 salvapantallas, NetCheck DNS y mando móvil Wi-Fi.">
+<title>Aura TV Home v3.1.0 + TV Aura — Launcher sin anuncios para Android TV &amp; Google TV</title>
+<meta name="description" content="Launcher minimalista Material Design 3 + 4 Layouts + Carpetas + Aura Lock PIN + 37 Temas HD Offline + Sideloader APK y TV Aura para Android TV y Google TV.">
 <style>
 :root{--bg:#050505;--card:#0e1016;--card2:#151923;--line:rgba(255,255,255,.12);--text:#f3f5f8;--sub:#9ca7ba;--mint:#cfffcf;--green:#4be08a;--amber:#ffdc96;--blue:#7ab0ff;--accent:#d0bcff;}
 *{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;}
@@ -53,30 +53,31 @@ footer a{color:var(--blue);text-decoration:none;}
 <body>
 <div class="stripe"></div>
 <div class="wrap">
-  <span class="live"><span class="dot"></span>ON AIR · AURA TV HOME v2.8.0 + TV AURA</span>
-  <h1>Tu Xiaomi TV sin anuncios, a 60 FPS y controlada con TV Aura.</h1>
-  <p class="lead">Fusiona <strong>CleanYourTV v3.5</strong>, <strong>Material Design 3</strong>, <strong>Galería Visual de 36 Temas en la TV</strong>, <strong>Botón Mi asignable a cualquier app</strong>, <strong>Actualizador OTA sin PC</strong>, <strong>6 salvapantallas animados</strong>, auditoría real de privacidad (<strong>NetCheck</strong>) y la app móvil <strong>TV Aura</strong>.</p>
+  <span class="live"><span class="dot"></span>ON AIR · AURA TV HOME v3.1.0 + TV AURA</span>
+  <h1>Tu Android TV / Google TV sin anuncios, a 60 FPS y controlada con TV Aura.</h1>
+  <p class="lead">Fusiona <strong>CleanYourTV v3.5</strong>, <strong>Material Design 3</strong>, <strong>4 Diseños Multi-Layout</strong> (Hero, Carousel, Bento, Bauhaus), <strong>Carpetas Inteligentes</strong>, <strong>Aura Lock PIN &amp; Screen Time</strong>, <strong>37 Temas HD Offline</strong>, <strong>Sideloader APK en streaming</strong>, <strong>Debloat Multi-Marca</strong> y <strong>Actualizador OTA sin PC</strong>.</p>
 
   <div class="cta">
-    <a class="btn primary" href="../backup/AuraTVHome-v2.8.0.apk">📺 Descargar Aura TV Home (v2.8.0)</a>
-    <a class="btn blue" href="../backup/TVAura-v2.8.0.apk">📱 Descargar App Móvil TV Aura</a>
+    <a class="btn primary" href="../backup/AuraTVHome-v3.1.0.apk">📺 Descargar Aura TV Home (v3.1.0)</a>
+    <a class="btn blue" href="../backup/TVAura-v3.1.0.apk">📱 Descargar App Móvil TV Aura</a>
+    <a class="btn" href="COMPARISON_AND_ROADMAP.md">🔬 Comparativa &amp; Roadmap</a>
     <a class="btn" href="USER_GUIDE.md">🎮 Manual del Mando</a>
     <a class="btn" href="../llms.txt">🤖 llms.txt</a>
   </div>
 
   <div class="stats">
-    <div class="stat" style="--bar:var(--green)"><span>Tamaño APK TV</span><b>~670 KB</b></div>
-    <div class="stat" style="--bar:var(--accent)"><span>Temas &amp; Add-ons</span><b>29 + 36</b></div>
-    <div class="stat" style="--bar:var(--amber)"><span>Salvapantallas</span><b>6 modos</b></div>
-    <div class="stat" style="--bar:var(--blue)"><span>App Móvil</span><b>TV Aura</b></div>
+    <div class="stat" style="--bar:var(--green)"><span>Tamaño APK TV</span><b>3.99 MB (HD inc.)</b></div>
+    <div class="stat" style="--bar:var(--accent)"><span>Layouts &amp; Temas</span><b>4 Layouts · 37 HD</b></div>
+    <div class="stat" style="--bar:var(--amber)"><span>Tests Unitarios</span><b>341 JUnit</b></div>
+    <div class="stat" style="--bar:var(--blue)"><span>App Móvil + PWA</span><b>TV Aura :8765</b></div>
   </div>
 
   <h2>Comparativa Interactiva (Desliza para comparar)</h2>
   <div class="ba" id="baBox">
     <img src="../backup/screen_m3_home.png" alt="Vista clásica M3 v1.0">
-    <img class="after" src="../backup/screen_v2_fmtv_home.png" alt="Aura TV Home v2.8.0">
+    <img class="after" src="../backup/screen_v2_fmtv_home.png" alt="Aura TV Home v3.1.0">
     <div class="divider"></div>
-    <span class="tag l">✨ Aura TV Home v2.8.0</span>
+    <span class="tag l">✨ Aura TV Home v3.1.0</span>
     <span class="tag r">Vista Clásica M3 v1.0</span>
     <input type="range" min="0" max="100" value="56" aria-label="Comparar antes y después" oninput="document.getElementById('baBox').style.setProperty('--pos',this.value+'%')">
   </div>
@@ -92,8 +93,8 @@ footer a{color:var(--blue);text-decoration:none;}
   <div class="grid" id="catalogGrid"></div>
 
   <footer>
-    <span>Aura TV Home v2.8.0 · Optimizado para Xiaomi MiTV-MSSP2 (720p) y MiTV-MSSP3 (1080p)</span>
-    <span><a href="../README.md">README</a> · <a href="../CHANGELOG.md">Changelog</a> · <a href="TV_OPTIMIZATION_GUIDE.md">Guía Privacidad</a></span>
+    <span>Aura TV Home v3.1.0 · Compatible con Android TV / Google TV 8.0+ (Optimizado para GPUs Mali)</span>
+    <span><a href="../README.md">README</a> · <a href="../CHANGELOG.md">Changelog</a> · <a href="COMPARISON_AND_ROADMAP.md">Comparativa</a> · <a href="TV_OPTIMIZATION_GUIDE.md">Guía Privacidad</a></span>
   </footer>
 </div>
 
@@ -108,7 +109,10 @@ const DATA = {
     {t:"🖼️ Marco de Fotos (Photo Prints)", d:"Efecto Ken Burns sobre tus fotos en Pictures/Wallpapers o marcos ambientales.", c:"Storage opcional", cmd:""}
   ],
   smart: [
-    {t:"📱 App Móvil TV Aura + Panel Web :8765", d:"Descubrimiento automático mDNS (_tvaura._tcp), trackpad, atajos PC, Look Sheet remoto y carga de fotos.", c:"TV Aura v2.6.0", cmd:".\\build-and-install.ps1"},
+    {t:"📐 4 Layouts + 📁 Carpetas Inteligentes", d:"Alterna entre Cinema Hero, Carousel, Bento Grid y Zen Bauhaus + agrupación automática de apps en 1 clic.", c:"Aura v3.1.0", cmd:""},
+    {t:"🔒 Aura Lock (PIN) & Screen Time", d:"Protege apps y ajustes con PIN SHA-256 + salt en D-Pad y controla límites diarios de uso local.", c:"Control Parental", cmd:""},
+    {t:"📦 Sideloader APK Streaming + Debloat Studio", d:"Envía APKs (<=80 MB) desde TV Aura sin usar heap RAM y desactiva bloatware multi-marca con snapshot JSON.", c:"Sin PC / Sin ADB diario", cmd:""},
+    {t:"📱 App Móvil TV Aura + Panel Web :8765", d:"Descubrimiento automático mDNS (_tvaura._tcp), emparejamiento 1-toque en TV, trackpad, Look Sheet remoto y carga de fotos.", c:"TV Aura v3.1.0", cmd:".\\build-and-install.ps1"},
     {t:"🛡️ Auditoría Real + NetCheck DNS", d:"Verifica paquetes reales post-OTA, bloquea trackers (Alphonso, Xiaomi, Google Ads) y audita ADB :5555.", c:"Privacidad verificada", cmd:".\\build-and-install.ps1 -DebloatXiaomi -CheckAdbSecurity"},
     {t:"🗂️ Recientes + Seguir Viendo", d:"Cierra apps individuales pulsando ▲ Arriba y retoma tus plataformas ordenadas por última sesión.", c:"Botón Mi 2x", cmd:""},
     {t:"🌑 Solo Audio (Blackout)", d:"Apaga visualmente el panel (#000000) manteniendo música, YouTube o barra de sonido.", c:"Botón Mi 3x", cmd:""},

@@ -13,22 +13,53 @@ import java.io.File;
 import java.io.FileNotFoundException;
 
 /**
- * Minimal, zero-dependency, read-only ContentProvider that exposes only the downloaded OTA update APK
- * inside cache/updates/AuraTVHome-update.apk to Android TV's PackageInstaller.
+ * Minimal, zero-dependency, read-only ContentProvider that exposes only the whitelisted
+ * OTA update APK (AuraTVHome-update.apk) and TV Aura remote Sideload APK (AuraTV-sideload.apk)
+ * inside cache/updates/ to Android TV's native PackageInstaller.
  */
 public final class UpdateFileProvider extends ContentProvider {
 
     public static final String APK_FILE_NAME = "AuraTVHome-update.apk";
+    public static final String SIDELOAD_FILE_NAME = "AuraTV-sideload.apk";
     private static final String MIME_APK = "application/vnd.android.package-archive";
 
     public static File getUpdateApkFile(Context ctx) {
+        return getWhitelistedFile(ctx, APK_FILE_NAME);
+    }
+
+    public static File getSideloadApkFile(Context ctx) {
+        return getWhitelistedFile(ctx, SIDELOAD_FILE_NAME);
+    }
+
+    private static File getWhitelistedFile(Context ctx, String name) {
         File dir = new File(ctx.getCacheDir(), "updates");
         if (!dir.exists()) dir.mkdirs();
-        return new File(dir, APK_FILE_NAME);
+        return new File(dir, name);
     }
 
     public static Uri getUpdateApkUri(Context ctx) {
         return Uri.parse("content://" + ctx.getPackageName() + ".ota/" + APK_FILE_NAME);
+    }
+
+    public static Uri getSideloadApkUri(Context ctx) {
+        return Uri.parse("content://" + ctx.getPackageName() + ".ota/" + SIDELOAD_FILE_NAME);
+    }
+
+    /** Validates ZIP/APK magic header (PK\x03\x04). */
+    public static boolean hasValidApkMagic(byte[] header, int len) {
+        return header != null && len >= 4
+                && header[0] == 0x50
+                && header[1] == 0x4B
+                && header[2] == 0x03
+                && header[3] == 0x04;
+    }
+
+    private static File resolveAllowedUri(Context ctx, Uri uri) {
+        if (ctx == null || uri == null || uri.getPath() == null) return null;
+        String p = uri.getPath();
+        if (("/" + APK_FILE_NAME).equals(p)) return getUpdateApkFile(ctx);
+        if (("/" + SIDELOAD_FILE_NAME).equals(p)) return getSideloadApkFile(ctx);
+        return null;
     }
 
     @Override
@@ -41,13 +72,9 @@ public final class UpdateFileProvider extends ContentProvider {
         if (mode != null && !mode.equals("r")) {
             throw new SecurityException("Read-only provider");
         }
-        Context ctx = getContext();
-        if (ctx == null || uri == null || !("/" + APK_FILE_NAME).equals(uri.getPath())) {
-            throw new FileNotFoundException("Unknown OTA file");
-        }
-        File file = getUpdateApkFile(ctx);
-        if (!file.isFile() || file.length() < 10_000) {
-            throw new FileNotFoundException("OTA APK missing");
+        File file = resolveAllowedUri(getContext(), uri);
+        if (file == null || !file.isFile() || file.length() < 4_096) {
+            throw new FileNotFoundException("APK missing or not whitelisted");
         }
         return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY);
     }
@@ -59,8 +86,8 @@ public final class UpdateFileProvider extends ContentProvider {
 
     @Override
     public Cursor query(Uri uri, String[] projection, String selection, String[] selectionArgs, String sortOrder) {
-        Context ctx = getContext();
-        File file = ctx != null ? getUpdateApkFile(ctx) : null;
+        File file = resolveAllowedUri(getContext(), uri);
+        String displayName = file != null ? file.getName() : APK_FILE_NAME;
         long size = (file != null && file.isFile()) ? file.length() : 0L;
         String[] cols = (projection != null && projection.length > 0)
                 ? projection
@@ -68,7 +95,7 @@ public final class UpdateFileProvider extends ContentProvider {
         MatrixCursor cursor = new MatrixCursor(cols, 1);
         Object[] row = new Object[cols.length];
         for (int i = 0; i < cols.length; i++) {
-            if (OpenableColumns.DISPLAY_NAME.equals(cols[i])) row[i] = APK_FILE_NAME;
+            if (OpenableColumns.DISPLAY_NAME.equals(cols[i])) row[i] = displayName;
             else if (OpenableColumns.SIZE.equals(cols[i])) row[i] = size;
             else row[i] = null;
         }

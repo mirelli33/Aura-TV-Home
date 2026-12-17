@@ -10,8 +10,31 @@ android {
         applicationId 'com.gathin.tvcompanion'
         minSdk 26
         targetSdk 34
-        versionCode 20
-        versionName '2.9.0'
+        versionCode 22
+        versionName '3.1.0'
+    }
+
+    signingConfigs {
+        debug {
+            storeFile rootProject.file('app/debug.keystore')
+            storePassword 'android'
+            keyAlias 'androiddebugkey'
+            keyPassword 'android'
+        }
+        release {
+            def ksPath = System.getenv('AURA_KEYSTORE_PATH')
+            if (ksPath != null && !ksPath.isEmpty() && file(ksPath).exists()) {
+                storeFile file(ksPath)
+                storePassword System.getenv('AURA_KEYSTORE_PASSWORD') ?: 'android'
+                keyAlias System.getenv('AURA_KEY_ALIAS') ?: 'auratv'
+                keyPassword System.getenv('AURA_KEY_PASSWORD') ?: 'android'
+            } else {
+                storeFile rootProject.file('app/debug.keystore')
+                storePassword 'android'
+                keyAlias 'androiddebugkey'
+                keyPassword 'android'
+            }
+        }
     }
 
     buildTypes {
@@ -19,7 +42,7 @@ android {
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-            signingConfig signingConfigs.debug
+            signingConfig signingConfigs.release
         }
     }
 

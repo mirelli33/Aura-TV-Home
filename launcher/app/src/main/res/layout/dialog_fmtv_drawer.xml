@@ -37,7 +37,7 @@
                     android:id="@+id/drawerHeaderTitle"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Centro de Control TV · Aura TV Home v2.8"
+                    android:text="Centro de Control TV · Aura TV Home v3.1"
                     android:singleLine="true"
                     android:ellipsize="end"
                     android:textColor="#FFD0BCFF"
@@ -277,6 +277,46 @@
                     android:paddingEnd="13dp"
                     android:textSize="12.5sp"
                     android:text="📁 Archivos" />
+
+                <TextView
+                    android:id="@+id/drawerBtnLayoutMode"
+                    style="@style/TopButton"
+                    android:layout_height="36dp"
+                    android:layout_marginStart="8dp"
+                    android:paddingStart="13dp"
+                    android:paddingEnd="13dp"
+                    android:textSize="12.5sp"
+                    android:text="📐 Layouts (4)" />
+
+                <TextView
+                    android:id="@+id/drawerBtnFolders"
+                    style="@style/TopButton"
+                    android:layout_height="36dp"
+                    android:layout_marginStart="8dp"
+                    android:paddingStart="13dp"
+                    android:paddingEnd="13dp"
+                    android:textSize="12.5sp"
+                    android:text="📁 Carpetas" />
+
+                <TextView
+                    android:id="@+id/drawerBtnAuraLock"
+                    style="@style/TopButton"
+                    android:layout_height="36dp"
+                    android:layout_marginStart="8dp"
+                    android:paddingStart="13dp"
+                    android:paddingEnd="13dp"
+                    android:textSize="12.5sp"
+                    android:text="🔒 PIN &amp; Tiempo" />
+
+                <TextView
+                    android:id="@+id/drawerBtnDebloat"
+                    style="@style/TopButton"
+                    android:layout_height="36dp"
+                    android:layout_marginStart="8dp"
+                    android:paddingStart="13dp"
+                    android:paddingEnd="13dp"
+                    android:textSize="12.5sp"
+                    android:text="🧹 Debloat TV" />
 
                 <TextView
                     android:id="@+id/drawerBtnUpdate"

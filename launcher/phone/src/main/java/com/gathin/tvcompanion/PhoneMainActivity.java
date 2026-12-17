@@ -78,6 +78,7 @@ public class PhoneMainActivity extends Activity {
     private static final String KEY_BACKUP_SNAPSHOT = "tv_backup_json";
     private static final int PORT = 8765;
     private static final int REQ_PICK_WALLPAPER = 401;
+    private static final int REQ_PICK_APK = 402;
     private static final String NSD_TYPE = "_tvaura._tcp.";
 
     private static final class ThemeItem {
@@ -105,14 +106,7 @@ public class PhoneMainActivity extends Activity {
         }
     }
 
-    private static final String[] KNOWN_TV_IPS = {
-            "192.168.68.71",
-            "192.168.68.56",
-            "192.168.68.65",
-            "192.168.68.73",
-            "192.168.68.79",
-            "192.168.68.57"
-    };
+    private static final String[] KNOWN_TV_IPS = {};
 
     private final Handler uiHandler = new Handler(Looper.getMainLooper());
     private final ExecutorService netPool = Executors.newCachedThreadPool();
@@ -166,7 +160,7 @@ public class PhoneMainActivity extends Activity {
         }
 
         SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
-        currentHost = prefs.getString(KEY_HOST, KNOWN_TV_IPS[0]);
+        currentHost = prefs.getString(KEY_HOST, "192.168.1.100");
         currentToken = prefs.getString(KEY_TOKEN, "");
 
         ScrollView scroll = new ScrollView(this);
@@ -206,7 +200,7 @@ public class PhoneMainActivity extends Activity {
         root.addView(statusBadge, badgeLp);
 
         tvHeadline = new TextView(this);
-        tvHeadline.setText("TV Aura v2.8.0");
+        tvHeadline.setText("TV Aura v3.1.0");
         tvHeadline.setTextColor(0xFFECF0F8);
         tvHeadline.setTextSize(TypedValue.COMPLEX_UNIT_SP, 24f);
         tvHeadline.setTypeface(Typeface.DEFAULT_BOLD);
@@ -242,7 +236,7 @@ public class PhoneMainActivity extends Activity {
 
         ipInput = new EditText(this);
         ipInput.setText(currentHost);
-        ipInput.setHint("IP del TV (ej. 192.168.68.71)");
+        ipInput.setHint("IP del TV (ej. 192.168.1.100)");
         ipInput.setHintTextColor(0xFF6E7B94);
         ipInput.setTextColor(0xFFECF0F8);
         ipInput.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
@@ -294,7 +288,12 @@ public class PhoneMainActivity extends Activity {
             }
         });
         tokenRow.addView(tokenInput, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView pairBtn = createActionButton("📲 Emparejar", 0xFF1B4D3E, 0xFFCFFFCF, v -> requestOnTvPairing());
+        LinearLayout.LayoutParams pairLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        pairLp.leftMargin = dp(8);
+        tokenRow.addView(pairBtn, pairLp);
         connectCard.addView(tokenRow, tokRowLp);
 
         ramProgressBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
@@ -538,6 +537,24 @@ public class PhoneMainActivity extends Activity {
         wpLp.bottomMargin = dp(8);
         lookCard.addView(btnUploadWp, wpLp);
 
+        TextView btnSideloadApk = createActionButton("📦 Instalar App (.APK) del Móvil en la TV (Sideload)",
+                0xFF1F3B4D, 0xFFCFFFCF, v -> openApkPicker());
+        lookCard.addView(btnSideloadApk, wpLp);
+
+        HorizontalScrollView layoutScroll = new HorizontalScrollView(this);
+        layoutScroll.setHorizontalScrollBarEnabled(false);
+        LinearLayout layoutRow = new LinearLayout(this);
+        layoutRow.setOrientation(LinearLayout.HORIZONTAL);
+        layoutRow.addView(createChipButton("🎬 Hero", false, v -> sendAction("cmd=set_layout&id=hero", true)));
+        layoutRow.addView(createChipButton("🎠 Carousel", false, v -> sendAction("cmd=set_layout&id=carousel", true)));
+        layoutRow.addView(createChipButton("🍱 Bento Grid", false, v -> sendAction("cmd=set_layout&id=bento", true)));
+        layoutRow.addView(createChipButton("🏛️ Zen Bauhaus", false, v -> sendAction("cmd=set_layout&id=bauhaus", true)));
+        layoutRow.addView(createChipButton("🪄 Auto-Carpetas", false, v -> triggerSmartFolders()));
+        layoutRow.addView(createChipButton("🔒 PIN & Tiempo", false, v -> sendAction("cmd=auralock_dialog", false)));
+        layoutRow.addView(createChipButton("🧹 Debloat TV", false, v -> sendAction("cmd=debloat_dialog", false)));
+        layoutScroll.addView(layoutRow);
+        lookCard.addView(layoutScroll, wpLp);
+
         GridLayout galleryActionsGrid = new GridLayout(this);
         galleryActionsGrid.setColumnCount(2);
         TextView btnOpenGalleryTv = createActionButton("🎨 Galería en TV",
@@ -730,12 +747,115 @@ public class PhoneMainActivity extends Activity {
         }
     }
 
+    private void openApkPicker() {
+        try {
+            Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            pick.addCategory(Intent.CATEGORY_OPENABLE);
+            pick.setType("application/vnd.android.package-archive");
+            startActivityForResult(pick, REQ_PICK_APK);
+        } catch (Throwable t) {
+            Toast.makeText(this, "No se pudo abrir el selector de archivos APK", Toast.LENGTH_SHORT).show();
+        }
+    }
+
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == REQ_PICK_WALLPAPER && resultCode == RESULT_OK && data != null && data.getData() != null) {
+        if (resultCode != RESULT_OK || data == null || data.getData() == null) return;
+        if (requestCode == REQ_PICK_WALLPAPER) {
             uploadWallpaperUri(data.getData());
+        } else if (requestCode == REQ_PICK_APK) {
+            uploadApkUri(data.getData());
         }
+    }
+
+    private void requestOnTvPairing() {
+        Toast.makeText(this, "📺 Mira tu TV y pulsa '✅ Permitir Acceso' con el mando...", Toast.LENGTH_LONG).show();
+        final String host = currentHost;
+        netPool.execute(() -> {
+            try {
+                String dev = URLEncoder.encode(android.os.Build.MODEL != null ? android.os.Build.MODEL : "Android", "UTF-8");
+                URL url = new URL("http://" + host + ":" + PORT + "/api/pair?device=" + dev);
+                HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+                conn.setConnectTimeout(3000);
+                conn.setReadTimeout(32000);
+                conn.setRequestMethod("POST");
+                if (conn.getResponseCode() == 200) {
+                    StringBuilder sb = new StringBuilder();
+                    try (BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
+                        String l; while ((l = br.readLine()) != null) sb.append(l);
+                    }
+                    JSONObject j = new JSONObject(sb.toString());
+                    final boolean ok = j.optBoolean("ok", false);
+                    final String tok = j.optString("token", "");
+                    final String msg = j.optString("msg", "");
+                    uiHandler.post(() -> {
+                        if (ok && !tok.isEmpty()) {
+                            currentToken = tok;
+                            if (tokenInput != null) tokenInput.setText(tok);
+                            getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(KEY_TOKEN, tok).apply();
+                            fetchStatus(false);
+                        }
+                        Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
+                    });
+                }
+            } catch (Throwable t) {
+                uiHandler.post(() -> Toast.makeText(this, "Error al emparejar con " + host, Toast.LENGTH_SHORT).show());
+            }
+        });
+    }
+
+    private void triggerSmartFolders() {
+        final String host = currentHost;
+        netPool.execute(() -> {
+            try {
+                URL url = new URL("http://" + host + ":" + PORT + "/api/folders?op=auto");
+                HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+                conn.setRequestMethod("POST");
+                attachAuthHeader(conn);
+                int code = conn.getResponseCode();
+                if (code == 403) { showTokenRequiredToast(); return; }
+                uiHandler.post(() -> {
+                    Toast.makeText(this, "🪄 Carpetas inteligentes actualizadas en la TV", Toast.LENGTH_SHORT).show();
+                    fetchStatus(false);
+                });
+            } catch (Throwable ignored) {}
+        });
+    }
+
+    private void uploadApkUri(final Uri uri) {
+        Toast.makeText(this, "📦 Enviando APK en streaming a la TV...", Toast.LENGTH_LONG).show();
+        final String host = currentHost;
+        netPool.execute(() -> {
+            try (InputStream is = getContentResolver().openInputStream(uri)) {
+                if (is == null) return;
+                ByteArrayOutputStream bos = new ByteArrayOutputStream();
+                byte[] buf = new byte[8192];
+                int n;
+                while ((n = is.read(buf)) != -1 && bos.size() < 75_000_000) bos.write(buf, 0, n);
+                byte[] bytes = bos.toByteArray();
+                URL url = new URL("http://" + host + ":" + PORT + "/api/install-apk");
+                HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+                conn.setConnectTimeout(4000);
+                conn.setReadTimeout(35000);
+                conn.setRequestMethod("POST");
+                conn.setDoOutput(true);
+                attachAuthHeader(conn);
+                conn.setRequestProperty("Content-Type", "application/vnd.android.package-archive");
+                conn.setFixedLengthStreamingMode(bytes.length);
+                try (OutputStream os = conn.getOutputStream()) { os.write(bytes); }
+                int code = conn.getResponseCode();
+                if (code == 403) { showTokenRequiredToast(); return; }
+                StringBuilder sb = new StringBuilder();
+                try (BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
+                    String l; while ((l = br.readLine()) != null) sb.append(l);
+                }
+                final String msg = new JSONObject(sb.toString()).optString("msg", "APK enviado");
+                uiHandler.post(() -> Toast.makeText(this, msg, Toast.LENGTH_LONG).show());
+            } catch (Throwable t) {
+                uiHandler.post(() -> Toast.makeText(this, "Error enviando APK: " + t.getMessage(), Toast.LENGTH_LONG).show());
+            }
+        });
     }
 
     private void attachAuthHeader(HttpURLConnection conn) {
@@ -1236,10 +1356,8 @@ public class PhoneMainActivity extends Activity {
         if (quickRow == null) return;
         quickRow.removeAllViews();
         if (discoveredTvs.isEmpty()) {
-            quickRow.addView(createChipButton("📺 MiTV-MSSP2 (.71)",
-                    "192.168.68.71".equals(currentHost), v -> selectHost("192.168.68.71")));
-            quickRow.addView(createChipButton("📺 MiTV-MSSP3 (.56)",
-                    "192.168.68.56".equals(currentHost), v -> selectHost("192.168.68.56")));
+            quickRow.addView(createChipButton("📡 Buscar TVs en Wi-Fi",
+                    false, v -> scanNetworkForTvs(true)));
         } else {
             for (Map.Entry<String, String> entry : discoveredTvs.entrySet()) {
                 final String ip = entry.getKey();

@@ -8,22 +8,16 @@ launcher/local.properties
 .idea/
 .vscode/
 
-# Keystores and secrets
+# Keystores, local device addresses, and secrets
 *.jks
 *.keystore
 !launcher/app/debug.keystore
+devices.local.json
 
-# Temporary files and external reference repo
+# Temporary files and local logs
 backup/*.log
 *.tmp
-free-my-tv/
-kindleflow/
-asadomaster/
-duomarket/
-TV OS/
-La-Forja/
 .agents/
 .agent/
 .codex/
 .opencode/
-skills-lock.json

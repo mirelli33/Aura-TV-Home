@@ -1,6 +1,8 @@
-# 📗 Documentación Completa — Versiones 2.0 a 2.8.0 (`Aura TV Home` + `TV Aura` + `Galería 36 Temas` + `OTA GitHub` + `NetCheck`)
+# 📗 Documentación Completa — Evolución `v2.0` a `v3.1.0` (`Aura TV Home` + `TV Aura` + `Multi-Layout` + `Aura Lock` + `OTA GitHub`)
 
-Este documento detalla todas las novedades visuales, funcionales y técnicas introducidas desde **`v2.0.0`** hasta **`v2.8.0`** de **Aura TV Home** y su app móvil **TV Aura**, fusionando **`CleanYourTV v3.5`**, **`tvOS-Launcher`**, **`free-my-tv`** y **Material Design 3** para televisores Xiaomi (**`MiTV-MSSP2`** y **`MiTV-MSSP3`**).
+Este documento detalla la evolución funcional y técnica desde **`v2.0.0`** hasta **`v3.1.0`** de **Aura TV Home** y su app móvil **TV Aura**, fusionando **`CleanYourTV v3.5`**, **`tvOS-Launcher`**, **`free-my-tv`**, las mejores ideas de **`CleanMyTV`** y **Material Design 3**.
+
+> 📌 Para la arquitectura actual y tabla completa de endpoints `:8765` de `v3.1.0`, consulta [`ARCHITECTURE.md`](ARCHITECTURE.md) y [`COMPARISON_AND_ROADMAP.md`](COMPARISON_AND_ROADMAP.md).
 
 ---
 

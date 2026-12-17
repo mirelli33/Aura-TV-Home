@@ -182,7 +182,7 @@ public class HomeKeyService extends AccessibilityService {
             powerOnUntil = 0;
         }
         AccessibilityServiceInfo info = getServiceInfo();
-        if (info != null && (!stockHome.isEmpty() || !powerOnLiveTv.isEmpty() || watchFront)) {
+        if (info != null && (!stockHome.isEmpty() || !powerOnLiveTv.isEmpty() || watchFront || AuraLockManager.isPinConfigured(this))) {
             info.eventTypes |= AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED;
             setServiceInfo(info);
         }
@@ -291,6 +291,15 @@ public class HomeKeyService extends AccessibilityService {
     @Override
     public void onAccessibilityEvent(AccessibilityEvent event) {
         if (event.getEventType() != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return;
+        if (event.getPackageName() != null) {
+            String fgPkg = event.getPackageName().toString();
+            if (AuraLockManager.shouldInterceptLaunch(this, fgPkg)
+                    && !"com.android.systemui".equals(fgPkg)) {
+                Toast.makeText(this, "🔒 App protegida con PIN Aura Lock — ábrela desde Inicio", Toast.LENGTH_LONG).show();
+                openHome();
+                return;
+            }
+        }
         if ((!frontAppKeys.isEmpty() || !frontAppScancodes.isEmpty())
                 && event.getPackageName() != null && event.getClassName() != null) {
             try {

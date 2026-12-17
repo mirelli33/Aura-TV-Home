@@ -4,6 +4,35 @@ Registro completo de versiones, cambios arquitectónicos, mejoras de diseño y s
 
 ---
 
+## 🚀 Versión 3.1.0 (`v3.1.0`) — Motor Multi-Layout (4 Diseños), Carpetas de Apps, *Now Playing* 22 FPS y Debloat Studio Multi-Marca
+**Fecha:** 15 de diciembre de 2026
+
+- **📐 Motor Multi-Layout (`AuraLayoutEngine.java`):** Selector en vivo de **4 disposiciones de pantalla** (*`🎬 Cinema Hero`*, *`🎠 Carousel Showcase`*, *`🍱 Modular Bento Grid`* y *`🏛️ Zen Bauhaus Minimal`*) controlable desde Centro TV, Menú de Ajustes, app móvil **TV Aura** y panel web `:8765` (`/api/layouts`, `cmd=set_layout`). Los diseños minimalistas omiten automáticamente las peticiones de cartelera para ahorrar RAM en equipos de `1 GB`.
+- **📁 Carpetas y Categorías de Aplicaciones (`AuraFoldersManager.java`):** Barra horizontal interactiva de carpetas sobre el estante principal, auto-agrupación inteligente en 1 clic (*Streaming · TDT y Directo · Juegos · Utilidades*), opción contextual *"📁 Añadir a Carpeta..."* al mantener pulsado `OK` y API completa `/api/folders`.
+- **🎵 Píldora *Now Playing* y Visualizador Reactivo a 22 FPS (`NowPlayingMonitor.java`):** Lectura de reproducción activa (`MediaSessionManager` / `AudioManager`) y vista `AudioVisualizerView` de 5 barras sin asignaciones de memoria por frame (`0 %` CPU en reposo).
+- **🧹 Asistente Visual de Debloat Multi-Marca (`MultiBrandDebloater.java`):** Detección automática de fabricante (**Xiaomi, Google TV/Chromecast, TCL, Sony BRAVIA, Philips, Hisense**), inspección en tiempo real de paquetes instalados, creación automática de puntos de restauración JSON y comandos estrictamente reversibles `pm disable-user --user 0`.
+
+---
+
+## 🛡️ Versión 3.0.0 (`v3.0.0`) — `Aura Lock` (PIN + `Screen Time`), Seguridad `:8765` por Defecto, Sideloader APK y Soporte USB
+**Fecha:** 15 de diciembre de 2026
+
+- **🔒 Control Parental Local `Aura Lock` & `Screen Time` (`AuraLockManager.java`):** Bloqueo de aplicaciones, Ajustes y Sideloader mediante **PIN de 4 a 6 dígitos (SHA-256 + salt aleatorio + verificación en tiempo constante)** con teclado D-Pad 10-foot, protección en segundo plano en `HomeKeyService` y panel diario de **Tiempo de Pantalla (`UsageStatsManager`)** con límites parentales.
+- **🔐 Blindaje del Servidor `:8765` (`PhoneCompanionServer.java`):** Autenticación **`X-Aura-Token` activada por defecto** para todos los endpoints de escritura, nuevo flujo de **emparejamiento en 1 clic en pantalla del TV (`POST /api/pair`)** y política CORS restringida a orígenes LAN privados RFC-1918 contra ataques CSRF.
+- **📦 Sideloader Remoto de APKs en Streaming (`POST /api/install-apk` + `UpdateFileProvider.java`):** Envío e instalación de paquetes `.apk` (`<= 80 MB`) desde **TV Aura** o cualquier navegador web mediante streaming directo a disco en bloques de `8 KB` (cero impacto en heap RAM) con verificación de cabecera mágica `PK\x03\x04`.
+- **🔌 Detección Dinámica de USB y Salvaguardas Multi-Marca (`FirmwareHandoverHelper.java`):** Aparición inmediata de apps al montar memorias USB (`ACTION_EXTERNAL_APPLICATIONS_AVAILABLE`), guía *Home Chooser*, protección de perfiles secundarios Google TV en Skyworth/Coocaa y fallback nativo de reposo/sleep.
+
+---
+
+## ⚡ Versión 2.9.1 (`v2.9.1`) — Saneamiento de Privacidad, Firma OTA Determinista y Optimización de Fondos HD
+**Fecha:** 15 de diciembre de 2026
+
+- **🔑 Firma `release` Consistente Local ↔ GitHub Actions:** Configuración de `signingConfigs.release` con soporte para `AURA_KEYSTORE_BASE64` en GitHub Secrets y keystore compartido del repositorio para eliminar errores `INSTALL_FAILED_UPDATE_INCOMPATIBLE` al actualizar vía OTA.
+- **🧹 Privacidad en Scripts y Clientes:** Extraídas direcciones MAC e IPs privadas de `build-and-install.ps1`, `restore.ps1`, `SmartTvFeatures.java` y `PhoneMainActivity.java`, añadiendo soporte para `devices.local.json` (ignorado por Git) con plantilla `devices.example.json`.
+- **🖼️ Compresión de Fondos HD Offline (`-1.5 MB`) + Soporte WebP:** Optimización sin pérdida perceptual de `assets/themes/*` y soporte nativo `.webp` / `.jpg` / `.png` en `ThemeGallery.getBundledAssetPath`.
+
+---
+
 ## 🚀 Versión 2.9.0 (`v2.9.0`) — Motor de Fondos HD Offline + Tema Oficial **Marc Márquez #93 · MotoGP** + Pulido Visual 10-Foot y TV Aura
 **Fecha:** 29 de noviembre de 2026
 

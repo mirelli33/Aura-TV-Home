@@ -8,10 +8,10 @@
 )
 
 $ErrorActionPreference = "Stop"
-$appVersion = "2.9.0"
+$appVersion = "3.1.0"
 $javaBin = (Get-Command java).Source
 $env:JAVA_HOME = Split-Path (Split-Path $javaBin -Parent) -Parent
-$env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
+$env:ANDROID_HOME = if ($env:ANDROID_HOME) { $env:ANDROID_HOME } else { "$env:LOCALAPPDATA\Android\Sdk" }
 $adb = if (Test-Path "$env:ANDROID_HOME\platform-tools\adb.exe") { "$env:ANDROID_HOME\platform-tools\adb.exe" } else { "adb" }
 
 Write-Host "Compilando Aura TV Home y app móvil TV Aura (v$appVersion)..." -ForegroundColor Cyan
@@ -41,34 +41,56 @@ function Get-LocalSubnetPrefix {
             return $Matches[1]
         }
     } catch {}
-    return "192.168.68"
+    return "192.168.1"
 }
 
-# Si no se especificó IP, descubrir los televisores Xiaomi por ARP (MAC) y puerto TV Aura 8765 en la subred local dinámica
+# Cargar configuración privada opcional desde devices.local.json (ignorado por Git)
+$localMacs = @()
+$localIps = @()
+$localCfgPath = Join-Path $PSScriptRoot "devices.local.json"
+if (Test-Path $localCfgPath) {
+    try {
+        $cfg = Get-Content $localCfgPath -Raw | ConvertFrom-Json
+        if ($cfg.macs) { $localMacs = @($cfg.macs | ForEach-Object { $_.ToString().ToLower().Replace(":", "-") }) }
+        if ($cfg.ips)  { $localIps  = @($cfg.ips  | ForEach-Object { $_.ToString() }) }
+    } catch {
+        Write-Host "Aviso: no se pudo leer devices.local.json" -ForegroundColor Yellow
+    }
+}
+
 $targetIps = @()
 if ($TvIp -ne "") {
     if ($TvIp -notmatch ":\d+$") { $TvIp = "$($TvIp):5555" }
     $targetIps += $TvIp
 } else {
-    Write-Host "Buscando televisores Xiaomi en la red local..." -ForegroundColor Yellow
-    $arpLines = arp -a
-    foreach ($line in $arpLines) {
-        if ($line -match "^\s*(\d+\.\d+\.\d+\.\d+)\s+([0-9a-fA-F\-]{17})\s+") {
-            $ipAddr = $Matches[1]
-            $mac = $Matches[2].ToLower()
-            if ($mac -eq "04-7a-0b-1c-bf-fa" -or $mac -eq "d4-5e-ec-96-b1-36") {
-                $candidate = "$($ipAddr):5555"
-                if ($targetIps -notcontains $candidate) { $targetIps += $candidate }
+    Write-Host "Buscando televisores Android TV / Google TV en la red local..." -ForegroundColor Yellow
+    if ($localMacs.Count -gt 0) {
+        $arpLines = arp -a
+        foreach ($line in $arpLines) {
+            if ($line -match "^\s*(\d+\.\d+\.\d+\.\d+)\s+([0-9a-fA-F\-]{17})\s+") {
+                $ipAddr = $Matches[1]
+                $mac = $Matches[2].ToLower()
+                if ($localMacs -contains $mac) {
+                    $candidate = "$($ipAddr):5555"
+                    if ($targetIps -notcontains $candidate) { $targetIps += $candidate }
+                }
             }
         }
     }
+    foreach ($savedIp in $localIps) {
+        $cand = if ($savedIp -notmatch ":\d+$") { "$($savedIp):5555" } else { $savedIp }
+        if ($targetIps -notcontains $cand) { $targetIps += $cand }
+    }
     if ($targetIps.Count -eq 0) {
         $prefix = Get-LocalSubnetPrefix
-        Write-Host "Escaneando subred activa $prefix.0/24 (puerto TV Aura 8765)..." -ForegroundColor DarkCyan
-        $jobs = 2..254 | ForEach-Object {
-            $cand = "$prefix.$_"
-            $t = New-Object System.Net.Sockets.TcpClient
-            [PSCustomObject]@{ Ip = $cand; Tcp = $t; Async = $t.BeginConnect($cand, 8765, $null, $null) }
+        Write-Host "Escaneando subred activa $prefix.0/24 (puerto TV Aura 8765 y ADB 5555)..." -ForegroundColor DarkCyan
+        $jobs = @()
+        foreach ($hostNum in 2..254) {
+            $cand = "$prefix.$hostNum"
+            foreach ($port in @(8765, 5555)) {
+                $t = New-Object System.Net.Sockets.TcpClient
+                $jobs += [PSCustomObject]@{ Ip = $cand; Port = $port; Tcp = $t; Async = $t.BeginConnect($cand, $port, $null, $null) }
+            }
         }
         Start-Sleep -Milliseconds 1200
         foreach ($j in $jobs) {
@@ -80,6 +102,11 @@ if ($TvIp -ne "") {
             } catch {} finally { $j.Tcp.Close() }
         }
     }
+}
+
+if ($targetIps.Count -eq 0) {
+    Write-Host "No se detectaron televisores activos automáticamente. Usa: .\build-and-install.ps1 -TvIp <IP_DE_TU_TV>" -ForegroundColor Yellow
+    exit 0
 }
 
 foreach ($ip in $targetIps) {
@@ -139,6 +166,7 @@ foreach ($ip in $targetIps) {
         "pm grant com.gathin.tvhome android.permission.ACCESS_FINE_LOCATION 2>/dev/null || true",
         "pm grant com.gathin.tvhome android.permission.READ_EXTERNAL_STORAGE 2>/dev/null || true",
         "pm grant com.gathin.tvhome android.permission.WRITE_SECURE_SETTINGS 2>/dev/null || true",
+        "pm grant com.gathin.tvhome android.permission.RECORD_AUDIO 2>/dev/null || true",
         "appops set com.gathin.tvhome GET_USAGE_STATS allow 2>/dev/null || true",
         "appops set com.gathin.tvhome REQUEST_INSTALL_PACKAGES allow 2>/dev/null || true",
         "am force-stop com.techgenius.tvoslauncher 2>/dev/null || true",

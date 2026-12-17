@@ -210,6 +210,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
     private int lastBillboardDockCol = -1;
     private boolean sleepWarningShown = false;
     private boolean btQuietRegistered = false;
+    private BroadcastReceiver usbAppsReceiver;
     private final BroadcastReceiver btQuietReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
@@ -894,6 +895,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
             btQuietRegistered = true;
         } catch (Throwable ignored) {
         }
+        usbAppsReceiver = FirmwareHandoverHelper.registerExternalStorageAppsReceiver(this, () -> {
+            reloadApps(false);
+            if (appLibrary != null) appLibrary.refresh();
+        });
 
         ConnectivityManager cm = getApplicationContext().getSystemService(ConnectivityManager.class);
         TvInputManager tim = (TvInputManager) getSystemService(TV_INPUT_SERVICE);
@@ -1298,6 +1303,13 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
             } catch (Throwable ignored) {
             }
             btQuietRegistered = false;
+        }
+        if (usbAppsReceiver != null) {
+            try {
+                unregisterReceiver(usbAppsReceiver);
+            } catch (Throwable ignored) {
+            }
+            usbAppsReceiver = null;
         }
         wallpaperPlayer.close();
         ConnectivityManager cm = getApplicationContext().getSystemService(ConnectivityManager.class);
@@ -3737,18 +3749,11 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
             Runtime.getRuntime().exec(new String[]{"input", "keyevent", "223"});
         } catch (Throwable ignored) {
         }
-        startScreensaverNow();
+        FirmwareHandoverHelper.triggerScreensaverWithFallback(this, true);
     }
 
     private void startScreensaverNow() {
-        try {
-            Intent dream = new Intent(Intent.ACTION_MAIN);
-            dream.setClassName("com.android.systemui", "com.android.systemui.Somnambulator");
-            dream.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            startActivity(dream);
-        } catch (Throwable t) {
-            startActivity(new Intent(this, ClockActivity.class));
-        }
+        FirmwareHandoverHelper.triggerScreensaverWithFallback(this, false);
     }
 
     private void runOptimizeRam() {
@@ -4082,14 +4087,29 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
 
     private void updateTrendingVisibility() {
         if (trendingSection == null) return;
-        boolean enabled = FreeMyTvRepository.isTrendingEnabled(this);
+        String activeLayout = AuraLayoutEngine.getActiveLayout(this);
+        boolean enabled = AuraLayoutEngine.shouldFetchTrendingFeeds(
+                activeLayout, FreeMyTvRepository.isTrendingEnabled(this));
         trendingSection.setVisibility(enabled ? View.VISIBLE : View.GONE);
+        LinearLayout dynZone = findViewById(R.id.auraDynamicLayoutZone);
+        if (dynZone != null) {
+            AuraLayoutEngine.applyToMainActivity(this, dynZone, trendingSection, findViewById(R.id.clock), hero);
+        }
+        LinearLayout folderBar = findViewById(R.id.auraFolderBar);
+        if (folderBar != null) {
+            AuraFoldersManager.bindFolderBar(this, folderBar);
+        }
+        NowPlayingMonitor.AudioVisualizerView vis = findViewById(R.id.audioVisualizer);
+        if (vis != null) {
+            vis.setBarColor(MaterialThemeHelper.getPalette(this).primaryAccent);
+        }
         if (hero != null) {
-            if (enabled) {
+            if (enabled || AuraLayoutEngine.LAYOUT_BENTO.equals(activeLayout)
+                    || AuraLayoutEngine.LAYOUT_BAUHAUS.equals(activeLayout)) {
                 hero.setVisibility(View.GONE);
                 hero.setAlpha(0f);
                 heroShown = false;
-            } else if (Config.load(this).dockTitle) {
+            } else if (Config.load(this).dockTitle || AuraLayoutEngine.LAYOUT_CAROUSEL.equals(activeLayout)) {
                 hero.setVisibility(View.VISIBLE);
             }
         }
@@ -4397,6 +4417,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
         View btnMiMapper = view.findViewById(R.id.drawerBtnMiMapper);
         View btnWorldClock = view.findViewById(R.id.drawerBtnWorldClock);
         View btnFiles = view.findViewById(R.id.drawerBtnFiles);
+        View btnLayoutMode = view.findViewById(R.id.drawerBtnLayoutMode);
+        View btnFolders = view.findViewById(R.id.drawerBtnFolders);
+        View btnAuraLock = view.findViewById(R.id.drawerBtnAuraLock);
+        View btnDebloat = view.findViewById(R.id.drawerBtnDebloat);
         View btnUpdate = view.findViewById(R.id.drawerBtnUpdate);
         View weatherCard = view.findViewById(R.id.drawerWeatherCard);
         View sysDns = view.findViewById(R.id.drawerSysDns);
@@ -4406,7 +4430,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
         View[] interactiveViews = {
                 btnOpt, btnInp, btnApps, btnClose,
                 btnRecents, btnContinue, btnBlackout, btnSearch, btnQr, btnProfile,
-                btnNight, btnBt, btnClockSaver, btnThemeStudio, btnInspector, btnMiMapper, btnWorldClock, btnFiles, btnUpdate,
+                btnNight, btnBt, btnClockSaver, btnThemeStudio, btnInspector, btnMiMapper, btnWorldClock, btnFiles,
+                btnLayoutMode, btnFolders, btnAuraLock, btnDebloat, btnUpdate,
                 weatherCard, sysDns, sysMi, scoreboardTv
         };
         for (View iv : interactiveViews) attachInteractiveModalButton(iv);
@@ -4507,6 +4532,30 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
             btnFiles.setOnClickListener(v -> {
                 dialog.dismiss();
                 SmartTvFeatures.openFileManager(this);
+            });
+        }
+        if (btnLayoutMode != null) {
+            btnLayoutMode.setOnClickListener(v -> {
+                dialog.dismiss();
+                AuraLayoutEngine.showLayoutPickerDialog(this);
+            });
+        }
+        if (btnFolders != null) {
+            btnFolders.setOnClickListener(v -> {
+                dialog.dismiss();
+                AuraFoldersManager.showFoldersManagerDialog(this);
+            });
+        }
+        if (btnAuraLock != null) {
+            btnAuraLock.setOnClickListener(v -> {
+                dialog.dismiss();
+                AuraLockManager.showAuraLockDashboardDialog(this);
+            });
+        }
+        if (btnDebloat != null) {
+            btnDebloat.setOnClickListener(v -> {
+                dialog.dismiss();
+                MultiBrandDebloater.showDebloatStudioDialog(this);
             });
         }
         if (btnUpdate != null) {
@@ -4637,7 +4686,12 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
             bindTrendingPicks();
         });
         addSeparator(rows);
-        addMenuTextRow(rows, popup, "🎨 Galería Visual de Temas (36 Temas + Fotos)", () -> ThemeGallery.showThemeGalleryDialog(this));
+        addMenuTextRow(rows, popup, "📐 Diseño de Pantalla (4 Layouts: Hero · Carousel · Bento · Bauhaus)", () -> AuraLayoutEngine.showLayoutPickerDialog(this));
+        addMenuTextRow(rows, popup, "📁 Carpetas y Categorías de Apps", () -> AuraFoldersManager.showFoldersManagerDialog(this));
+        addMenuTextRow(rows, popup, "🔒 Aura Lock (PIN) y Tiempo de Pantalla", () -> AuraLockManager.showAuraLockDashboardDialog(this));
+        addMenuTextRow(rows, popup, "🧹 Asistente Debloat Multi-Marca", () -> MultiBrandDebloater.showDebloatStudioDialog(this));
+        addMenuTextRow(rows, popup, "🏠 Verificar Launcher Predeterminado (Home)", () -> FirmwareHandoverHelper.showHomeHandoverDialog(this));
+        addMenuTextRow(rows, popup, "🎨 Galería Visual de Temas (37 Temas + Fotos)", () -> ThemeGallery.showThemeGalleryDialog(this));
         addMenuTextRow(rows, popup, getString(R.string.m3_wallpaper_menu), () -> showWallpaperSubmenu(anchor));
         addMenuTextRow(rows, popup, "⚙️ Estilo Fino (Dock, Cristal y Festivales)", () -> SmartTvFeatures.showThemeAndFestivalDialog(this));
         addMenuTextRow(rows, popup, getString(R.string.m3_dim_menu, MaterialThemeHelper.getDimPercent(this)), () -> showDimSubmenu(anchor));
@@ -4818,7 +4872,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
             bindTrendingPicks();
         });
         addSeparator(rows);
-        addMenuTextRow(rows, popup, "🎨 Galería Visual de Temas (36 Temas)", () -> ThemeGallery.showThemeGalleryDialog(this));
+        addMenuTextRow(rows, popup, "📐 Diseño de Pantalla (" + AuraLayoutEngine.getLayoutTitle(AuraLayoutEngine.getActiveLayout(this)) + ")", () -> AuraLayoutEngine.showLayoutPickerDialog(this));
+        addMenuTextRow(rows, popup, "🎨 Galería Visual de Temas (37 Temas)", () -> ThemeGallery.showThemeGalleryDialog(this));
         addMenuTextRow(rows, popup, getString(R.string.m3_wallpaper_menu), () -> showWallpaperSubmenu(card));
         addMenuTextRow(rows, popup, getString(R.string.m3_dim_menu, MaterialThemeHelper.getDimPercent(this)), () -> showDimSubmenu(card));
         addMenuTextRow(rows, popup, getString(R.string.m3_night_mode_menu, MaterialThemeHelper.getNightModeLabel(this)), () -> {
@@ -4840,6 +4895,22 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
 
         if (pkg != null && !pkg.equals(getPackageName())) {
             addSeparator(rows);
+            addMenuTextRow(rows, popup, "📁 Añadir '" + appLabel + "' a Carpeta...", () ->
+                    AuraFoldersManager.showAddAppToFolderDialog(this, pkg, appLabel));
+            boolean isLocked = AuraLockManager.isPackageLocked(this, pkg);
+            addMenuTextRow(rows, popup, (isLocked ? "🔓 Quitar Bloqueo PIN de " : "🔒 Proteger con PIN: ") + appLabel, () -> {
+                if (!AuraLockManager.isPinConfigured(this)) {
+                    AuraLockManager.showSetNewPinDialog(this, () -> {
+                        AuraLockManager.setPackageLocked(this, pkg, true);
+                        reloadApps(false);
+                    });
+                } else {
+                    AuraLockManager.showPinPromptDialog(this, "Confirma tu PIN para cambiar el bloqueo de " + appLabel, () -> {
+                        AuraLockManager.setPackageLocked(this, pkg, !isLocked);
+                        reloadApps(false);
+                    });
+                }
+            });
             addMenuTextRow(rows, popup, getString(R.string.m3_kill_app, appLabel), () -> {
                 MaterialThemeHelper.killSingleApp(this, pkg);
                 updateM3StatusLine();
@@ -5283,8 +5354,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, F
 
     void refreshCompanionUi() {
         applyMaterialTheme();
+        updateTrendingVisibility();
         updateNightModeFilter();
         updateM3StatusLine();
+        if (adapter != null) adapter.notifyDataSetChanged();
     }
 
     void openCompanionDrawer() {
