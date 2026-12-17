@@ -64,7 +64,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public final class PhoneCompanionServer {
 
     public static final int PORT = 8765;
-    public static final String APP_VERSION = "3.1.1";
+    public static final String APP_VERSION = "3.1.2";
     public static final String NSD_SERVICE_TYPE = "_tvaura._tcp.";
     private static final String KEY_AURA_TOKEN = "m3_aura_token";
     private static final String KEY_TOKEN_REQUIRED = "m3_aura_token_required";
