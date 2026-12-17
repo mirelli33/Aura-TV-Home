@@ -4,6 +4,14 @@ Registro completo de versiones, cambios arquitectónicos, mejoras de diseño y s
 
 ---
 
+## 🔐 Versión 3.1.1 (`v3.1.1`) — Soporte OTA en 1 Clic para Repositorios GitHub Privados
+**Fecha:** 17 de diciembre de 2026
+
+- **🔑 OTA Autenticado con Token de Solo Lectura (`OtaUpdater.java`):** Permite cambiar `mirelli33/Aura-TV-Home` a **modo Privado** manteniendo el botón **`🔄 Actualizar TV`** operativo al 100 %. Soporta *Fine-Grained Personal Access Tokens* con permiso exclusivo `Contents: Read-only`, descarga de assets privados vía API (`Accept: application/octet-stream`) y gestión manual de redirecciones `302` hacia `objects.githubusercontent.com` sin filtrar la cabecera `Authorization`.
+- **📱 Configuración Remota sin Mando (`PhoneCompanionServer`, `companion.html`, `PhoneMainActivity`):** Nueva casilla de contraseña en **TV Aura** y en el panel web `:8765` (`cmd=set_github_pat` / `cmd=clear_github_pat`) que guarda el token en almacenamiento privado de la TV y solo expone su máscara (`github_pat_••••XXXX`).
+
+---
+
 ## 🚀 Versión 3.1.0 (`v3.1.0`) — Motor Multi-Layout (4 Diseños), Carpetas de Apps, *Now Playing* 22 FPS y Debloat Studio Multi-Marca
 **Fecha:** 15 de diciembre de 2026
 

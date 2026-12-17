@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.app.Dialog;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -13,10 +14,12 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
+import android.text.InputType;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.ViewGroup;
 import android.view.Window;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -32,22 +35,25 @@ import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Self-Updating GitHub OTA Engine for Aura TV Home (mirelli33/Aura-TV-Home).
- * Checks latest GitHub Release/Tag, prefers the consistently-signed APK in main/backup/
- * (AuraTVHome-<tag>.apk, falling back to Release asset AuraTVHome-release.apk), downloads with live progress,
- * and launches Android TV's native PackageInstaller without needing a PC or ADB.
+ * Self-Updating GitHub OTA Engine for Aura TV Home (mirelli33/Aura-TV-Home) — Public & Private Repo Edition (v3.1.1).
+ * - Supports both Public repositories and Private repositories via Fine-Grained Read-Only GitHub PAT
+ *   ("Contents: Read-only" scope), configurable remotely from TV Aura (:8765) or directly on the TV.
+ * - Handles GitHub API binary asset redirects (api.github.com -> objects.githubusercontent.com) manually
+ *   so the Authorization Bearer header is never leaked or rejected by presigned blob storage URLs.
  */
 public final class OtaUpdater {
 
+    public static final String KEY_GITHUB_PAT = "m3_ota_github_pat";
     private static final String REPO = "mirelli33/Aura-TV-Home";
     private static final String LATEST_RELEASE_API = "https://api.github.com/repos/" + REPO + "/releases/latest";
     private static final String TAGS_API = "https://api.github.com/repos/" + REPO + "/tags?per_page=1";
+    private static final String CONTENTS_BACKUP_API_FMT = "https://api.github.com/repos/" + REPO + "/contents/backup/AuraTVHome-%s.apk?ref=main";
     private static final String RAW_BACKUP_FMT = "https://raw.githubusercontent.com/" + REPO + "/main/backup/AuraTVHome-%s.apk";
-    private static final String RAW_BACKUP_LEGACY_FMT = "https://raw.githubusercontent.com/" + REPO + "/main/backup/GathinTVHome-%s.apk";
     private static final String RELEASE_ASSET_FALLBACK = "https://github.com/" + REPO + "/releases/latest/download/AuraTVHome-release.apk";
 
     private static final ExecutorService IO_POOL = Executors.newSingleThreadExecutor();
@@ -66,19 +72,28 @@ public final class OtaUpdater {
         public final String title;
         public final String notes;
         public final String downloadUrl;
+        public final boolean isApiBinaryAsset;
+        public final boolean isContentsRawApi;
         public final String localVersion;
         public final boolean updateAvailable;
 
         public ReleaseInfo(String tagName, String title, String notes, String downloadUrl,
+                           boolean isApiBinaryAsset, boolean isContentsRawApi,
                            String localVersion, boolean updateAvailable) {
             this.tagName = tagName;
             this.title = title;
             this.notes = notes;
             this.downloadUrl = downloadUrl;
+            this.isApiBinaryAsset = isApiBinaryAsset;
+            this.isContentsRawApi = isContentsRawApi;
             this.localVersion = localVersion;
             this.updateAvailable = updateAvailable;
         }
     }
+
+    // =============================================================================================
+    // 1. PURE-JVM TOKEN, REDIRECT AUTH & SEMVER HELPERS (JUnit-testable)
+    // =============================================================================================
 
     /** Pure JVM semver comparison (returns >0 if a > b, 0 if equal, <0 if a < b). */
     public static int compareSemver(String a, String b) {
@@ -111,24 +126,115 @@ public final class OtaUpdater {
         return out;
     }
 
+    public static boolean isValidGitHubTokenFormat(String pat) {
+        if (pat == null) return false;
+        String clean = pat.trim();
+        if (clean.length() < 16 || clean.length() > 260) return false;
+        for (int i = 0; i < clean.length(); i++) {
+            char c = clean.charAt(i);
+            if (c <= ' ' || c > '~') return false;
+        }
+        return true;
+    }
+
+    /** Never expose the raw token in status/UI; show only prefix + last 4 chars. */
+    public static String maskGitHubToken(String pat) {
+        if (pat == null || pat.trim().isEmpty()) return "";
+        String t = pat.trim();
+        if (t.length() <= 8) return "••••••••";
+        String prefix = t.startsWith("github_pat_") ? "github_pat_" : (t.startsWith("ghp_") ? "ghp_" : t.substring(0, 4));
+        return prefix + "••••" + t.substring(t.length() - 4);
+    }
+
+    /**
+     * Critical for Private GitHub Releases: attach Authorization ONLY to GitHub API / Raw hosts,
+     * NEVER after a 302 redirect to objects.githubusercontent.com (Azure/S3 presigned blob rejects dual auth)
+     * or any external domain.
+     */
+    public static boolean shouldAttachGitHubAuthHeader(String host, String token) {
+        if (host == null || token == null || token.trim().isEmpty()) return false;
+        String h = host.trim().toLowerCase(Locale.US);
+        return "api.github.com".equals(h) || "raw.githubusercontent.com".equals(h);
+    }
+
+    /** Prefers GitHub API asset URL (`Accept: application/octet-stream`) when authenticated for private repos. */
+    public static String selectReleaseAssetUrl(String apiAssetUrl, String browserDownloadUrl, boolean hasToken) {
+        if (hasToken && apiAssetUrl != null && !apiAssetUrl.trim().isEmpty()) {
+            return apiAssetUrl.trim();
+        }
+        if (browserDownloadUrl != null && !browserDownloadUrl.trim().isEmpty()) {
+            return browserDownloadUrl.trim();
+        }
+        return apiAssetUrl != null ? apiAssetUrl.trim() : "";
+    }
+
+    // =============================================================================================
+    // 2. TOKEN STORAGE ON TV
+    // =============================================================================================
+
+    public static String getGitHubToken(Context ctx) {
+        if (ctx == null) return "";
+        SharedPreferences sp = ctx.getSharedPreferences(Config.SETTINGS_NAME, Context.MODE_PRIVATE);
+        String tok = sp.getString(KEY_GITHUB_PAT, "");
+        return tok != null ? tok.trim() : "";
+    }
+
+    public static boolean hasGitHubToken(Context ctx) {
+        return !getGitHubToken(ctx).isEmpty();
+    }
+
+    public static String getMaskedToken(Context ctx) {
+        return maskGitHubToken(getGitHubToken(ctx));
+    }
+
+    public static boolean setGitHubToken(Context ctx, String pat) {
+        if (ctx == null) return false;
+        if (pat == null || pat.trim().isEmpty()) {
+            clearGitHubToken(ctx);
+            return true;
+        }
+        if (!isValidGitHubTokenFormat(pat)) return false;
+        ctx.getSharedPreferences(Config.SETTINGS_NAME, Context.MODE_PRIVATE)
+                .edit()
+                .putString(KEY_GITHUB_PAT, pat.trim())
+                .apply();
+        return true;
+    }
+
+    public static void clearGitHubToken(Context ctx) {
+        if (ctx == null) return;
+        ctx.getSharedPreferences(Config.SETTINGS_NAME, Context.MODE_PRIVATE)
+                .edit()
+                .remove(KEY_GITHUB_PAT)
+                .apply();
+    }
+
+    // =============================================================================================
+    // 3. GITHUB RELEASE / PRIVATE ASSET RESOLUTION & MANUAL REDIRECT HTTP ENGINE
+    // =============================================================================================
+
     public static String getInstalledVersionName(Context ctx) {
         try {
             PackageInfo pi = ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0);
             if (pi != null && pi.versionName != null) return pi.versionName;
         } catch (Throwable ignored) {
         }
-        return "3.1.0";
+        return "3.1.1";
     }
 
     public static ReleaseInfo fetchLatestReleaseSync(Context ctx) throws Exception {
         String localVer = getInstalledVersionName(ctx);
+        String token = getGitHubToken(ctx);
+        boolean hasToken = !token.isEmpty();
+
         String tag = "";
         String title = "";
         String notes = "";
-        String releaseAssetUrl = "";
+        String apiAssetUrl = "";
+        String browserAssetUrl = "";
 
         try {
-            String body = httpGetText(LATEST_RELEASE_API);
+            String body = httpGetText(LATEST_RELEASE_API, token);
             JSONObject obj = new JSONObject(body);
             tag = obj.optString("tag_name", "").trim();
             title = obj.optString("name", tag).trim();
@@ -140,17 +246,18 @@ public final class OtaUpdater {
                     if (a == null) continue;
                     String name = a.optString("name", "");
                     if (name.endsWith(".apk") && (name.contains("AuraTVHome") || name.contains("GathinTVHome") || name.contains("launcher"))) {
-                        releaseAssetUrl = a.optString("browser_download_url", "");
+                        apiAssetUrl = a.optString("url", "");
+                        browserAssetUrl = a.optString("browser_download_url", "");
                         break;
                     }
                 }
             }
-        } catch (Throwable ignored) {
+        } catch (Throwable releaseErr) {
+            // Fall through to tags check; if 401/404 on private repo, tags check will throw informative error
         }
 
-        // Fallback to latest Git tag if no GitHub Release exists yet
         if (tag.isEmpty()) {
-            String tagsBody = httpGetText(TAGS_API);
+            String tagsBody = httpGetText(TAGS_API, token);
             JSONArray arr = new JSONArray(tagsBody);
             if (arr.length() > 0) {
                 tag = arr.getJSONObject(0).optString("name", "").trim();
@@ -162,30 +269,96 @@ public final class OtaUpdater {
             throw new IllegalStateException("No se encontró ninguna versión publicada en GitHub");
         }
 
-        // Prefer consistently-signed APK committed in main/backup/AuraTVHome-<tag>.apk
         String tagWithV = tag.startsWith("v") ? tag : ("v" + tag);
-        String backupUrl = String.format(RAW_BACKUP_FMT, tagWithV);
-        String legacyBackupUrl = String.format(RAW_BACKUP_LEGACY_FMT, tagWithV);
+        String chosenAsset = selectReleaseAssetUrl(apiAssetUrl, browserAssetUrl, hasToken);
         String downloadUrl;
-        if (urlExists(backupUrl)) {
-            downloadUrl = backupUrl;
-        } else if (urlExists(legacyBackupUrl)) {
-            downloadUrl = legacyBackupUrl;
-        } else if (!releaseAssetUrl.isEmpty()) {
-            downloadUrl = releaseAssetUrl;
+        boolean isApiAsset = false;
+        boolean isContentsRaw = false;
+
+        if (hasToken) {
+            // Private/Authenticated mode: prefer official API Release Asset (octet-stream), then Contents API backup APK
+            if (!chosenAsset.isEmpty() && chosenAsset.startsWith("https://api.github.com/")) {
+                downloadUrl = chosenAsset;
+                isApiAsset = true;
+            } else {
+                String contentsUrl = String.format(CONTENTS_BACKUP_API_FMT, tagWithV);
+                if (urlExists(contentsUrl, token, "application/vnd.github.raw")) {
+                    downloadUrl = contentsUrl;
+                    isContentsRaw = true;
+                } else if (!chosenAsset.isEmpty()) {
+                    downloadUrl = chosenAsset;
+                } else {
+                    throw new IllegalStateException("No se encontró el archivo APK en la Release privada " + tagWithV);
+                }
+            }
         } else {
-            downloadUrl = RELEASE_ASSET_FALLBACK;
+            // Public/Anonymous mode: prefer backup/AuraTVHome-<tag>.apk or Release browser_download_url
+            String backupUrl = String.format(RAW_BACKUP_FMT, tagWithV);
+            if (urlExists(backupUrl, "", "*/*")) {
+                downloadUrl = backupUrl;
+            } else if (!chosenAsset.isEmpty()) {
+                downloadUrl = chosenAsset;
+            } else {
+                downloadUrl = RELEASE_ASSET_FALLBACK;
+            }
         }
 
         if (notes.length() > 460) {
             notes = notes.substring(0, 460).trim() + "…";
         }
         if (notes.isEmpty()) {
-            notes = "Incluye las últimas mejoras del launcher y optimizaciones para Xiaomi TV.";
+            notes = "Incluye las últimas mejoras del launcher y optimizaciones para Android TV / Google TV.";
         }
         boolean newer = isNewerVersion(tag, localVer);
-        return new ReleaseInfo(tagWithV, title.isEmpty() ? tagWithV : title, notes, downloadUrl, localVer, newer);
+        return new ReleaseInfo(tagWithV, title.isEmpty() ? tagWithV : title, notes,
+                downloadUrl, isApiAsset, isContentsRaw, localVer, newer);
     }
+
+    private static HttpURLConnection openGitHubConnection(String initialUrl, String method,
+                                                          String initialAccept, String token,
+                                                          int connectTimeoutMs, int readTimeoutMs) throws Exception {
+        URL current = new URL(initialUrl);
+        String currentAccept = initialAccept;
+        for (int hop = 0; hop < 6; hop++) {
+            HttpURLConnection conn = (HttpURLConnection) current.openConnection();
+            conn.setInstanceFollowRedirects(false);
+            conn.setRequestMethod(method);
+            conn.setConnectTimeout(connectTimeoutMs);
+            conn.setReadTimeout(readTimeoutMs);
+            conn.setRequestProperty("User-Agent", "AuraTVHome-OTA/3.1.1");
+            conn.setRequestProperty("X-GitHub-Api-Version", "2022-11-28");
+            if (currentAccept != null && !currentAccept.isEmpty()) {
+                conn.setRequestProperty("Accept", currentAccept);
+            }
+            if (shouldAttachGitHubAuthHeader(current.getHost(), token)) {
+                conn.setRequestProperty("Authorization", "Bearer " + token.trim());
+            }
+
+            int code = conn.getResponseCode();
+            if (code == HttpURLConnection.HTTP_MOVED_PERM
+                    || code == HttpURLConnection.HTTP_MOVED_TEMP
+                    || code == HttpURLConnection.HTTP_SEE_OTHER
+                    || code == 307 || code == 308) {
+                String loc = conn.getHeaderField("Location");
+                conn.disconnect();
+                if (loc == null || loc.isEmpty()) {
+                    throw new IllegalStateException("Redirección HTTP vacía (" + code + ")");
+                }
+                current = new URL(current, loc);
+                // After redirecting to presigned blob storage (objects.githubusercontent.com), use generic Accept
+                if (!shouldAttachGitHubAuthHeader(current.getHost(), token)) {
+                    currentAccept = "*/*";
+                }
+                continue;
+            }
+            return conn;
+        }
+        throw new IllegalStateException("Demasiadas redirecciones HTTP");
+    }
+
+    // =============================================================================================
+    // 4. 10-FOOT OTA UPDATE & PRIVATE TOKEN DIALOGS
+    // =============================================================================================
 
     public static void showUpdateDialog(final Activity activity) {
         if (activity == null || activity.isFinishing()) return;
@@ -196,7 +369,7 @@ public final class OtaUpdater {
         if (w != null) {
             w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
             int screenW = activity.getResources().getDisplayMetrics().widthPixels;
-            w.setLayout((int) (screenW * 0.74f), ViewGroup.LayoutParams.WRAP_CONTENT);
+            w.setLayout((int) (screenW * 0.76f), ViewGroup.LayoutParams.WRAP_CONTENT);
             w.setGravity(Gravity.CENTER);
             w.setDimAmount(0.72f);
         }
@@ -209,12 +382,14 @@ public final class OtaUpdater {
         root.setClipChildren(false);
         root.setClipToPadding(false);
 
+        boolean hasPat = hasGitHubToken(activity);
         TextView kicker = new TextView(activity);
-        kicker.setText("🔄 ACTUALIZADOR OTA EN DIRECTO · GITHUB (" + REPO + ")");
+        kicker.setText("🔄 ACTUALIZADOR OTA GITHUB (" + REPO + ") · "
+                + (hasPat ? ("🔐 REPO PRIVADO (" + getMaskedToken(activity) + ")") : "🌐 MODO PÚBLICO"));
         kicker.setTextColor(0xFFD0BCFF);
-        kicker.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+        kicker.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
         kicker.setTypeface(Typeface.DEFAULT_BOLD);
-        kicker.setLetterSpacing(0.08f);
+        kicker.setLetterSpacing(0.06f);
         root.addView(kicker);
 
         final String installedVer = getInstalledVersionName(activity);
@@ -240,8 +415,16 @@ public final class OtaUpdater {
         final TextView btnInstall = SmartTvFeatures.createActionPill(activity, "⬇️ Descargar e Instalar", null);
         btnInstall.setVisibility(TextView.GONE);
         LinearLayout.LayoutParams iLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(activity, 42));
-        iLp.rightMargin = dp(activity, 10);
+        iLp.rightMargin = dp(activity, 8);
         btnRow.addView(btnInstall, iLp);
+
+        TextView btnToken = SmartTvFeatures.createActionPill(activity,
+                hasPat ? "🔑 Token Privado" : "🔑 Configurar Repo Privado", v -> {
+                    dialog.dismiss();
+                    AuraLockManager.checkSettingsAndRun(activity, "Token GitHub OTA Privado",
+                            () -> showGitHubTokenDialog(activity));
+                });
+        btnRow.addView(btnToken, iLp);
 
         TextView btnClose = SmartTvFeatures.createActionPill(activity, "Cerrar", v -> dialog.dismiss());
         btnRow.addView(btnClose, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(activity, 42)));
@@ -274,14 +457,107 @@ public final class OtaUpdater {
                     btnInstall.setOnClickListener(v -> startDownloadAndInstall(activity, dialog, info, statusTv, btnInstall));
                 });
             } catch (Throwable t) {
+                final boolean tokenSet = hasGitHubToken(activity);
                 main().post(() -> {
                     if (!dialog.isShowing()) return;
-                    statusTv.setText("⚠️ No se pudo comprobar GitHub");
+                    String err = String.valueOf(t.getMessage());
+                    boolean authOrPrivate = err.contains("404") || err.contains("401") || err.contains("403");
+                    statusTv.setText(authOrPrivate && !tokenSet
+                            ? "🔐 Repositorio Privado detectado — Configura tu Token GitHub de solo lectura"
+                            : "⚠️ No se pudo comprobar GitHub");
                     statusTv.setTextColor(0xFFFFB4A8);
-                    notesTv.setText("Revisa la conexión Wi-Fi del televisor e inténtalo de nuevo.\nDetalle: " + t.getMessage());
+                    notesTv.setText(authOrPrivate
+                            ? "Si has pasado mirelli33/Aura-TV-Home a modo Privado, pega tu Fine-Grained Token (permiso 'Contents: Read-only') desde la app móvil TV Aura (puerto :8765) o pulsa '🔑 Configurar Repo Privado'.\nDetalle: " + err
+                            : "Revisa la conexión Wi-Fi del televisor e inténtalo de nuevo.\nDetalle: " + err);
                 });
             }
         });
+    }
+
+    public static void showGitHubTokenDialog(final Activity activity) {
+        if (activity == null || activity.isFinishing()) return;
+        final Dialog dialog = new Dialog(activity);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        Window w = dialog.getWindow();
+        if (w != null) {
+            w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            int sw = activity.getResources().getDisplayMetrics().widthPixels;
+            w.setLayout((int) (sw * 0.68f), ViewGroup.LayoutParams.WRAP_CONTENT);
+            w.setGravity(Gravity.CENTER);
+            w.setDimAmount(0.76f);
+        }
+
+        LinearLayout root = new LinearLayout(activity);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundResource(R.drawable.glass_panel);
+        int pad = dp(activity, 20);
+        root.setPadding(pad, pad, pad, pad);
+
+        TextView title = new TextView(activity);
+        title.setText("🔐 TOKEN GITHUB OTA PARA REPOSITORIO PRIVADO");
+        title.setTextColor(0xFFD0BCFF);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        root.addView(title);
+
+        boolean hasPat = hasGitHubToken(activity);
+        TextView sub = new TextView(activity);
+        sub.setText((hasPat ? "Estado actual: ✅ Configurado (" + getMaskedToken(activity) + ")\n" : "Estado actual: 🌐 Sin token (solo repos públicos)\n")
+                + "💡 Consejo: Es mucho más cómodo pegar el token desde tu móvil abriendo TV Aura o http://"
+                + PhoneCompanionServer.getLocalIpAddress() + ":8765 → pestaña Estado → Token GitHub OTA.");
+        sub.setTextColor(0xCCF3EDF7);
+        sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
+        sub.setPadding(0, dp(activity, 8), 0, dp(activity, 10));
+        root.addView(sub);
+
+        final EditText input = new EditText(activity);
+        input.setHint("github_pat_... (Fine-Grained Read-Only)");
+        input.setTextColor(0xFFFFFFFF);
+        input.setHintTextColor(0x88FFFFFF);
+        input.setSingleLine(true);
+        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        root.addView(input, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        LinearLayout row = new LinearLayout(activity);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.END);
+        row.setPadding(0, dp(activity, 12), 0, 0);
+
+        TextView btnSave = SmartTvFeatures.createActionPill(activity, "💾 Guardar Token", v -> {
+            String raw = input.getText() != null ? input.getText().toString().trim() : "";
+            if (raw.isEmpty()) {
+                Toast.makeText(activity, "Introduce un token válido o usa 'Borrar Token'", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            if (!setGitHubToken(activity, raw)) {
+                Toast.makeText(activity, "Formato de token no válido (mín. 16 caracteres)", Toast.LENGTH_LONG).show();
+                return;
+            }
+            Toast.makeText(activity, "🔐 Token GitHub OTA guardado (" + getMaskedToken(activity) + ")", Toast.LENGTH_LONG).show();
+            dialog.dismiss();
+            showUpdateDialog(activity);
+        });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(activity, 40));
+        lp.rightMargin = dp(activity, 8);
+        row.addView(btnSave, lp);
+
+        if (hasPat) {
+            TextView btnClear = SmartTvFeatures.createActionPill(activity, "🗑️ Borrar Token", v -> {
+                clearGitHubToken(activity);
+                Toast.makeText(activity, "🌐 Token GitHub eliminado (modo público)", Toast.LENGTH_SHORT).show();
+                dialog.dismiss();
+                showUpdateDialog(activity);
+            });
+            row.addView(btnClear, lp);
+        }
+
+        TextView btnCancel = SmartTvFeatures.createActionPill(activity, "Cancelar", v -> dialog.dismiss());
+        row.addView(btnCancel, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(activity, 40)));
+
+        root.addView(row);
+        dialog.setContentView(root);
+        dialog.show();
     }
 
     private static void startDownloadAndInstall(final Activity activity, final Dialog dialog,
@@ -304,27 +580,36 @@ public final class OtaUpdater {
         btnInstall.setEnabled(false);
         btnInstall.setText("⏳ Descargando...");
         statusTv.setText("⬇️ Descargando " + info.tagName + " desde GitHub...");
+        final String token = getGitHubToken(activity);
 
         IO_POOL.execute(() -> {
             HttpURLConnection conn = null;
             try {
                 File dest = UpdateFileProvider.getUpdateApkFile(activity);
                 File tmp = new File(dest.getAbsolutePath() + ".tmp");
-                conn = (HttpURLConnection) new URL(info.downloadUrl).openConnection();
-                conn.setInstanceFollowRedirects(true);
-                conn.setConnectTimeout(8000);
-                conn.setReadTimeout(20000);
-                conn.setRequestProperty("User-Agent", "AuraTVHome-OTA/2.8");
+                String accept = info.isApiBinaryAsset
+                        ? "application/octet-stream"
+                        : (info.isContentsRawApi ? "application/vnd.github.raw" : "*/*");
+                conn = openGitHubConnection(info.downloadUrl, "GET", accept, token, 8000, 25000);
                 int code = conn.getResponseCode();
                 if (code != 200) throw new IllegalStateException("HTTP " + code);
 
                 long total = conn.getContentLengthLong();
                 long downloaded = 0;
                 long lastUi = 0;
+                boolean magicChecked = false;
                 try (InputStream in = conn.getInputStream(); FileOutputStream out = new FileOutputStream(tmp)) {
                     byte[] buf = new byte[8192];
                     int n;
                     while ((n = in.read(buf)) > 0) {
+                        if (!magicChecked) {
+                            magicChecked = true;
+                            if (!UpdateFileProvider.hasValidApkMagic(buf, n)) {
+                                out.close();
+                                tmp.delete();
+                                throw new IllegalStateException("Respuesta no es un APK válido (verifica permisos del Token GitHub)");
+                            }
+                        }
                         out.write(buf, 0, n);
                         downloaded += n;
                         long now = System.currentTimeMillis();
@@ -380,15 +665,10 @@ public final class OtaUpdater {
         }
     }
 
-    private static boolean urlExists(String urlStr) {
+    private static boolean urlExists(String urlStr, String token, String accept) {
         HttpURLConnection conn = null;
         try {
-            conn = (HttpURLConnection) new URL(urlStr).openConnection();
-            conn.setInstanceFollowRedirects(true);
-            conn.setRequestMethod("HEAD");
-            conn.setConnectTimeout(4500);
-            conn.setReadTimeout(4500);
-            conn.setRequestProperty("User-Agent", "AuraTVHome-OTA/2.8");
+            conn = openGitHubConnection(urlStr, "HEAD", accept, token, 4500, 4500);
             return conn.getResponseCode() == 200;
         } catch (Throwable ignored) {
             return false;
@@ -397,15 +677,11 @@ public final class OtaUpdater {
         }
     }
 
-    private static String httpGetText(String urlStr) throws Exception {
-        HttpURLConnection conn = (HttpURLConnection) new URL(urlStr).openConnection();
-        conn.setInstanceFollowRedirects(true);
-        conn.setConnectTimeout(6000);
-        conn.setReadTimeout(8000);
-        conn.setRequestProperty("User-Agent", "AuraTVHome-OTA/2.8");
-        conn.setRequestProperty("Accept", "application/vnd.github+json");
+    private static String httpGetText(String urlStr, String token) throws Exception {
+        HttpURLConnection conn = openGitHubConnection(urlStr, "GET", "application/vnd.github+json", token, 6000, 8000);
         try {
-            if (conn.getResponseCode() != 200) throw new IllegalStateException("HTTP " + conn.getResponseCode());
+            int code = conn.getResponseCode();
+            if (code != 200) throw new IllegalStateException("HTTP " + code);
             try (InputStream in = conn.getInputStream()) {
                 ByteArrayOutputStream bos = new ByteArrayOutputStream();
                 byte[] buf = new byte[4096];

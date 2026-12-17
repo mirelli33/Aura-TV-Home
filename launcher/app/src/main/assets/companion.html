@@ -193,7 +193,15 @@ select.inp,input[type=range]{width:100%;}
         <label class="btn" style="cursor:pointer">♻️ Restaurar JSON<input type="file" accept=".json" style="display:none" onchange="restoreBackup(this)"></label>
         <button class="btn" onclick="act('inspector')">🔍 Inspector TV</button>
         <button class="btn" onclick="act('screensaver')">🕒 6 Salvapantallas</button>
-        <button class="btn btn-green" style="grid-column:span 2" onclick="act('check_update')">🔄 Buscar Actualización del Launcher (GitHub OTA)</button>
+      </div>
+      <div style="margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,.08)">
+        <p class="sub" id="ghPatStatus" style="margin-bottom:6px">🌐 OTA GitHub: Modo Repositorio Público</p>
+        <div style="display:flex;gap:6px;margin-bottom:8px">
+          <input id="ghPatInp" type="password" class="inp" placeholder="🔐 Fine-Grained Token (Contents: Read-only)">
+          <button class="btn btn-primary" onclick="saveGhPat()">🔑 Guardar</button>
+          <button class="btn" title="Borrar Token" onclick="clearGhPat()">🗑️</button>
+        </div>
+        <button class="btn btn-green" style="width:100%" onclick="act('check_update')">🔄 Buscar Actualización del Launcher (GitHub OTA)</button>
       </div>
     </div>
   </section>
@@ -347,6 +355,22 @@ async function createRestoreSnap(){
   const r = await fetch('/api/debloat?op=snapshot', {method:'POST', headers:hdrs()});
   const d = await r.json(); toast(d.ok ? '🛡️ Punto de restauración guardado en la TV' : d.msg);
 }
+async function saveGhPat(){
+  const el = document.getElementById('ghPatInp');
+  const v = (el && el.value || '').trim();
+  if (!v) { toast('Pega primero tu Fine-Grained Token de solo lectura'); return; }
+  const r = await fetch('/api/action?cmd=set_github_pat&pat=' + encodeURIComponent(v), {method:'POST', headers:hdrs()});
+  const d = await r.json();
+  toast(d.msg);
+  if (d.ok && el) el.value = '';
+  loadStatus();
+}
+async function clearGhPat(){
+  const r = await fetch('/api/action?cmd=clear_github_pat', {method:'POST', headers:hdrs()});
+  const d = await r.json();
+  toast(d.msg);
+  loadStatus();
+}
 async function uploadApk(input){
   const f = input.files && input.files[0]; if(!f) return;
   toast('📦 Enviando APK (' + Math.round(f.size/1024) + ' KB) en streaming a la TV...');
@@ -406,6 +430,12 @@ async function loadStatus(){
     document.getElementById('stDns').textContent = d.dnsActive ? 'AdGuard ON' : 'Estándar';
     document.getElementById('stAdb').textContent = d.adbPortOpen ? '⚠️ ADB :5555 abierto' : '🟢 ADB cerrado';
     document.getElementById('adbDetail').textContent = d.adbSummary || '';
+    const ghEl = document.getElementById('ghPatStatus');
+    if (ghEl) {
+      ghEl.textContent = d.githubPatConfigured
+        ? ('🔐 OTA Repo Privado activo (' + (d.githubPatMasked || 'configurado') + ')')
+        : '🌐 OTA GitHub: Modo Repositorio Público (añade un Read-Only Token si pasas el repo a Privado)';
+    }
 
     const chips = [];
     if (d.layoutTitle) chips.push(`<span class="chip ok">📐 ${escHtml(d.layoutTitle)}</span>`);

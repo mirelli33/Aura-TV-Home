@@ -64,7 +64,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public final class PhoneCompanionServer {
 
     public static final int PORT = 8765;
-    public static final String APP_VERSION = "3.1.0";
+    public static final String APP_VERSION = "3.1.1";
     public static final String NSD_SERVICE_TYPE = "_tvaura._tcp.";
     private static final String KEY_AURA_TOKEN = "m3_aura_token";
     private static final String KEY_TOKEN_REQUIRED = "m3_aura_token_required";
@@ -700,6 +700,8 @@ public final class PhoneCompanionServer {
                 obj.put("screenTimeMin", AuraLockManager.getTotalScreenTimeMinutesToday(ctx));
                 obj.put("nowPlaying", NowPlayingMonitor.getCompactSummary(ctx));
                 obj.put("defaultHome", FirmwareHandoverHelper.isAuraDefaultHome(ctx));
+                obj.put("githubPatConfigured", OtaUpdater.hasGitHubToken(ctx));
+                obj.put("githubPatMasked", OtaUpdater.getMaskedToken(ctx));
 
                 obj.put("columns", cfg.columns);
                 obj.put("rowsBelowDock", cfg.rowsBelowDock);
@@ -1204,6 +1206,25 @@ public final class PhoneCompanionServer {
                     if (act != null) main().post(act::openCompanionUpdater);
                     res.put("ok", true);
                     res.put("msg", "🔄 Comprobando actualizaciones OTA desde GitHub en la TV...");
+                    break;
+                }
+                case "set_github_pat": {
+                    String pat = params.getOrDefault("pat", "").trim();
+                    if (pat.isEmpty()) {
+                        OtaUpdater.clearGitHubToken(ctx);
+                        res.put("ok", true).put("msg", "🌐 Token GitHub OTA eliminado (modo público)");
+                    } else if (OtaUpdater.setGitHubToken(ctx, pat)) {
+                        res.put("ok", true)
+                                .put("masked", OtaUpdater.getMaskedToken(ctx))
+                                .put("msg", "🔐 Token GitHub OTA guardado en la TV (" + OtaUpdater.getMaskedToken(ctx) + ")");
+                    } else {
+                        res.put("ok", false).put("msg", "Formato de Token GitHub no válido (mínimo 16 caracteres)");
+                    }
+                    break;
+                }
+                case "clear_github_pat": {
+                    OtaUpdater.clearGitHubToken(ctx);
+                    res.put("ok", true).put("msg", "🌐 Token GitHub OTA eliminado de la TV");
                     break;
                 }
                 case "apply_theme": {

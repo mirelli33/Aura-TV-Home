@@ -1,4 +1,4 @@
-# 📺 Aura TV Home `v3.1.0` + 📱 TV Aura Companion
+# 📺 Aura TV Home `v3.1.1` + 📱 TV Aura Companion
 
 [![CI & Release APK](https://github.com/mirelli33/Aura-TV-Home/actions/workflows/ci.yml/badge.svg)](https://github.com/mirelli33/Aura-TV-Home/actions/workflows/ci.yml)
 [![Latest Release](https://img.shields.io/github/v/release/mirelli33/Aura-TV-Home?label=Release&color=00E5FF)](https://github.com/mirelli33/Aura-TV-Home/releases/latest)
@@ -29,12 +29,14 @@ Fusiona el núcleo en Java puro de **`CleanYourTV v3.5`** (**85+ clases Java 17*
 | 📱 **TV Aura Segura + Sideloader APK** | Descubrimiento **mDNS (`_tvaura._tcp.`)**, **Token QR activo por defecto**, **emparejamiento en 1 clic en la pantalla del TV (`/api/pair`)**, blindaje CORS anti-CSRF, **envío e instalación remota de archivos `.apk` en streaming (`<= 80 MB`)**, Look Sheet con **Watchdog de 90 s** y Backup/Restore JSON. |
 | 🧹 **Debloat Multi-Marca & Soporte USB** | Catálogo visual seguro (`pm disable-user`, jamás `uninstall`) con detección automática de marca (**Xiaomi, Google TV/Chromecast, TCL, Sony BRAVIA, Philips, Hisense**) y puntos de restauración JSON, detección instantánea de **apps al conectar unidades USB** y asistente de rol *Home* predeterminado con protección para perfiles secundarios de Google TV. |
 | 🎨 **37 Temas HD Offline + Audio Bars** | **26 fondos HD optimizados offline** en el APK (incl. **Marc Márquez #93 · MotoGP**), **8 paletas Material You**, **3 festivales animados**, crossfade `CENTER_CROP` de **350 ms**, píldora **`🎵 Now Playing`** y **barras ecualizadoras reactivas a 22 FPS** (*zero-alloc*). |
-| 🛡️ **Privacidad `NetCheck` & OTA GitHub** | **AdGuard DNS en 1 clic** (rollback seguro a `opportunistic`), test activo **`NetCheck`** contra servidores ACR/telemetría, **Semáforo ADB `:5555`**, **6 Salvapantallas a 22 FPS**, salud nocturna (*Solo Audio Blackout*, *Filtro Ámbar*, *Quiet Guard BT*) y **OTA autónomo desde GitHub Releases** con firma criptográfica consistente. |
+| 🛡️ **Privacidad `NetCheck` & OTA Público/Privado** | **AdGuard DNS en 1 clic** (rollback seguro a `opportunistic`), test activo **`NetCheck`** contra servidores ACR/telemetría, **Semáforo ADB `:5555`**, **6 Salvapantallas a 22 FPS**, salud nocturna (*Solo Audio Blackout*, *Filtro Ámbar*, *Quiet Guard BT*) y **OTA autónomo desde GitHub Releases (compatible con repositorios públicos y privados mediante Fine-Grained Read-Only PAT)**. |
 
 ---
 
-## 🆕 Novedades de las Versiones `v2.9.0` → `v3.1.0`
+## 🆕 Novedades de las Versiones `v2.9.0` → `v3.1.1`
 
+- **🔐 `v3.1.1` — Soporte OTA Directo para Repositorios Privados de GitHub:**
+  - [`OtaUpdater.java`](launcher/app/src/main/java/com/gathin/tvhome/OtaUpdater.java) soporta ahora **Fine-Grained Personal Access Tokens de solo lectura (`Contents: Read-only`)**, descargando assets binarios privados (`Accept: application/octet-stream`) con control manual de redirecciones hacia `objects.githubusercontent.com` y configuración remota en 1 toque desde **TV Aura** o el panel web `:8765`.
 - **🚀 `v3.1.0` — Motor Multi-Layout (4 Diseños), Carpetas de Apps, *Now Playing* 22 FPS y Debloat Studio Multi-Marca:**
   - Nuevos motores [`AuraLayoutEngine.java`](launcher/app/src/main/java/com/gathin/tvhome/AuraLayoutEngine.java), [`AuraFoldersManager.java`](launcher/app/src/main/java/com/gathin/tvhome/AuraFoldersManager.java), [`NowPlayingMonitor.java`](launcher/app/src/main/java/com/gathin/tvhome/NowPlayingMonitor.java) y [`MultiBrandDebloater.java`](launcher/app/src/main/java/com/gathin/tvhome/MultiBrandDebloater.java) sincronizados con **TV Aura** y el panel web `:8765`.
 - **🛡️ `v3.0.0` — `Aura Lock` (PIN + `Screen Time`), Seguridad `:8765` por Defecto, Sideloader APK y Soporte USB:**

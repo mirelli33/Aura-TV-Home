@@ -200,7 +200,7 @@ public class PhoneMainActivity extends Activity {
         root.addView(statusBadge, badgeLp);
 
         tvHeadline = new TextView(this);
-        tvHeadline.setText("TV Aura v3.1.0");
+        tvHeadline.setText("TV Aura v3.1.1");
         tvHeadline.setTextColor(0xFFECF0F8);
         tvHeadline.setTextSize(TypedValue.COMPLEX_UNIT_SP, 24f);
         tvHeadline.setTypeface(Typeface.DEFAULT_BOLD);
@@ -571,6 +571,35 @@ public class PhoneMainActivity extends Activity {
             galleryActionsGrid.addView(gb, glp);
         }
         lookCard.addView(galleryActionsGrid);
+
+        LinearLayout ghPatRow = new LinearLayout(this);
+        ghPatRow.setOrientation(LinearLayout.HORIZONTAL);
+        ghPatRow.setGravity(Gravity.CENTER_VERTICAL);
+        final EditText ghPatInput = new EditText(this);
+        ghPatInput.setHint("🔐 Token GitHub OTA (Repo Privado)");
+        ghPatInput.setHintTextColor(0xFF6E7B94);
+        ghPatInput.setTextColor(0xFFECF0F8);
+        ghPatInput.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        ghPatInput.setSingleLine(true);
+        ghPatInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        ghPatInput.setPadding(dp(10), dp(8), dp(10), dp(8));
+        ghPatInput.setBackground(roundRect(0xFF101726, 0xFF2D3C59, 12));
+        LinearLayout.LayoutParams ghInpLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        ghInpLp.rightMargin = dp(8);
+        ghPatRow.addView(ghPatInput, ghInpLp);
+        TextView btnSavePat = createActionButton("🔑 Guardar OTA", 0xFF233858, 0xFFA8C7FA, v -> {
+            String pat = ghPatInput.getText() != null ? ghPatInput.getText().toString().trim() : "";
+            try {
+                if (pat.isEmpty()) {
+                    sendAction("cmd=clear_github_pat", true);
+                } else {
+                    sendAction("cmd=set_github_pat&pat=" + URLEncoder.encode(pat, "UTF-8"), true);
+                    ghPatInput.setText("");
+                }
+            } catch (Throwable ignored) {}
+        });
+        ghPatRow.addView(btnSavePat);
+        lookCard.addView(ghPatRow, wpLp);
 
         TextView btnCheckOta = createActionButton("🔄 Buscar Actualización del Launcher en GitHub (OTA)",
                 0xFF33260F, 0xFFFFDC96, v -> sendAction("cmd=check_update", true));

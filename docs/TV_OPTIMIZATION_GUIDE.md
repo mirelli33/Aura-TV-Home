@@ -8,6 +8,19 @@ Este documento recoge todas las optimizaciones a nivel de sistema, endurecimient
 
 ---
 
+## 0. Cómo Mantener Actualizaciones OTA en 1 Clic con el Repositorio en Modo Privado (`v3.1.1+`)
+
+Si decides poner tu repositorio `Aura-TV-Home` en **Privado** en GitHub:
+
+1. Asegúrate de tener instalada la versión **`v3.1.1` o superior** en tus televisores.
+2. En GitHub abre **Settings (de tu perfil) → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**:
+   - **Repository access:** *Only select repositories* → elige `Aura-TV-Home`.
+   - **Repository permissions:** despliega y activa únicamente **`Contents: Read-only`** (deja todo lo demás sin acceso).
+3. Abre **TV Aura** en tu móvil (o `http://<IP_DE_TU_TV>:8765` → pestaña **Estado & NetCheck**), pega el token `github_pat_...` y pulsa **`🔑 Guardar`**.
+4. Cambia el repositorio a privado en GitHub (**Settings del repo → Change repository visibility → Make private**). El botón **`🔄 Actualizar TV`** del mando descargará automáticamente cada nueva Release privada que publiques.
+
+---
+
 ## 1. Bloqueador de Anuncios, NetCheck DNS y Rollback Seguro (`AdGuard DNS`)
 
 Se configura el **DNS Privado (DNS-over-TLS)** nativo de Android 9 hacia **AdGuard DNS** en ambos televisores:
