@@ -4,6 +4,13 @@ Registro completo de versiones, cambios arquitectónicos, mejoras de diseño y s
 
 ---
 
+## 🔑 Versión 3.1.2 (`v3.1.2`) — Continuidad de Firma Criptográfica `v2.x` → `v3.x` para Actualización OTA Directa
+**Fecha:** 17 de diciembre de 2026
+
+- **✅ Compatibilidad 100 % de Firma en Actualizaciones OTA (`launcher/app/debug.keystore`):** Unificada la firma `release` local y de GitHub Actions con el certificado original SHA-256 (`0fcf3d98...`) empleado en `v2.8.0` y `v2.9.0`, permitiendo actualizar en 1 clic encima de cualquier instalación previa sin desinstalar ni perder datos (`INSTALL_FAILED_UPDATE_INCOMPATIBLE` resuelto).
+
+---
+
 ## 🔐 Versión 3.1.1 (`v3.1.1`) — Soporte OTA en 1 Clic para Repositorios GitHub Privados
 **Fecha:** 17 de diciembre de 2026
 

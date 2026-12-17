@@ -1,4 +1,4 @@
-# Aura TV Home v3.1.0 & TV Aura Companion
+# Aura TV Home v3.1.2 & TV Aura Companion
 
 > Ad-free, pure-Java 17 Material Design 3 + CleanYourTV v3.5 Android TV / Google TV launcher and mobile/web companion suite tuned for low-RAM ARM Mali GPUs (`< 8 MB` APK budget, 53 JUnit test suites).
 
@@ -9,7 +9,7 @@
 - Deployment script: `build-and-install.ps1` (auto-discovers TVs via LAN `:8765`/`:5555` or optional git-ignored `devices.local.json`)
 - Rollback script: `restore.ps1` (device-aware backup detection + safe `private_dns_mode opportunistic` rollback)
 
-## Key Capabilities (v3.1.0)
+## Key Capabilities (v3.1.2)
 - **Multi-Layout & App Folders (`AuraLayoutEngine.java`, `AuraFoldersManager.java`):** 4 selectable Home layouts (`hero` Apple TV+ billboard, `carousel` single-row shelf, `bento` 4-card modular dashboard, `bauhaus` minimal zero-feed mode) + 1-click Smart App Folders (`Streaming`, `TDT`, `Juegos`, `Utilidades`).
 - **Parental Controls (`AuraLockManager.java`):** 4–6 digit SHA-256 salted PIN lock with 10-foot D-Pad keypad, background interception via `HomeKeyService`, and local daily `Screen Time` usage dashboard & limits.
 - **Hardened Companion & Streaming APK Sideloader (`PhoneCompanionServer.java`, `UpdateFileProvider.java`):** Default-on `X-Aura-Token` auth, 1-click on-TV pairing prompt (`POST /api/pair`), RFC-1918 private-LAN CORS guard, zero-heap streaming `.apk` sideloader (`POST /api/install-apk`, up to 80 MB), 90s Watchdog Look Sheet, and JSON Backup/Restore.
@@ -20,7 +20,7 @@
 - `README.md` — Project overview, badges, and setup
 - `docs/COMPARISON_AND_ROADMAP.md` — Technical comparison with `CleanMyTV` and v3.1.0 implementation matrix
 - `docs/ARCHITECTURE.md` — Subsystem diagram, `:8765` REST API spec, security & Mali GPU budgets
-- `CHANGELOG.md` — Full version history (`v1.0.0` – `v3.1.0`)
+- `CHANGELOG.md` — Full version history (`v1.0.0` – `v3.1.2`)
 - `docs/USER_GUIDE.md` — Remote control & TV Aura user guide
 - `docs/TV_OPTIMIZATION_GUIDE.md` — Android TV debloat, privacy, NetCheck & AdGuard DNS guide
 - `CONTRIBUTING.md` & `SECURITY.md` — Contribution rules (`< 8 MB` pure Java) and vulnerability reporting
