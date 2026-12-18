@@ -219,7 +219,7 @@ public final class OtaUpdater {
             if (pi != null && pi.versionName != null) return pi.versionName;
         } catch (Throwable ignored) {
         }
-        return "3.1.3";
+        return "3.1.4";
     }
 
     public static ReleaseInfo fetchLatestReleaseSync(Context ctx) throws Exception {

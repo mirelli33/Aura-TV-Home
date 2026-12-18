@@ -37,7 +37,7 @@
                     android:id="@+id/drawerHeaderTitle"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Centro de Control TV · Aura TV Home v3.1"
+                    android:text="Centro de Control TV · Aura TV Home v3.1.4"
                     android:singleLine="true"
                     android:ellipsize="end"
                     android:textColor="#FFD0BCFF"

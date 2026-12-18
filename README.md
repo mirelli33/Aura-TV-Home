@@ -1,4 +1,4 @@
-# 📺 Aura TV Home `v3.1.3` + 📱 TV Aura Companion
+# 📺 Aura TV Home `v3.1.4` + 📱 TV Aura Companion
 
 [![CI & Release APK](https://github.com/mirelli33/Aura-TV-Home/actions/workflows/ci.yml/badge.svg)](https://github.com/mirelli33/Aura-TV-Home/actions/workflows/ci.yml)
 [![Latest Release](https://img.shields.io/github/v/release/mirelli33/Aura-TV-Home?label=Release&color=00E5FF)](https://github.com/mirelli33/Aura-TV-Home/releases/latest)
@@ -20,7 +20,7 @@ Fusiona el núcleo en Java puro de **`CleanYourTV v3.5`** (**85+ clases Java 17*
 
 ---
 
-## ✨ Pilares Principales de `Aura TV Home v3.1.3`
+## ✨ Pilares Principales de `Aura TV Home v3.1.4`
 
 | Pilar | Qué incluye de serie |
 | :--- | :--- |
@@ -33,9 +33,9 @@ Fusiona el núcleo en Java puro de **`CleanYourTV v3.5`** (**85+ clases Java 17*
 
 ---
 
-## 🆕 Novedades de las Versiones `v2.9.0` → `v3.1.3`
+## 🆕 Novedades de las Versiones `v2.9.0` → `v3.1.4`
 
-- **🛠️ `v3.1.3` — Corrección Crítica de Inflado XML + Reglas R8 (`AudioVisualizerView` / `BauhausShapesView`):**
+- **🛠️ `v3.1.4` — Corrección Crítica de Inflado XML + Reglas R8 (`AudioVisualizerView` / `BauhausShapesView`):**
   - Añadidos constructores estándar `(Context, AttributeSet)` y regla explícita `-keep public class * extends android.view.View` en `proguard-rules.pro`, verificado en hardware real (`MiTV-MSSP2`, 0 crashes en `logcat`, servidor `:8765` activo).
 - **🔑 `v3.1.2` & `v3.1.1` — Soporte OTA Directo para Repositorios Privados de GitHub y Firma Compatible `v2.x`:**
   - [`OtaUpdater.java`](launcher/app/src/main/java/com/gathin/tvhome/OtaUpdater.java) soporta **Fine-Grained Personal Access Tokens de solo lectura (`Contents: Read-only`)**, descargando assets binarios privados (`Accept: application/octet-stream`) con control manual de redirecciones hacia `objects.githubusercontent.com`, configuración remota desde **TV Aura** (`:8765`) y continuidad de certificado SHA-256 con instalaciones `v2.x` para actualización en caliente sin desinstalar.
@@ -92,6 +92,6 @@ Compatible con cualquier televisor, proyector o TV Box con **Android TV / Google
 - 🎮 [**Manual de Usuario y Controles del Mando a Distancia**](docs/USER_GUIDE.md)
 - 🛡️ [**Guía de Optimización, Privacidad, `NetCheck` y AdGuard DNS**](docs/TV_OPTIMIZATION_GUIDE.md)
 - 🎨 [**Catálogo de Temas Visuales**](themes/README.md) · 🧩 [**Catálogo de 36 Add-ons Modulares**](addons/README.md)
-- 📋 [**Historial de Versiones (`CHANGELOG.md` — `v1.0.0` a `v3.1.3`)**](CHANGELOG.md)
+- 📋 [**Historial de Versiones (`CHANGELOG.md` — `v1.0.0` a `v3.1.4`)**](CHANGELOG.md)
 - 🤝 [**Guía de Contribución (`CONTRIBUTING.md`)**](CONTRIBUTING.md) · 🔒 [**Política de Seguridad (`SECURITY.md`)**](SECURITY.md)
 - 🤖 [**Resumen Estructurado para Asistentes IA (`llms.txt`)**](llms.txt)

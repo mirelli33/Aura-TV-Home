@@ -4,6 +4,13 @@ Registro completo de versiones, cambios arquitectónicos, mejoras de diseño y s
 
 ---
 
+## 🏷️ Versión 3.1.4 (`v3.1.4`) — Etiquetas de Versión 100 % Dinámicas en Toda la Interfaz
+**Fecha:** 18 de diciembre de 2026
+
+- **✨ Versión Dinámica Automática (`MaterialThemeHelper`, `ScreensaverCanvasView`, `companion.html`, `PhoneMainActivity`):** Sustituido el texto fijo `"Aura TV Home v2.8"` de la barra de estado principal y salvapantallas por lectura en tiempo real de `OtaUpdater.getInstalledVersionName(ctx)`, de modo que la pantalla principal del televisor, el Centro TV, el panel web `:8765` y la app móvil reflejen siempre la versión exacta instalada.
+
+---
+
 ## 🛠️ Versión 3.1.3 (`v3.1.3`) — Corrección de Inflado XML en `release` (R8) + Verificación en Hardware Real
 **Fecha:** 18 de diciembre de 2026
 

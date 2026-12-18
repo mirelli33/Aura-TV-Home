@@ -998,7 +998,7 @@ public final class MaterialThemeHelper {
             sb.append("Apagado en ").append(sleepRem).append(" min");
         }
         if (sb.length() > 0) sb.append("  ·  ");
-        sb.append("Aura TV Home v2.8");
+        sb.append("Aura TV Home v").append(OtaUpdater.getInstalledVersionName(ctx));
         return sb.toString();
     }
 

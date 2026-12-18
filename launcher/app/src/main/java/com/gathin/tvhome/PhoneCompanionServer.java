@@ -64,7 +64,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public final class PhoneCompanionServer {
 
     public static final int PORT = 8765;
-    public static final String APP_VERSION = "3.1.3";
+    public static final String APP_VERSION = "3.1.4";
     public static final String NSD_SERVICE_TYPE = "_tvaura._tcp.";
     private static final String KEY_AURA_TOKEN = "m3_aura_token";
     private static final String KEY_TOKEN_REQUIRED = "m3_aura_token_required";
@@ -1347,6 +1347,6 @@ public final class PhoneCompanionServer {
             } catch (Throwable ignored) {
             }
         }
-        return "<!DOCTYPE html><html><body style='background:#050505;color:#fff;font-family:sans-serif;padding:24px'><h1>Aura TV Home &amp; TV Aura v3.1.0</h1><p>Servidor activo en puerto 8765.</p></body></html>";
+        return "<!DOCTYPE html><html><body style='background:#050505;color:#fff;font-family:sans-serif;padding:24px'><h1>Aura TV Home &amp; TV Aura v" + APP_VERSION + "</h1><p>Servidor activo en puerto 8765.</p></body></html>";
     }
 }
