@@ -13,6 +13,7 @@ import android.media.session.MediaSessionManager;
 import android.media.MediaMetadata;
 import android.media.session.PlaybackState;
 import android.os.SystemClock;
+import android.util.AttributeSet;
 import android.view.View;
 
 import org.json.JSONObject;
@@ -175,7 +176,15 @@ public final class NowPlayingMonitor {
         };
 
         public AudioVisualizerView(Context context) {
-            super(context);
+            this(context, null);
+        }
+
+        public AudioVisualizerView(Context context, AttributeSet attrs) {
+            this(context, attrs, 0);
+        }
+
+        public AudioVisualizerView(Context context, AttributeSet attrs, int defStyleAttr) {
+            super(context, attrs, defStyleAttr);
             paint.setStyle(Paint.Style.FILL);
             setVisibility(GONE);
             setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);

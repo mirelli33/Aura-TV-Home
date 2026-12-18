@@ -4,6 +4,14 @@ Registro completo de versiones, cambios arquitectónicos, mejoras de diseño y s
 
 ---
 
+## 🛠️ Versión 3.1.3 (`v3.1.3`) — Corrección de Inflado XML en `release` (R8) + Verificación en Hardware Real
+**Fecha:** 18 de diciembre de 2026
+
+- **🐛 Corregido Crash de Pantalla Negra al Inflar `AudioVisualizerView` (`NowPlayingMonitor.java`, `AuraLayoutEngine.java`, `proguard-rules.pro`):** Añadidos constructores estándar `(Context, AttributeSet)` y `(Context, AttributeSet, int)` en `AudioVisualizerView` y `BauhausShapesView`, junto con regla explícita `-keep public class * extends android.view.View` para que R8 nunca elimine constructores XML en compilaciones `release`.
+- **✅ Validado en Vivo sobre Xiaomi TV (`MiTV-MSSP2` · Android TV 9):** Arranque instantáneo sin errores en `logcat`, 530 MB de RAM libre y servidor `:8765` operativo con `Token QR` activo por defecto.
+
+---
+
 ## 🔑 Versión 3.1.2 (`v3.1.2`) — Continuidad de Firma Criptográfica `v2.x` → `v3.x` para Actualización OTA Directa
 **Fecha:** 17 de diciembre de 2026
 

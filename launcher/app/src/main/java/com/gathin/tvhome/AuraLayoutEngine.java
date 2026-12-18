@@ -11,6 +11,7 @@ import android.graphics.Path;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
+import android.util.AttributeSet;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -156,7 +157,15 @@ public final class AuraLayoutEngine {
         private int c3 = 0xFF2979FF;
 
         public BauhausShapesView(Context context) {
-            super(context);
+            this(context, null);
+        }
+
+        public BauhausShapesView(Context context, AttributeSet attrs) {
+            this(context, attrs, 0);
+        }
+
+        public BauhausShapesView(Context context, AttributeSet attrs, int defStyleAttr) {
+            super(context, attrs, defStyleAttr);
             setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         }
 
@@ -200,7 +209,7 @@ public final class AuraLayoutEngine {
     public static void applyToMainActivity(final MainActivity activity,
                                            final LinearLayout dynamicZone,
                                            final View trendingSection,
-                                           final TextClock clockView,
+                                           final TextView clockView,
                                            final View heroTitleBlock) {
         if (activity == null || dynamicZone == null) return;
         String layout = getActiveLayout(activity);
